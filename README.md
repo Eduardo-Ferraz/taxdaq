@@ -2,6 +2,8 @@
 
 [Follow the money.](https://taxdaq.tokens4humanity.com) An independent Tokens4Humanity project researching how governments collect taxes, how they spend them, and what citizens receive in return.
 
+[![TAXDAQ dashboard showing the live US tax estimate, collection rates and tax categories](docs/taxdaq-desktop.png)](https://taxdaq.tokens4humanity.com)
+
 ## Data
 
 Annual collection clocks are uniform interpolations, never observations of real-time tax payments. OECD series include compulsory social contributions. The fallback uses same-year nominal GDP and the UNU-WIDER or World Bank tax ratio in current USD. Coverage and vintages vary. The US Treasury panel compares gross cash deposits in reported periods and includes separately labeled department accounts. It cannot be added to the clock.
