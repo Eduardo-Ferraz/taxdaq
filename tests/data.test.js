@@ -1,0 +1,72 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { calculate, time, link, codes, compareScore } from "../src/model.js";
+import { pearson } from "../src/babel.js";
+import { daily, rolling } from "../src/feed.js";
+const read = (k) => JSON.parse(readFileSync("data/" + k + ".json", "utf8"));
+test("annual reports and scenarios reconcile", () => {
+  for (let k of ["US", "MX", "CA", "BR"]) {
+    let p = read(k);
+    for (let [rows, target] of [
+      [p.levels, p.total],
+      [p.categories, p.total],
+      [p.spending.items, p.spending.total],
+    ]) {
+      let diff = rows.reduce((s, v) => s + v[1], 0) - target;
+      assert.ok(Math.abs(diff) < target * 0.0001, k + " " + diff);
+    }
+    assert.equal(Object.keys(p.products).length, 7);
+    assert.ok(
+      p.sources.every(([t, h]) => t && new URL(h).protocol === "https:"),
+    );
+  }
+});
+test("progressive rates, payroll caps, regional credits and consumption", () => {
+  let us = calculate("US", read("US").personal, 100000, 3500, 0.6);
+  assert.equal(us.income, 13170);
+  assert.equal(us.payroll, 7650);
+  assert.equal(us.indirect.toFixed(2), "1482.35");
+  let ca = calculate("CA", read("CA").personal, 80000, 3000, 0.6);
+  assert.equal((ca.income + ca.payroll).toFixed(2), "19302.50");
+  let br = (g) => calculate("BR", read("BR").personal, g, 3500, 0.6);
+  assert.equal(br(60000).income.toFixed(2), "0.00");
+  assert.equal(br(72000).income.toFixed(2), "3387.01");
+  assert.equal(br(72000).payroll.toFixed(2), "7698.17");
+  assert.equal(br(72000).indirect.toFixed(2), "4536.00");
+  const mx = calculate("MX", read("MX").personal, 360000, 16000, 0.6);
+  assert.ok(mx.income > 40000 && mx.income < 70000);
+});
+test("matched Treasury reporting windows and malformed input", () => {
+  let d = read("daily");
+  assert.throws(() => daily({ data: [] }));
+  for (let n of [1, 30, 49])
+    for (let b of [true, false]) {
+      let rows = rolling(d, n, b);
+      assert.ok(rows.every(([, v, prior]) => Number.isFinite(v + prior)));
+      let expected = d
+        .filter(([x], i) =>
+          n === 1 ? !i : Date.parse(d[0][0]) - Date.parse(x) < n * 86400000,
+        )
+        .flatMap((r) => (b ? r.slice(10) : r.slice(1, 10)))
+        .reduce((a, v) => a + v, 0);
+      assert.equal(
+        rows.reduce((s, r) => s + r[1], 0),
+        expected,
+      );
+    }
+});
+test("country routes and local time", () => {
+  assert.equal(new Set(codes.map(link)).size, codes.length);
+  for (let k of codes) assert.ok(Number.isFinite(time(Date.now(), k).elapsed));
+  assert.equal(time(Date.parse("2024-01-01T05:00:00Z"), "US").seconds, 0);
+  assert.equal(time(Date.parse("2024-01-01T05:00:00Z"), "US").days, 366);
+  for (let r of Object.values(read("clocks")))
+    assert.ok(r.total > 0 && r.currency.length === 3 && r.year >= 2015);
+});
+test("correlation and rank ties", () => {
+  assert.equal(pearson([1, 2, 3], [3, 2, 1]), -1);
+  assert.equal(pearson([1, 1, 1], [1, 2, 3]), null);
+  let a = [{ v: 2 }, { v: 2 }, { v: 1 }];
+  assert.equal(compareScore(a, "v", a[0], false), 75);
+});

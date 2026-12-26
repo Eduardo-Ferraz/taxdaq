@@ -1,0 +1,27 @@
+# TAXDAQ
+
+[Follow the money.](https://taxdaq.tokens4humanity.com) An independent Tokens4Humanity project researching how governments collect taxes, how they spend them, and what citizens receive in return.
+
+## Data
+
+Annual collection clocks are uniform interpolations, never observations of real-time tax payments. OECD series include compulsory social contributions. The fallback uses same-year nominal GDP and the UNU-WIDER or World Bank tax ratio in current USD. Coverage and vintages vary. The US Treasury panel compares gross cash deposits in reported periods and includes separately labeled department accounts. It cannot be added to the clock.
+
+The initial extract covers 189 clocks. 141 have OECD category detail. Missing values are separate from reported zeroes. International indicators cover 1990 through 2025 where available. Comparative rankings use same-year pairs, unweighted Pearson correlation and adjustable peer percentiles. The profiles cover selected historical changes and local tax scenarios. They are educational and cannot determine individual liabilities.
+
+- [US](research/US.md) · [Canada](research/CA.md) · [Mexico](research/MX.md) · [Brazil](research/BR.md)
+- [Data sources and assumptions](https://taxdaq.tokens4humanity.com/sources) · [Series URLs](data/sources.json)
+- [Search the site](https://taxdaq.tokens4humanity.com/sitemap) · [Crawler sitemap](https://taxdaq.tokens4humanity.com/sitemap.xml)
+
+## Run locally
+
+Use Node 22.12 or newer and Chrome. Install with `npm ci`. Initialize local D1 with `npx wrangler d1 execute taxdaq --local --file=schema.sql`. Run `npm test` and `npm run build`, then `npx wrangler dev --port 19348 --test-scheduled`. In another shell run `npm run review` for the desktop and mobile walkthrough. Screenshots go to the ignored work directory. Rebuild after client edits.
+
+## Refreshes
+
+The Worker server-renders each page, selects the country from the Cloudflare location hint or explicit route and serves data from D1 with a bundled fallback. Income and spending inputs remain local to the page. Clients check for new observations every 15 minutes. The scheduled Worker checks US Treasury Table II hourly at minute 17 and OECD general-government revenue weekly on Monday at 04:41 UTC. Both schedules validate feeds before replacing a D1 row. The first homepage request can bootstrap empty rows. The `/api/feeds?country=US` response includes successful update times. Upstream reporting can lag. No GitHub Actions or redeployment is involved in those refreshes.
+
+The historical panel, country tax rules, product scenarios and budget documents are reviewed snapshots. They require source review before a release. To regenerate the research snapshot, start with a clean work directory, then run `node scripts/catalog.cjs`, `python3 scripts/download.py`, `python3 scripts/world.py` and `node scripts/seed.js`. The downloader reuses files already present in work. Review changes in units, coverage and publication dates. Coordinate the OECD snapshot with D1 before releasing schema changes.
+
+## Deployment
+
+The production Worker and D1 binding are in wrangler.jsonc. Apply schema.sql to the target database before first release. Use `npm run build`, `npx wrangler deploy --dry-run` and `npx wrangler deploy` with an account authorized for the domain. Forks must supply their own database and domain. Only the compiled client and public assets are served as static files. See NOTICE for attribution.

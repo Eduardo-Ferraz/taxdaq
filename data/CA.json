@@ -1,0 +1,152 @@
+{
+  "year": 2025,
+  "period": "Fiscal 2025 · preliminary",
+  "total": 955732000000,
+  "population": 41608982,
+  "taxNote": "Unlike the OECD clock, this Statistics Canada total excludes social contributions. Fiscal 2025 includes the federal year to March 2026. Comparison uses revised 2024 figures and population is from July 2025. Level estimates allocate the consolidated total by gross tax shares. Local includes school boards.",
+  "categories": [
+    ["Personal income", 409558000000, 395847000000],
+    ["Goods & services", 230672000000, 242629000000],
+    ["Corporate income", 168410000000, 164449000000],
+    ["Property", 100252000000, 96050000000],
+    ["Payroll", 21348000000, 20579000000],
+    ["Non-resident income", 15225000000, 14122000000],
+    ["Other taxes", 10267000000, 6337000000]
+  ],
+  "levels": [
+    ["Federal", 447979000000, 446128000000],
+    ["Provincial & territorial", 409220000000, 399330000000],
+    ["Municipal & local", 98533000000, 94555000000]
+  ],
+  "spending": {
+    "period": "Fiscal 2025 · preliminary",
+    "note": "Consolidated expenses exclude CPP and QPP. Old age covers more than pensions. Transport excludes capital purchases. Depreciation is shown separately. Other funding includes social contributions, sales and investment income. The $63.091B operating deficit differs from net borrowing. A separate 2025 series including CPP/QPP reports $55.828B net borrowing.",
+    "total": 1281065000000,
+    "tax": 955732000000,
+    "other": 262242000000,
+    "items": [
+      ["Healthcare", 289398000000],
+      ["Other social programs", 200927000000],
+      ["Education", 144748000000],
+      ["Debt service", 105690000000],
+      ["Depreciation", 104465000000],
+      ["Old age", 88487000000],
+      ["Other public services", 72520000000],
+      ["Other economic affairs", 66781000000],
+      ["Public safety & justice", 57765000000],
+      ["Transport", 46990000000],
+      ["Defense", 31212000000],
+      ["Environment", 28096000000],
+      ["Recreation & culture", 26209000000],
+      ["Housing & communities", 17777000000]
+    ]
+  },
+  "personal": {
+    "label": "2026 · Alberta, single employee",
+    "income": 80000,
+    "monthly": 3000,
+    "deduction": 0,
+    "credit": 0,
+    "brackets": [[0,0],[19200.1190219,0.129388],[59078.7878788,0.193738],[68900,0.19602],[74600,0.1968],[85000,0.205],[118172,0.26],[182567,0.292949300382],[259609,0.33]],
+    "regional": {
+      "deduction": 0,
+      "credit": 0,
+      "brackets": [[0,0],[24411.1123134,0.073936],[61782.8282828,0.093736],[68900,0.09504],[74600,0.096],[85000,0.10],[155386,0.12],[186238,0.13],[247940,0.14],[371347,0.15]]
+    },
+    "payroll": [[0,68900,0.0163],[3500,74600,0.0595],[74600,85000,0.04]],
+    "sales": 0.05,
+    "share": 0.6,
+    "note": "One full-year job in Alberta. Federal and provincial schedules include basic credits, the federal employment amount and CPP/EI adjustments. Employee pension and insurance contributions count toward the burden. Excludes benefits, other deductions and excises. The taxable share of expenses is an editable assumption."
+  },
+  "products": {
+    "Gasoline": [0.05, 0, 1.5, "litre", "Alberta, Oct–Dec 2026. Both the provincial gasoline tax and federal excise were temporarily zero. The 5% GST still applied."],
+    "Groceries": [0, 0, 100, "basket", "Basic groceries such as bread, milk and vegetables are zero-rated. Prepared meals, snacks and sweetened drinks can differ."],
+    "Electricity": [0.05, 0, 145, "bill", "Alberta residential electricity, 5% GST. Local franchise fees and upstream costs are outside this estimate."],
+    "Smartphones": [0.05, 0, 1050, "handset", "Alberta retail handset, 5% GST. Excludes service plans, recycling fees and import costs."],
+    "Cars": [0.05, 100, 42000, "new car", "Alberta dealer sale with factory air conditioning. Assumes full pass-through of the $100 excise and 5% GST. Excludes luxury and fuel-inefficiency levies, trade-ins and registration."],
+    "Airline tickets": [0.05, 9.46, 315, "one-way ticket", "One taxable domestic boarding from Alberta. Includes the $9.46 security charge and 5% GST. Airport and airline fees are outside the tax estimate."],
+    "Housing": [0, 0, 1800, "month of rent", "Residential rent for a month or longer is GST-exempt. This excludes property tax embedded in rent and does not cover home purchases."]
+  },
+  "history": [
+    {
+      "name": "Federal personal income tax",
+      "temporary": true,
+      "events": [
+        [1917,"Robert Borden’s government introduced income tax to finance World War I. Finance Minister Thomas White called for a postwar review. Parliament set no expiry date. The basic rate was 4% above exemptions, with surtaxes above $6,000."],
+        [1948,"Parliament replaced the Income War Tax Act with the Income Tax Act, keeping federal income taxation in place."],
+        [2016,"Justin Trudeau’s government lowered the second rate from 22% to 20.5% and created a 33% bracket on income above $200,000."],
+        [2025,"Mark Carney’s government cut the first rate from 15% to 14% from July. The annual rate for 2025 was 14.5%."],
+        [2026,"The first full year at 14% covers the first $58,523 of taxable income. The 33% rate applies above $258,482. Provincial or territorial tax applies separately."]
+      ]
+    },
+    {
+      "name": "Federal corporate income tax",
+      "temporary": false,
+      "events": [
+        [1916,"The Borden government’s temporary wartime business profits levy preceded the broader corporate income tax."],
+        [1917,"The Income War Tax Act brought corporate and individual income into the federal wartime tax base."],
+        [2000,"The federal general rate for large firms was 29.1% including surtax. A series of reductions brought it to 22.1% in 2004."],
+        [2012,"The Harper government completed its 2007 reduction plan. The general federal rate fell from 16.5% in 2011 to 15%."],
+        [2026,"The general net federal rate remains 15%. Qualifying Canadian-controlled private corporations may pay 9% on eligible small-business income. Provincial taxes are additional."]
+      ]
+    },
+    {
+      "name": "Goods and services tax",
+      "temporary": false,
+      "events": [
+        [1920,"Ottawa introduced a temporary sales tax to help pay war debts and veterans’ pensions. Its replacement, the federal sales tax, followed in 1924."],
+        [1991,"Brian Mulroney’s government replaced the manufacturers’ sales tax with a 7% GST that covered a wider range of goods and services."],
+        [2006,"Stephen Harper’s government reduced the federal GST to 6% on July 1."],
+        [2008,"A second cut on January 1 brought the federal rate to 5%. That rate remains in effect, combined with a provincial component in provinces using HST."]
+      ]
+    },
+    {
+      "name": "Air travellers security charge",
+      "temporary": false,
+      "events": [
+        [2002,"Jean Chrétien’s government introduced a passenger charge to finance expanded aviation security. A domestic one-way trip initially cost $12 in security charges including federal sales tax."],
+        [2003,"The charge fell to $7 including federal sales tax. Further reductions brought it to $5 in 2005 under Paul Martin."],
+        [2010,"The Harper government raised the domestic one-way charge to $7.48 including federal sales tax."],
+        [2024,"The Trudeau government increased the charge from $7.12 to $9.46 before GST per eligible domestic boarding on May 1. The current domestic cap is $18.92 before GST."]
+      ]
+    },
+    {
+      "name": "Federal fuel charge",
+      "temporary": false,
+      "events": [
+        [2019,"Justin Trudeau’s government started applying a federal carbon price to fuels in four provinces in April. Gasoline carried a charge of 4.42 cents per litre."],
+        [2024,"The scheduled charge reached 17.61 cents per litre of gasoline in participating provinces including Alberta and Ontario."],
+        [2025,"Mark Carney’s government set the consumer fuel charge to zero on April 1. Separate industrial carbon pricing and motor fuel excise rules continued."]
+      ]
+    }
+  ],
+  "sources": [
+    ["Statistics Canada · 2025 consolidated finance, revised 2024 comparison", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1010014701"],
+    ["Statistics Canada · Federal finances", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1010001601"],
+    ["Statistics Canada · Provincial & territorial finances", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1010001701"],
+    ["Statistics Canada · School boards and higher education", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1010001901"],
+    ["Statistics Canada · Municipal & local finances", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1010002001"],
+    ["Statistics Canada · Quarterly population estimates", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1710000901"],
+    ["Statistics Canada · Spending by function", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1010000501"],
+    ["Statistics Canada · Separate annual borrowing series, including pension plans", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1010017201"],
+    ["CRA · 2026 payroll formulas, brackets and credits", "https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/payroll-deductions-t4127-payroll-deductions-formulas/t4127-jan-122nd-edition-effective-january-1-2026/t4127-jan-payroll-deductions-formulas-computer-programs.html"],
+    ["CRA · GST and HST rates", "https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-which-rate/calculator.html"],
+    ["CRA · Taxable, exempt and zero-rated purchases", "https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-type-supply.html"],
+    ["Alberta · Quarterly fuel tax", "https://www.alberta.ca/about-tax-levy-rates-prescribed-interest-rates"],
+    ["Finance Canada · Federal fuel excise suspension", "https://www.canada.ca/en/department-finance/news/2026/10/legislation-passes-to-extend-the-federal-fuel-excise-tax-relief-for-canadians.html"],
+    ["CRA · Vehicle excise taxes", "https://www.canada.ca/en/revenue-agency/services/tax/technical-information/excise-taxes-other-levies/rates-excise-taxes.html"],
+    ["CRA · Air travellers security charge", "https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/atscrates/air-travellers-security-charge-atsc-rates.html"],
+    ["CRA · Historical tax milestones", "https://www.canada.ca/content/dam/cra-arc/serv-info/tax/individuals/edu-prgms/sdnt-wrksht/wrksht_2_mlstns-en.pdf"],
+    ["Income War Tax Act 1917 · Section 4, VIU transcript", "https://web.viu.ca/davies/H355.Cda.%20at%20War/IncomeTaxAct.1917.htm"],
+    ["CRA · Personal tax rates by year", "https://www.canada.ca/en/revenue-agency/services/tax/individuals/tax-rates-brackets/all-years.html"],
+    ["Finance Canada · 2025 personal tax cut and royal assent", "https://www.canada.ca/en/department-finance/news/2026/03/legislation-to-make-life-more-affordable-receives-royal-assent.html"],
+    ["Finance Canada · Corporate rate series", "https://www.canada.ca/en/department-finance/services/publications/federal-tax-expenditures/2021/part-8.html"],
+    ["CRA · Corporate income tax rates", "https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/corporations/corporation-tax-rates.html"],
+    ["Canadian Heritage · GST introduction", "https://www.canada.ca/en/canadian-heritage/commemoration/brian-mulroney/about.html"],
+    ["Prime Minister · Federal GST reductions", "https://www.canada.ca/en/news/archive/2007/12/prime-minister-rings-new-year-gst-cut.html"],
+    ["Transport Canada · Security charge history, table A5", "https://tdih-cdit.tc.canada.ca/en/media/278/download#page=75"],
+    ["CRA · Security charge increase in 2024", "https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/news114/news114-excise-gst-hst-news-no-114.html"],
+    ["CRA · Historical fuel charges", "https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/fcrates/fuel-charge-rates.html"],
+    ["Environment Canada · Fuel charge and industrial pricing", "https://www.canada.ca/en/environment-climate-change/services/climate-change/pricing-pollution-how-it-will-work/greenhouse-gas-annual-report-2024.html"]
+  ]
+}

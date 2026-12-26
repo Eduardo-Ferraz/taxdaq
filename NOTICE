@@ -1,0 +1,18 @@
+TAXDAQ · Tokens4Humanity
+Source code licensed under Apache 2.0. The visualization and statistics in
+src/babel.js and the percentile approach in src/model.js adapt the Babel project
+(https://github.com/Tokens4Humanity/babel, Apache 2.0).
+Font, flag and map licenses are in licenses/. Natural Earth map data are public domain.
+The Roman coin image is original AI-generated illustrative artwork.
+
+Third-party research data retain their source terms. See data/sources.json,
+data/{US,CA,MX,BR}.json and research/ for sources, scopes and transformations.
+OECD Global Revenue Statistics, Taxing Wages and Government at a Glance, adapted
+from the OECD SDMX extracts linked in data/sources.json. OECD data and publications
+under CC BY 4.0 where indicated. This is an adaptation of original work by the
+OECD. The opinions expressed and arguments employed in this adaptation should
+not be reported as representing the official views of the OECD or of its Member countries.
+World Bank World Development Indicators, UNDP Human Development Report 2026,
+UNU-WIDER Government Revenue Dataset via Our World in Data, Transparency
+International Corruption Perceptions Index via Our World in Data, US Treasury
+Fiscal Data Daily Treasury Statement. See /sources for series and methodology.

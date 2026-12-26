@@ -1,0 +1,111 @@
+{
+  "year": 2024,
+  "period": "Calendar 2024",
+  "total": 6204322000000,
+  "population": 130861007,
+  "taxNote": "OECD net receipts across all governments, including compulsory social contributions. Prior year 2023. Levels rounded separately. World Bank 2024 resident population.",
+  "categories": [
+    ["VAT", 1407983000000, 1366583000000],
+    ["Personal income", 1331472000000, 1190186000000],
+    ["Corporate income", 1271053000000, 1243430000000],
+    ["Social contributions", 852362000000, 761511000000],
+    ["Excise duties", 647139000000, 464008000000],
+    ["Other goods & services", 190010000000, 152523000000],
+    ["Payroll", 188412000000, 170288000000],
+    ["Property", 122372000000, 111973000000],
+    ["Other taxes", 105529000000, 106885000000],
+    ["Unallocated income tax", 87990000000, 80774000000]
+  ],
+  "levels": [
+    ["Federal", 4967100000000, 4532800000000],
+    ["State", 281000000000, 256400000000],
+    ["Municipal", 103900000000, 97400000000],
+    ["Social security funds", 852400000000, 761500000000]
+  ],
+  "spending": {
+    "period": "2025 · preliminary cash outlays",
+    "note": "Federal budgetary public sector, including Pemex support and transfers to states. Social protection includes pensions. Debt costs include fees. Other revenue includes oil, public enterprises and social insurance. The gap is the cash budget deficit.",
+    "total": 9594300000000,
+    "tax": 5351700000000,
+    "other": 2877100000000,
+    "items": [
+      ["Pensions & social protection", 2217000000000],
+      ["Fuel & energy", 1393100000000],
+      ["Revenue sharing", 1351400000000],
+      ["Debt costs", 1310800000000],
+      ["Education", 1061300000000],
+      ["Healthcare", 945000000000],
+      ["Housing & community", 355700000000],
+      ["Other economic affairs", 199500000000],
+      ["Justice & public safety", 186300000000],
+      ["National security", 172100000000],
+      ["Public administration", 156000000000],
+      ["Transportation", 153300000000],
+      ["Prior bills & other", 24800000000],
+      ["Stabilization funds", 22900000000],
+      ["Other social & environment", 45100000000]
+    ]
+  },
+  "personal": {
+    "label": "2026 · Mexico, salaried employee",
+    "income": 360000,
+    "monthly": 16000,
+    "deduction": 0,
+    "brackets": [[0,0.0192],[10135.12,0.064],[86022.12,0.1088],[151176.2,0.16],[175735.67,0.1792],[210403.7,0.2136],[424353.98,0.2352],[668840.15,0.30],[1276925.99,0.32],[1702567.98,0.34],[5107703.93,0.35]],
+    "credit": 0,
+    "payroll": [[0,1069866,0.02375],[128383.92,1069866,0.004]],
+    "sales": 0.16,
+    "share": 0.6,
+    "note": "Annual ISR plus approximate employee IMSS contributions. Assumes gross pay equals taxable and insured wages, using February 2026 UMA for the year. Low wages may be overstated. Excludes employment subsidy, special minimum-wage rules, deductions, excises and border incentives. Taxable spending share is adjustable."
+  },
+  "products": {
+    "Gasoline": [0.16,6.877691,24,"litre","Regular fuel below 91 octane. 2026 federal IEPS plus carbon component and VAT. Assumes no weekly rebate. Excludes the state allocation levy."],
+    "Groceries": [0,0,1000,"basket","Zero-rated basic food such as fresh fruit and vegetables. Excludes prepared meals, sweetened drinks and taxable snacks."],
+    "Electricity": [0.16,0,750,"monthly bill","Standard VAT on residential supply outside border incentives. Excludes public lighting charges."],
+    "Smartphones": [0.16,0,15000,"phone","Standard VAT on a handset purchased separately. Excludes telecom services and any upstream duties."],
+    "Cars": [0.16,0,400000,"car","Standard VAT only. Excludes the separate new-car tax (ISAN), annual state charges and registration."],
+    "Airline tickets": [0.16,0,3000,"ticket","Standard VAT on a domestic fare. Excludes the airport-use charge (TUA) and ancillary fees."],
+    "Housing": [0,0,12000,"monthly rent","Unfurnished residential rent is VAT-exempt. Furnished stays and landlord property taxes are outside this model."]
+  },
+  "history": [
+    {
+      "name": "Value-added tax (IVA)",
+      "temporary": false,
+      "events": [
+        [1978,"Congress enacted the VAT law under José López Portillo to replace the federal commercial receipts tax and other turnover taxes."],
+        [1980,"VAT took effect at a 10% general rate. The input credit system allowed firms to offset VAT already paid on purchases."],
+        [1983,"The general rate rose to 15% under Miguel de la Madrid."],
+        [1991,"Under Carlos Salinas de Gortari, the general rate fell to 10%."],
+        [1995,"The Zedillo administration and Congress restored the 15% general rate in April."],
+        [2010,"A reform signed by Felipe Calderón raised the general rate to 16%. That rate remains in force, with zero rates, exemptions and regional incentives for qualifying transactions."]
+      ]
+    },
+    {
+      "name": "Income tax (ISR)",
+      "temporary": false,
+      "events": [
+        [1921,"Under Álvaro Obregón, the Centenary Law imposed an extraordinary one-time levy on private income and profits. This predecessor expired."],
+        [1924,"A separate law under Obregón established recurring taxes on wages, fees and business profits, laying the foundation for the modern ISR."],
+        [2014,"The income tax reform under Enrique Peña Nieto added 32%, 34% and 35% top personal brackets. The 35% rate began above MXN 3 million annually."],
+        [2026,"The annual schedule ranges from 1.92% to 35%. The highest marginal rate now starts at MXN 5,107,703.93 of taxable income."]
+      ]
+    }
+  ],
+  "sources": [
+    ["OECD Revenue Statistics 2026 · Mexico receipts, 2023–24","https://www.oecd.org/en/publications/revenue-statistics-2026_fa604a27-en/mexico_608de7e3-en.html"],
+    ["OECD Revenue Statistics 2026 · Tables 4.49–4.50, government levels","https://www.oecd.org/en/publications/revenue-statistics-2026_a8a96038-en/full-report/country-tables-1990-2024_716b2a9a.html"],
+    ["World Bank · Mexico population, 2024","https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MX"],
+    ["SHCP · 2025 fourth quarter report, cash revenue and functions","https://www.finanzaspublicas.hacienda.gob.mx/work/models/Finanzas_Publicas/docs/congreso/infotrim/2025/ivt/01inf/itindc_202504.pdf"],
+    ["SAT · 2026 annual ISR schedule, Annex 8, pp. 18–19","https://www.sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2026/rmf/anexos/Anexo-8-RMF-2026_DOF-28122025.pdf"],
+    ["IMSS · Financing and employee contribution rates, p. 194","https://www.imss.gob.mx/sites/all/statics/pdf/estadisticas/ifa/ifa-2025.pdf#page=194"],
+    ["IMSS · Social Security Law, arts. 25, 28, 106–107, 147, 168","https://www.imss.gob.mx/sites/all/statics/pdf/leyes/LSS.pdf"],
+    ["INEGI · 2026 UMA reference value","https://www.inegi.org.mx/contenidos/saladeprensa/boletines/2026/uma/uma2026.pdf"],
+    ["Chamber of Deputies · VAT law, arts. 1, 2-A, 12, 16, 20","https://portalhcd.diputados.gob.mx/LeyesBiblio/PortalWeb/Leyes/Vigentes/PDF/77_230421.pdf"],
+    ["Diario Oficial · 2026 gasoline excise schedules","https://dof.gob.mx/nota_detalle_popup.php?codigo=5776844"],
+    ["Chamber of Deputies · VAT history through 1995, p. 56","https://cronica.diputados.gob.mx/pdf/59/2006/feb/060207-1.pdf#page=56"],
+    ["Diario Oficial · VAT reform effective 2010","https://dof.gob.mx/avisos/1936/SHCP_01_071209/SHCP_01_071209.htm"],
+    ["SHCP · Origins of Mexican income taxation","https://sidof.segob.gob.mx/notas/docFuente/5378082"],
+    ["UNAM · One-time 1921 tax, p. 41","https://tesiunamdocumentos.dgb.unam.mx/ptd2013/Presenciales/0693030/0693030.pdf#page=41"],
+    ["Chamber of Deputies · Income tax reform, 2013","https://gaceta.diputados.gob.mx/PDF/InfoDip/62/723-20141105-II.pdf#page=11"]
+  ]
+}

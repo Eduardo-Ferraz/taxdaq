@@ -1,0 +1,126 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+const root = process.env.HOST || "http://localhost:19348",
+  out = "work/" + (process.env.HOST ? "live" : "review");
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ channel: "chrome" });
+const p = await browser.newPage({ viewport: { width: 1360, height: 950 } });
+p.setDefaultTimeout(5000);
+let errors = [];
+p.on("pageerror", (err) => errors.push(String(err)));
+p.on("response", (r) => {
+  if (r.status() >= 400) errors.push(r.status() + " " + r.url());
+});
+const go = async (path) => {
+  const r = await p.goto(root + path);
+  assert.ok(r.ok(), path);
+  await p.waitForSelector("h1");
+  await p.evaluate(() => document.fonts.ready);
+  await p.waitForTimeout(200);
+};
+const click = (t) =>
+  p.getByRole("button", { name: t, exact: true }).first().click();
+const shot = async (n) => {
+  await p.waitForTimeout(140);
+  await p.screenshot({ path: out + "/" + n + ".png" });
+  const x = await p.evaluate(
+    () => document.documentElement.scrollWidth - innerWidth,
+  );
+  assert.ok(x <= 1, n + " overflow " + x);
+};
+try {
+  await go("/countries/united-states");
+  const digits = () => p.locator(".digits").textContent();
+  let before = await digits();
+  await shot("clock");
+  assert.notEqual(before, await digits());
+  await click("This year");
+  await shot("year");
+  await click("Since opening");
+  await click("Per capita");
+  await click("Today");
+  await click("Live estimate");
+  await p.locator(".hero + .note").waitFor();
+  await click("Live estimate");
+  await click("By government");
+  await click("7W");
+  await p.locator("button.quote").first().click();
+  await p.locator(".expand").waitFor();
+  await click("Treasury deposits");
+  await click("30D");
+  await click("Departments");
+  await click("7W");
+  await p.locator(".board").scrollIntoViewIfNeeded();
+  await shot("deposits");
+  await click("24H");
+  await click("Tax lines");
+  await p.locator("header .picker").click();
+  await p.locator("dialog[open] input").fill("Mexico");
+  await click("Mexico");
+  await p.waitForURL("**/countries/mexico");
+  await shot("mexico");
+  await go("/my-taxes/brazil");
+  await p.locator("input[type=number]").first().fill("72000");
+  assert.equal(await p.locator(".calendar i").count(), 365);
+  await shot("taxes");
+  await go("/hidden-tax/canada");
+  for (let f of [
+    "Gasoline",
+    "Electricity",
+    "Groceries",
+    "Cars",
+    "Smartphones",
+    "Airline tickets",
+    "Housing",
+  ])
+    await p.locator("select").selectOption(f);
+  await shot("product");
+  await go("/spending/mexico");
+  await click("Annual totals");
+  await shot("spending");
+  await go("/history/canada");
+  await click("Temporary Taxes That Became Permanent");
+  await shot("history");
+  await go("/countries?country=US");
+  await p
+    .locator(".map path")
+    .filter({ hasText: "Canada" })
+    .first()
+    .dispatchEvent("click");
+  await p.locator("select").first().selectOption("corp");
+  await shot("map");
+  await go("/correlation?country=BR");
+  await p.locator("select").nth(1).selectOption("life");
+  await p.locator("select").nth(2).selectOption("2010");
+  await p.locator(".dot").first().click();
+  await shot("correlation");
+  await go("/efficiency?country=CA");
+  await p.locator("input[type=range]").first().press("End");
+  await shot("peers");
+  await go("/sources");
+  await shot("sources");
+  await p.setViewportSize({ width: 375, height: 820 });
+  for (let [n, path] of Object.entries({
+    mobile: "/countries/brazil",
+    long: "/countries/indonesia",
+    personal: "/my-taxes/united-states",
+    phones: "/hidden-tax/brazil",
+    world: "/countries",
+    scatter: "/correlation",
+    smallPeers: "/efficiency",
+  })) {
+    await go(path);
+    await shot(n);
+  }
+  await go("/countries/brazil");
+  await click("This year");
+  await shot("yearSmall");
+  await click("Toggle navigation");
+  await shot("menu");
+  assert.deepEqual(errors, []);
+  console.log("Interactive review passed:", root);
+} finally {
+  console.log(errors.slice(0, 6));
+  await browser.close();
+}

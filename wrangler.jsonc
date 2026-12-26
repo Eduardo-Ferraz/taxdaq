@@ -1,0 +1,24 @@
+{
+  "name": "taxdaq",
+  "main": "worker.jsx",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "preview_urls": false,
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "taxdaq.tokens4humanity.com", "custom_domain": true },
+  ],
+  "assets": { "directory": "dist", "binding": "ASSETS" },
+  "triggers": { "crons": ["17 * * * *", "41 4 * * 1"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "taxdaq",
+      "database_id": "fa378640-a091-4e84-8a1c-694aa49b3d50",
+    },
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+  },
+}

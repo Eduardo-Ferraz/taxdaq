@@ -1,0 +1,125 @@
+{
+  "year": 2024,
+  "period": "Calendar 2024",
+  "total": 7457404000000,
+  "population": 340110988,
+  "taxNote": "OECD net receipts across all governments, including compulsory social contributions. Prior year 2023. Levels rounded separately. July 2024 Census residents.",
+  "categories": [
+    ["Personal income", 2978261000000, 2827030000000],
+    ["Social contributions", 1767778000000, 1654902000000],
+    ["Goods & services ex excise", 1044717000000, 1001471000000],
+    ["Property", 830766000000, 772506000000],
+    ["Corporate income", 663685000000, 597798000000],
+    ["Excise duties", 166928000000, 170848000000],
+    ["Payroll", 5269000000, 3830000000]
+  ],
+  "levels": [
+    ["Federal", 3155200000000, 2953000000000],
+    ["State", 1475700000000, 1428600000000],
+    ["Local", 1058700000000, 992000000000],
+    ["Social security funds", 1767800000000, 1654900000000]
+  ],
+  "spending": {
+    "period": "Calendar 2025",
+    "note": "BEA current accounts for all levels. Taxes include social insurance. Other receipts include income on assets and transfers. The gap is negative government saving, before investment and capital transfers. Transport covers current costs only.",
+    "total": 10786195000000,
+    "tax": 8153271000000,
+    "other": 643747000000,
+    "items": [
+      ["Healthcare", 2769135000000],
+      ["Interest payments", 1494190000000],
+      ["Retirement", 1454456000000],
+      ["Education", 1438022000000],
+      ["Other income support", 979677000000],
+      ["Defense", 894974000000],
+      ["Public safety & courts", 547666000000],
+      ["Public administration", 530384000000],
+      ["Transportation", 278144000000],
+      ["Other economic affairs", 256247000000],
+      ["Housing & community", 85380000000],
+      ["Recreation & culture", 57921000000]
+    ]
+  },
+  "personal": {
+    "label": "2026 · Texas, single",
+    "income": 100000,
+    "monthly": 3500,
+    "deduction": 16100,
+    "brackets": [[0,0.10],[12400,0.12],[50400,0.22],[105700,0.24],[201775,0.32],[256225,0.35],[640600,0.37]],
+    "credit": 0,
+    "payroll": [[0,184500,0.062],[0,null,0.0145],[200000,null,0.009]],
+    "sales": 0.0625,
+    "share": 0.6,
+    "note": "Single employee under 65. Federal standard deduction, Social Security and Medicare. Texas has no individual income tax. State sales tax only on the chosen share of expenses. Excludes local levies, excises, credits, special deductions and alternative minimum tax."
+  },
+  "products": {
+    "Gasoline": [0,0.1014420681,0.9,"litre","Texas regular gasoline. Federal 18.4¢ and state 20¢ per US gallon, converted to litres. Assumes full pass-through."],
+    "Groceries": [0,0,100,"basket","Texas staples such as milk, bread and fresh produce are exempt. Prepared meals and taxable drinks excluded."],
+    "Electricity": [0,0,140,"monthly bill","Texas residential supply is exempt from state sales tax. Local taxes and utility fees excluded."],
+    "Smartphones": [0.0625,0,850,"phone","Texas state sales tax on a device bought outright. Local sales tax of up to 2% and service plans excluded."],
+    "Cars": [0.0625,0,32000,"car","Texas motor vehicle sales tax on a new car with no trade-in. Excludes title and registration fees."],
+    "Airline tickets": [0.075,0,250,"ticket","Federal percentage tax on a taxable domestic fare. Excludes the separate per-segment tax, security fee and airport charges."],
+    "Housing": [0,0,1500,"monthly rent","Texas long-term residential lease. No hotel occupancy tax. Any property tax passed through by a landlord is excluded."]
+  },
+  "history": [
+    {
+      "name": "Federal gasoline excise",
+      "temporary": true,
+      "events": [
+        [1932,"Congress and President Hoover introduced a 1¢ per gallon tax to help close a Depression-era budget gap. It was set to expire in June 1933."],
+        [1941,"After repeated extensions, the Revenue Act under Franklin Roosevelt made the tax permanent at 1.5¢ per gallon to help fund defense."],
+        [1956,"Under Eisenhower the rate reached 3¢ and Congress directed revenue to the new Highway Trust Fund."],
+        [1993,"Under Clinton, Congress added 4.3¢ per gallon for deficit reduction, bringing the rate to 18.4¢, including the tank cleanup levy."],
+        [1997,"Congress redirected the 4.3¢ increase to the Highway Trust Fund. The IRS still lists a combined gasoline rate of 18.4¢ per gallon."]
+      ]
+    },
+    {
+      "name": "Federal individual income tax",
+      "temporary": false,
+      "events": [
+        [1862,"Congress and President Lincoln used a graduated income tax to finance the Civil War. This predecessor ended in 1872."],
+        [1913,"After ratification of the Sixteenth Amendment, Congress and President Wilson introduced the modern income tax in a tariff reform law. Representative Cordell Hull drafted the income provisions. Rates ran from 1% to 7%."],
+        [1918,"For the 1918 tax year, wartime legislation under Wilson raised the highest marginal rate to 77%."],
+        [1928,"By 1928, tax cuts under Harding and Coolidge had brought the highest marginal rate down to 25%."],
+        [2026,"The regular federal schedule has seven rates from 10% to 37%. For single filers, the top rate applies to taxable income above $640,600."]
+      ]
+    },
+    {
+      "name": "Social Security payroll tax",
+      "temporary": false,
+      "events": [
+        [1935,"Franklin Roosevelt signed the Social Security Act, establishing a national old-age benefit system with payroll financing."],
+        [1937,"Covered employees and employers each began paying 1% of wages up to $3,000."],
+        [1990,"Following scheduled increases, the employee and employer rates each reached 6.2% for old-age, survivors and disability insurance."],
+        [2011,"A temporary payroll tax cut under Obama lowered the employee rate to 4.2% in 2011 and 2012."],
+        [2013,"The temporary cut expired. Employees again paid 6.2%, with the taxable wage ceiling reaching $184,500 in 2026."]
+      ]
+    }
+  ],
+  "sources": [
+    ["OECD Revenue Statistics 2026 · US receipts, 2023–24","https://www.oecd.org/en/publications/revenue-statistics-2026_fa604a27-en/united-states_d8a449f2-en.html"],
+    ["OECD Revenue Statistics 2026 · Tables 4.75–4.76, government levels","https://www.oecd.org/en/publications/revenue-statistics-2026_a8a96038-en/full-report/country-tables-1990-2024_716b2a9a.html"],
+    ["US Census Bureau · QuickFacts, July 2024 (V2024)","https://www.census.gov/quickfacts/fact/table/US/PST045224"],
+    ["BEA via FRED · 2025 current expenditure, Table 3.16","https://fred.stlouisfed.org/release/tables?eid=1228625&rid=53"],
+    ["BEA via FRED · Current receipts","https://fred.stlouisfed.org/series/W021RC1A027NBEA"],
+    ["BEA via FRED · Current taxes","https://fred.stlouisfed.org/series/W054RC1A027NBEA"],
+    ["BEA via FRED · Social insurance contributions","https://fred.stlouisfed.org/series/W782RC1A027NBEA"],
+    ["IRS · 2026 federal rates and standard deduction","https://www.irs.gov/newsroom/working-families-tax-cuts-individuals-and-workers"],
+    ["IRS · Social Security and Medicare rates","https://www.irs.gov/taxtopics/tc751"],
+    ["SSA · 2026 contribution base","https://www.ssa.gov/OACT/COLA/cbb.html"],
+    ["Texas Comptroller · Individual income tax","https://comptroller.texas.gov/economy/fiscal-notes/industry/2025/small-biz-info/"],
+    ["Texas Comptroller · Sales and use tax","https://comptroller.texas.gov/taxes/sales/"],
+    ["IRS Publication 510 · Fuel and aviation excises","https://www.irs.gov/publications/p510"],
+    ["Texas Comptroller · Gasoline","https://comptroller.texas.gov/taxes/fuels/gasoline.php"],
+    ["Texas Comptroller · Groceries","https://comptroller.texas.gov/taxes/publications/96-280.php"],
+    ["Texas Comptroller · Residential electricity","https://comptroller.texas.gov/taxes/sales/utility/index.php"],
+    ["Texas Comptroller · Vehicle sales","https://comptroller.texas.gov/taxes/motor-vehicle/sales-use.php"],
+    ["Texas Comptroller · Permanent residents and hotel tax","https://comptroller.texas.gov/economy/development/sales-tax/hotel.php"],
+    ["Federal Highway Administration · Gasoline tax history","https://www.fhwa.dot.gov/infrastructure/gastax.cfm"],
+    ["National Archives · Sixteenth Amendment","https://www.archives.gov/milestone-documents/16th-amendment"],
+    ["IRS · A century of tax administration, 1862–1962","https://www.irs.gov/pub/irs-soi/62dbfullar.pdf"],
+    ["IRS · Individual income tax rate history, 1913–2002","https://www.irs.gov/pub/irs-soi/02inpetr.pdf"],
+    ["SSA · Legislative history of Social Security","https://www.ssa.gov/history/pdf/crs86193.pdf"],
+    ["SSA · Historical contribution rates","https://www.ssa.gov/oact/ProgData/oasdiRates.html"]
+  ]
+}

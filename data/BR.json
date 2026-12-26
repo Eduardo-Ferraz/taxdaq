@@ -1,0 +1,139 @@
+{
+  "year": 2025,
+  "period": "Calendar 2025",
+  "total": 4127232000000,
+  "population": 213421037,
+  "taxNote": "Treasury annual estimate for all governments, including social contributions. Excludes FGTS and Sistema S. Compares 2024 on the same basis. Components rounded separately. IBGE residents, July 2025.",
+  "categories": [
+    ["Goods & services", 1755056000000, 1633387000000],
+    ["Income, profits & gains", 1166558000000, 1065031000000],
+    ["Social contributions", 856292000000, 781326000000],
+    ["Property", 220047000000, 201828000000],
+    ["International trade", 90222000000, 77500000000],
+    ["Payroll", 39058000000, 35668000000]
+  ],
+  "levels": [
+    ["Federal", 2750941000000],
+    ["State", 1067626000000],
+    ["Municipal", 308665000000]
+  ],
+  "spending": {
+    "period": "Calendar 2024",
+    "note": "Consolidated general government. Tax includes contributions counted in the Treasury tax measure. Other revenue is the remaining revenue, including interest. Net borrowing covers the gap. A small adjustment reconciles the functional breakdown to revised spending.",
+    "total": 5377975000000,
+    "tax": 3794740000000,
+    "other": 841481000000,
+    "items": [
+      ["Old-age benefits", 1041075000000],
+      ["Debt interest", 971991000000],
+      ["Other social protection", 900529000000],
+      ["Education", 599178000000],
+      ["Healthcare", 590982000000],
+      ["Public safety & courts", 346997000000],
+      ["Other public services", 329589000000],
+      ["Transportation", 170434000000],
+      ["Housing & community", 159650000000],
+      ["Other economic affairs", 95170000000],
+      ["Environment", 65313000000],
+      ["Defense", 59397000000],
+      ["Recreation & culture", 47214000000],
+      ["Revision & rounding", 456000000]
+    ]
+  },
+  "personal": {
+    "label": "2026 · São Paulo, single",
+    "income": 96000,
+    "monthly": 3500,
+    "deduction": 17640,
+    "brackets": [
+      [0, 0],
+      [29145.6, 0.075],
+      [33919.8, 0.15],
+      [45012.6, 0.225],
+      [55976.16, 0.275]
+    ],
+    "credit": 0,
+    "payroll": [
+      [0, 19452, 0.075],
+      [19452, 34834.08, 0.09],
+      [34834.08, 52251.24, 0.12],
+      [52251.24, 101706.6, 0.14]
+    ],
+    "sales": 0.21951219512195122,
+    "share": 0.6,
+    "note": "Twelve equal salary payments. Annual IRPF with the 20% simplified deduction capped at R$17,640 and income-based relief through R$88,200, plus employee INSS. São Paulo ICMS is 18% of the selected gross spending. Excludes 13th salary, special deductions, federal consumption taxes and other levies."
+  },
+  "products": {
+    "Gasoline": [0, 2.25, 6.65, "litre", "ANP national price for regular gasoline, 3–9 May 2026. Holds R$1.57 in state and R$0.68 in federal taxes fixed per litre."],
+    "Groceries": [0.07526881720430108, 0, 100, "basket", "São Paulo qualifying basic basket items such as table salt. Models only the 7% ICMS share of the shelf price. Other foods can differ."],
+    "Electricity": [0.21951219512195122, 0, 250, "monthly bill", "São Paulo residential use above 200 kWh. ICMS only, 18% of taxable charges. Excludes lighting fees and federal contributions."],
+    "Smartphones": [0.21951219512195122, 0, 2500, "phone", "São Paulo standard ICMS scenario, 18% of the device price. Assumes no incentive and a tax base equal to retail price. Excludes federal taxes."],
+    "Cars": [0.13636363636363635, 0, 120000, "car", "São Paulo qualifying new car under ICMS substitution. Assumes the tax base equals the price and 12% is ICMS. Excludes federal taxes, registration and annual ownership tax."],
+    "Airline tickets": [0, 0, 600, "ticket", "2025 scheduled passenger fare. Models only the zero-rated federal PIS and Cofins on airline revenue under Law 14,592. Airport fees and fuel taxes excluded."],
+    "Housing": [0, 0, 2000, "monthly rent", "Long-term lease from an individual renting one home below the IBS and CBS thresholds. No IBS or CBS modeled. Excludes property tax and the landlord’s income tax."]
+  },
+  "history": [
+    {
+      "name": "Top personal income tax rate",
+      "temporary": true,
+      "events": [
+        [1922, "Congress created a general income tax in the federal revenue law. The later top-rate increase carried a time limit."],
+        [1924, "Collection began with a progressive schedule reaching 8% on the highest band in each income category."],
+        [1997, "President Fernando Henrique Cardoso signed Law 9,532. Article 21 raised the top rate from 25% to 27.5% for 1998 and 1999."],
+        [2003, "After several extensions, Law 10,828 set the end of 2005 as the expiry date."],
+        [2005, "Acting president José Alencar signed Law 11,119. Its tables kept 27.5% without the earlier expiry date."],
+        [2026, "The ordinary top marginal rate remains 27.5%. Law 15,270 reduces annual income tax to zero on qualifying earnings up to R$60,000, with partial relief up to R$88,200."]
+      ]
+    },
+    {
+      "name": "São Paulo’s extra ICMS point",
+      "temporary": true,
+      "events": [
+        [1989, "Governor Orestes Quércia signed a temporary rise in the standard state tax on goods and services from 17% to 18% through December 1990. The associated funding plan supported housing."],
+        [2007, "After repeated extensions, Governor José Serra signed another one through December 2008."],
+        [2009, "Serra’s Law 13,230 took effect. It wrote 18% into the standard rate without an expiry date. Special rates still apply to some products."],
+        [2026, "ICMS remains in force. Under the national reform schedule, the transition from ICMS and municipal ISS to the new IBS begins in 2029 and finishes in 2033."]
+      ]
+    },
+    {
+      "name": "Bank transactions levy (CPMF)",
+      "temporary": false,
+      "events": [
+        [1996, "Health minister Adib Jatene backed the levy. President Cardoso signed Law 9,311, directing the proceeds to the National Health Fund and setting a 13-month term."],
+        [1997, "Collection began at 0.2% on covered financial movements. Congress later extended the levy several times."],
+        [2007, "With the rate at 0.38%, the Senate rejected an extension through 2011. Collection ended when 2007 closed."]
+      ]
+    }
+  ],
+  "sources": [
+    ["National Treasury · Gross tax burden 2025, tables 1–2 and annex", "https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/54334_1699660/Boletim_CTB_2025.pdf"],
+    ["IBGE · July 2025 population estimate", "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2025/POP2025_20251031.pdf"],
+    ["Treasury and Budget Office · 2024 spending by function", "https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/53401_1725040/Relatorio%20COFOG%20GG%202024.pdf"],
+    ["Treasury · General government accounts, Q4 2025, tables 2 and 5", "https://apiapex.tesouro.gov.br/aria/v1/leiloes/custom/publicacao?hash=1694623&id=54232"],
+    ["Receita Federal · Annual income tax schedule and reductions for 2026", "https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026"],
+    ["Receita Federal · Simplified deduction", "https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/preenchimento/regimes/regimes-de-tributacao/"],
+    ["INSS · Employee contributions for 2026", "https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal/tabela-de-contribuicao-mensal"],
+    ["São Paulo Assembly · ICMS law 6,374, articles 33–34 and amendments", "https://www.al.sp.gov.br/repositorio/legislacao/lei/1989/alteracao-lei-6374-01.03.1989.html"],
+    ["São Paulo Treasury · Tax-inclusive ICMS calculation", "https://legislacao.fazenda.sp.gov.br/Paginas/RC5141_2015.aspx"],
+    ["ANP · Gasoline price composition, 3–9 May 2026", "https://www.gov.br/anp/pt-br/assuntos/precos-e-defesa-da-concorrencia/precos/arq-sintese-semanal/2026/sintese-precos-19.pdf"],
+    ["São Paulo Treasury · Basic grocery basket and table salt", "https://legislacao.fazenda.sp.gov.br/Paginas/RC26357_2022.aspx"],
+    ["São Paulo Treasury · Electricity rates", "https://legislacao.fazenda.sp.gov.br/Paginas/Informativo-SPF.aspx"],
+    ["São Paulo Treasury · Mobile phone concessions, ruling 31,171/2025", "https://legislacao.fazenda.sp.gov.br/Paginas/RC31171_2025.aspx"],
+    ["São Paulo Treasury · New vehicles, ruling 27,078/2023", "https://legislacao.fazenda.sp.gov.br/Paginas/RC27078_2023.aspx"],
+    ["Law 14,592 · Scheduled air travel, article 2", "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/l14592.htm"],
+    ["Federal NFS-e · Individual landlords, regular tax regime", "https://www.gov.br/nfse/pt-br/biblioteca/perguntas-frequentes"],
+    ["Receita Federal · Origins of federal income tax, 1922–24", "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/institucional/memoria/imposto-de-renda/historia/1922-a-1924-a-instituicao-do-imposto-de-renda-no-brasil"],
+    ["Federal Senate · Original law 9,532, article 21 (1997)", "https://legis.senado.leg.br/norma/551408/publicacao/15726777"],
+    ["Federal Senate · Review of extensions in PLS 330/2005", "https://legis.senado.leg.br/sdleg-getter/documento?dm=3533051&ts=1630427457979"],
+    ["Law 11,119 · Income tax tables (2005)", "https://planalto.gov.br/ccivil_03/_ato2004-2006/2005/lei/l11119.htm"],
+    ["Law 15,270 · Income tax reductions effective 2026", "https://planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm"],
+    ["São Paulo law 6,556 · Temporary ICMS increase (1989)", "https://www.al.sp.gov.br/repositorio/legislacao/lei/1989/original-lei-6556-30.11.1989.html"],
+    ["São Paulo decree 31,357 · Housing allocation (1990)", "https://www.al.sp.gov.br/repositorio/legislacao/decreto/1990/decreto-31357-02.04.1990.html"],
+    ["São Paulo law 12,786 · Extension through 2008", "https://al.sp.gov.br/repositorio/legislacao/lei/2007/lei-12786-27.12.2007.html"],
+    ["São Paulo law 13,230 · Standard rate from 2009", "https://www.al.sp.gov.br/repositorio/legislacao/lei/2008/lei-13230-27.11.2008.html"],
+    ["Receita Federal · Consumption tax transition through 2033", "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo/entenda/entenda-a-reforma-tributaria-do-consumo/"],
+    ["Law 9,311 · Temporary financial transactions levy (1996)", "https://www.planalto.gov.br/ccivil_03/leis/l9311.htm"],
+    ["Federal Senate · CPMF history", "https://www12.senado.leg.br/noticias/entenda-o-assunto/cpmf"],
+    ["Federal Senate · End of the CPMF (2008)", "https://www12.senado.leg.br/noticias/materias/2008/01/02/cpmf-deixa-de-ser-cobrada"]
+  ]
+}
