@@ -54,3 +54,11 @@ test("All collection categories, government levels and departments are translate
   ])
     assert.ok(ptLabels[name], name);
 });
+test("Clock magnitudes show localized units and promote rounded values at each boundary", () => {
+  const en = forLanguage("en");
+  assert.equal(en.magnitude(5850000000, "BRL"), "R$5.85 billion");
+  assert.equal(en.magnitude(999999999, "USD"), "$1.00 billion");
+  assert.equal(br.magnitude(1500000, "BRL"), "R$ 1,50 milhão");
+  assert.equal(br.magnitude(3260000000000, "BRL"), "R$ 3,26 trilhões");
+  assert.equal(en.magnitude(250, "USD"), null);
+});

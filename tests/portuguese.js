@@ -76,6 +76,8 @@ try {
   assert.equal(await p.locator("header .picker").innerText(), "Brasil");
   assert.match(await p.locator(".digits").textContent(), /R\$.*,[0-9]{2}/);
   assert.match(await p.locator(".board").innerText(), /Bens e serviços/);
+  assert.match(await p.locator(".gdp").innerText(), /do PIB/);
+  assert.match(await p.locator(".comparison").innerText(), /Impostômetro/);
   await shot("brazil");
   const trigger = p.locator("button.language");
   await trigger.click();
@@ -123,6 +125,12 @@ try {
   await p.setViewportSize({ width: 375, height: 852 });
   await go("/pt-br/countries/brazil");
   await shot("mobile");
+  await click("Por habitante");
+  await shot("capita");
+  assert.equal(
+    await p.locator("h1").innerText(),
+    "Tributos por habitante no ano",
+  );
   await trigger.press("Enter");
   await shot("mobile-language");
   await trigger.press("ArrowUp");

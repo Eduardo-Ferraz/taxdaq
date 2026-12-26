@@ -19,6 +19,8 @@ import { names } from "./src/model.js";
 import { refresh } from "./src/feed.js";
 import clocks from "./data/clocks.json";
 import daily from "./data/daily.json";
+import manifest from "./dist/.vite/manifest.json";
+const client = manifest["src/client.jsx"];
 const host = "https://taxdaq.tokens4humanity.com";
 const fallback = { clocks, daily },
   paths = [
@@ -50,6 +52,17 @@ async function read(env) {
     }
   } catch (e) {
     console.error("Using bundled fallback", String(e));
+  }
+  // D1 releases before taxGDP was added can use an identical bundled observation.
+  for (const [code, row] of Object.entries(data.clocks)) {
+    const seed = clocks[code];
+    if (
+      row.taxGDP == null &&
+      seed?.year === row.year &&
+      seed.source === row.source &&
+      seed.total === row.total
+    )
+      row.taxGDP = seed.taxGDP;
   }
   cached = { ...data, updated };
   until = Date.now() + 60000;
@@ -231,7 +244,7 @@ export default {
       }
     const html = renderToString(<App {...props} />);
     return new Response(
-      `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${canonical}">${alternates}<link rel="alternate" hreflang="x-default" href="${meta.en.canonical}"><meta property="og:locale" content="${localized ? "pt_BR" : "en_US"}"><meta property="og:url" content="${canonical}"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:image" content="${host}/tributum.webp"><meta property="og:type" content="website"><meta name="twitter:card" content="summary"><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/assets/client.css"><script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": path === "/" ? "WebSite" : "WebPage", name: title, url: canonical, inLanguage: lang, description, publisher: { "@type": "Organization", name: "Tokens4Humanity" } })}</script></head><body><div id="root">${html}</div><script type="application/json" id="initial">${JSON.stringify(props).replaceAll("<", "\\u003c")}</script><script type="module" src="/assets/app.js"></script></body></html>`,
+      `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${canonical}">${alternates}<link rel="alternate" hreflang="x-default" href="${meta.en.canonical}"><meta property="og:locale" content="${localized ? "pt_BR" : "en_US"}"><meta property="og:url" content="${canonical}"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:image" content="${host}/tributum.webp"><meta property="og:type" content="website"><meta name="twitter:card" content="summary"><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/${client.css[0]}"><script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": path === "/" ? "WebSite" : "WebPage", name: title, url: canonical, inLanguage: lang, description, publisher: { "@type": "Organization", name: "Tokens4Humanity" } })}</script></head><body><div id="root">${html}</div><script type="application/json" id="initial">${JSON.stringify(props).replaceAll("<", "\\u003c")}</script><script type="module" src="/${client.file}"></script></body></html>`,
       {
         headers: {
           "Content-Type": "text/html; charset=utf-8",

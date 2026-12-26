@@ -45,6 +45,22 @@ try {
   await p.getByRole("searchbox").fill("Brazil");
   assert.equal(await p.locator(".directory a").count(), 5);
   await go("/countries/united-states");
+  const quote = p.locator(".marquee a").first();
+  const box = await quote.boundingBox();
+  await p.mouse.move(Math.max(18, box.x + box.width - 22), box.y + 18);
+  const tip = p.getByRole("tooltip");
+  await tip.waitFor();
+  const referenceYear = await p
+    .locator("#initial")
+    .evaluate((el) => JSON.parse(el.textContent).clocks.US.year);
+  assert.ok(
+    (await tip.innerText()).includes(String(referenceYear)) &&
+      (await tip.innerText()).includes(String(referenceYear - 1)),
+  );
+  await shot("ticker-tip");
+  await p.keyboard.press("Escape");
+  await tip.waitFor({ state: "hidden" });
+  await p.mouse.move(2, 450);
   await click("Discover the inscription");
   await p.waitForTimeout(700);
   await shot("reverse");
@@ -56,8 +72,22 @@ try {
   assert.notEqual(before, await digits());
   await click("This year");
   await shot("year");
-  await click("Since opening");
+  assert.deepEqual(await p.locator(".hero .switch button").allInnerTexts(), [
+    "Today",
+    "This year",
+    "Per capita",
+    "Since opening",
+  ]);
+  const totalYTD = Number((await digits()).replace(/[^0-9.]/g, ""));
+  const pop = await p
+    .locator("#initial")
+    .evaluate((el) => JSON.parse(el.textContent).clocks.US.population);
   await click("Per capita");
+  await shot("capita");
+  assert.match(await p.locator("h1").innerText(), /YTD/);
+  const perPerson = Number((await digits()).replace(/[^0-9.]/g, ""));
+  assert.ok(Math.abs(totalYTD / pop - perPerson) < 0.02);
+  await click("Since opening");
   await click("Today");
   await click("Live estimate");
   await p.locator(".hero + .note").waitFor();

@@ -79,6 +79,27 @@ function locale(lang) {
       if (Math.abs(v) >= n) return money(v / n, cur, 2) + (pt ? br : en);
     return money(v, cur);
   };
+  const magnitude = (v, cur, precision) => {
+    if (v == null || v < 1000) return null;
+    const scales = [
+      [1e15, "quadrillion", "quatrilhão", "quatrilhões"],
+      [1e12, "trillion", "trilhão", "trilhões"],
+      [1e9, "billion", "bilhão", "bilhões"],
+      [1e6, "million", "milhão", "milhões"],
+      [1e3, "thousand", "mil", "mil"],
+    ];
+    const [unit, en, singular, plural] = scales.find(
+      ([unit]) => v >= unit * (precision === 2 ? 0.999995 : 0.99995),
+    );
+    const n = v / unit;
+    const places = precision ?? (n < 10 ? 2 : 1);
+    const suffix = pt
+      ? Number(n.toFixed(places)) < 2
+        ? singular
+        : plural
+      : en;
+    return money(n, cur, places) + " " + suffix;
+  };
   const date = (iso) => (pt ? iso.split("-").reverse().join("/") : iso);
   return {
     lang,
@@ -89,6 +110,7 @@ function locale(lang) {
     num,
     money,
     short,
+    magnitude,
     sign,
     date,
     url,

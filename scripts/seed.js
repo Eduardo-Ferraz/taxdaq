@@ -4,7 +4,7 @@ import fs from "node:fs";
 const read = (k) => fs.readFileSync("work/" + k, "utf8");
 if (!fs.existsSync("work/fed10000"))
   execFileSync("curl", ["-fsSL", treasury, "-o", "work/fed10000"]);
-const clocks = compile(read("amounts"), read("levels")),
+const clocks = compile(read("amounts"), read("levels"), read("ratios")),
   d = daily(JSON.parse(read("fed10000")));
 console.log(
   Object.keys(clocks).length,

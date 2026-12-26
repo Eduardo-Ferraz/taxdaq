@@ -6,7 +6,7 @@ import countries from "world-atlas/countries-110m.json";
 import { codes, names, compareScore } from "./model.js";
 import { Picker, Select, Flag, Note } from "./common.jsx";
 import { pearson, position } from "./babel.js";
-import db from "../data/world.json";
+import db from "../data/world.json" with { type: "json" };
 const tax = {
   tax: "Tax revenue / GDP",
   wage: "Effective personal rate",

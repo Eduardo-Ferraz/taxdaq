@@ -1,5 +1,5 @@
 import { useLocale } from "./locale.js";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Activity,
   Landmark,
@@ -19,7 +19,7 @@ import {
   Globe2,
 } from "lucide-react";
 import { Flag, Switch, Note } from "./common.jsx";
-import { time } from "./model.js";
+import { clockAmounts, time } from "./model.js";
 import { rolling } from "./feed.js";
 export const tape = [
   "US",
@@ -50,53 +50,100 @@ function Change({ a, b }) {
 }
 export function Ticker({ clocks, now }) {
   const { tr, names, short, link } = useLocale();
-
-  const [paused, P] = useState(false);
-  const quotes = tape.map((k) => {
-    const r = clocks[k];
+  const [paused, P] = useState(false),
+    [tip, show] = useState(null);
+  const close = () => show(null);
+  const active = tip && clocks[tip.code];
+  useEffect(() => {
+    if (!active) return;
+    const dismiss = (e) => {
+      if (e.key === "Escape") show(null);
+    };
+    document.addEventListener("keydown", dismiss);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("keydown", dismiss);
+      window.removeEventListener("resize", close);
+    };
+  }, [!!active]);
+  function reveal(e, code) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    show({ code, x: rect.left + rect.width / 2 });
+  }
+  const quotes = tape.map((code) => {
+    const r = clocks[code];
     if (!r) return null;
-    let { seconds, days } = time(now, k);
+    const { seconds, days } = time(now, code);
     return (
       <a
-        key={k}
-        href={link(k)}
-        title={
-          names[k].name +
-          " " +
-          tr("· today, estimated in") +
-          " " +
-          r.currency +
-          " " +
-          tr("· annual change") +
-          " " +
-          r.year
-        }
+        key={code}
+        href={link(code)}
+        onMouseEnter={(e) => reveal(e, code)}
+        onFocus={(e) => reveal(e, code)}
+        onBlur={close}
+        aria-describedby={tip?.code === code ? "ticker-comparison" : undefined}
       >
-        <Flag code={k} />
-        <b>{names[k].iso3}</b>
+        <Flag code={code} />
+        <b>{names[code].iso3}</b>
         {short((r.total * seconds) / (86400 * days), r.currency)}
         <Change a={r.total} b={r.prior} />
       </a>
     );
   });
   return (
-    <div
-      className="ticker"
-      aria-label={tr("Estimated taxes today and change in annual tax totals")}
-    >
-      <div className={"marquee " + (paused ? "paused" : "")}>
-        {[0, 1].map((n) => (
-          <div key={n} aria-hidden={!!n} inert={!!n}>
-            {quotes}
-          </div>
-        ))}
-      </div>
-      <button
-        title={paused ? tr("Play ticker") : tr("Pause ticker")}
-        onClick={() => P(!paused)}
+    <div className="ticker-wrap" onMouseLeave={close}>
+      <div
+        className="ticker"
+        aria-label={tr("Estimated taxes today and change in annual tax totals")}
       >
-        {paused ? <Play size={14} /> : <Pause size={14} />}
-      </button>
+        <div className={"marquee " + (paused || active ? "paused" : "")}>
+          <div>{quotes}</div>
+          <div aria-hidden="true">
+            {quotes.map(
+              (quote) => quote && React.cloneElement(quote, { tabIndex: -1 }),
+            )}
+          </div>
+        </div>
+        <button
+          onMouseEnter={close}
+          title={paused ? tr("Play ticker") : tr("Pause ticker")}
+          onClick={() => P(!paused)}
+        >
+          {paused ? <Play size={14} /> : <Pause size={14} />}
+        </button>
+      </div>
+      {active && (
+        <div
+          className="ticker-tip"
+          role="tooltip"
+          id="ticker-comparison"
+          style={{ "--anchor": tip.x + "px" }}
+        >
+          <strong>
+            <Flag code={tip.code} />
+            {names[tip.code].name} · {active.currency}
+          </strong>
+          <p>{tr("The ticker amount is today’s estimate so far.")}</p>
+          {active.prior > 0 ? (
+            <>
+              <div className="line">
+                <b>{tr("Annual tax revenue")}</b>
+                <Change a={active.total} b={active.prior} />
+              </div>
+              <div className="line">
+                {active.year}
+                <span>{short(active.total, active.currency)}</span>
+              </div>
+              <div className="line">
+                {active.year - 1}
+                <span>{short(active.prior, active.currency)}</span>
+              </div>
+            </>
+          ) : (
+            <p>{tr("Annual comparison unavailable.")}</p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -356,7 +403,7 @@ function Board({ code, r, daily, ratio }) {
   );
 }
 export function Clock({ code, clocks, daily, now, opened, profile }) {
-  const { tr, pt, num, money, sign, names, url } = useLocale();
+  const { tr, pt, num, money, sign, magnitude, names, url } = useLocale();
 
   const [period, P] = useState("today"),
     [info, I] = useState(false),
@@ -376,17 +423,17 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
         </a>
       </div>
     );
-  let { year, days, seconds, elapsed, stamp } = time(now, code),
-    rate = r.total / (days * 86400),
-    cur = r.currency;
-  let value =
-    rate *
-    {
-      today: seconds,
-      year: elapsed * 86400 + seconds,
-      open: Math.max(0, (now - opened) / 1000),
-      capita: seconds / r.population,
-    }[period];
+  const { year, days, seconds, stamp, rate, amounts } = clockAmounts(
+    r,
+    now,
+    opened,
+    code,
+  );
+  const cur = r.currency;
+  const value = amounts[period];
+  const readable = magnitude(value, cur);
+  const ratio = r.taxGDP > 0 ? num(r.taxGDP, 2) + "% " + tr("of GDP") : null;
+  const gdp = ratio ? magnitude((r.total * 100) / r.taxGDP, cur, 2) : null;
   let [big, small] = num(value, 2).split(pt ? "," : ".");
   const units =
     big.replaceAll(pt ? "." : ",", "").length * 0.59 +
@@ -398,7 +445,7 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
     today: tr("Taxes collected today"),
     year: tr("Taxes since January 1"),
     open: tr("Taxes since you arrived"),
-    capita: tr("Taxes per resident today"),
+    capita: tr("Taxes per resident · YTD"),
   };
   const sym = sign(cur);
   return (
@@ -444,6 +491,19 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
               {small}
             </small>
           </div>
+          <div className="reading">
+            {readable && <strong>≈ {readable}</strong>}
+            {ratio && (
+              <button
+                className="gdp"
+                aria-expanded={info}
+                onClick={() => I(!info)}
+              >
+                {pt ? "Tributos de " + r.year : r.year + " taxes"} · {ratio}{" "}
+                <Info size={13} />
+              </button>
+            )}
+          </div>
           <div className="time">
             <Flag code={code} />
             {names[code].name} <em /> {cur}
@@ -464,8 +524,8 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
             options={{
               today: tr("Today"),
               year: tr("This year"),
+              ...(amounts.capita !== null && { capita: tr("Per capita") }),
               open: tr("Since opening"),
-              ...(r.population && { capita: tr("Per capita") }),
             }}
           />
         </div>
@@ -475,8 +535,17 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
           {basis(r, { tr, money })} {tr("We spread this amount evenly across")}{" "}
           {days} {tr("days in")} {year}
           {tr(". Actual payments vary.")}{" "}
+          {ratio && (
+            <>
+              {tr("Annual taxes equaled")} {ratio} ({r.year}).{" "}
+              {tr("Implied GDP")} ≈ {gdp}.{" "}
+              {tr("This ratio covers the whole economy.")}{" "}
+            </>
+          )}
           {r.population
-            ? tr("Per capita uses") +
+            ? tr(
+                "Per capita divides estimated taxes since January 1 by the population of",
+              ) +
               " " +
               num(r.population) +
               " " +
@@ -524,6 +593,57 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
             "The clock applies this annual pace to the current year. Actual receipts vary by filing date.",
           )}
         </p>
+        {ratio && (
+          <p>
+            {r.year} · {tr("Annual tax revenue")} ≈ {magnitude(r.total, cur)} ·{" "}
+            {tr("Implied GDP")} ≈ {gdp} · {ratio}
+          </p>
+        )}
+        {profile?.benchmarks && (
+          <section className="comparison">
+            <h3>{tr("How Brazil’s estimates compare")}</h3>
+            <div className="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{tr("Source")}</th>
+                    {profile.benchmarks.map((b) => (
+                      <th key={b.year}>{b.year}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ["oecd", tr("OECD")],
+                    ["treasury", tr("National Treasury")],
+                    ["impostometro", "Impostômetro"],
+                  ].map(([key, title]) => (
+                    <tr key={key}>
+                      <td>{title}</td>
+                      {profile.benchmarks.map((b) => (
+                        <td key={b.year}>
+                          {b[key] ? magnitude(b[key], cur) : "—"}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p>
+              {tr(
+                "The clock uses the OECD series for international comparisons. Brazil’s Treasury excludes FGTS and Sistema S. The São Paulo Commercial Association’s Impostômetro includes fines, interest and monetary adjustments and estimates unpublished collections from past trends. Coverage and revisions differ.",
+              )}
+            </p>
+            <a href="https://impostometro.com.br/">Impostômetro ↗</a>
+            {" · "}
+            <a href="https://www.impostometro.com.br/home/metodologiaimpostometro">
+              {tr("Methodology")} ↗
+            </a>
+            {" · "}
+            <a href={url("/sources?country=BR")}>{tr("Research sources")}</a>
+          </section>
+        )}
         {profile && (
           <details>
             <summary>

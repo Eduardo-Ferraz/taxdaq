@@ -1,7 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { calculate, time, link, codes, compareScore } from "../src/model.js";
+import {
+  clockAmounts,
+  calculate,
+  time,
+  link,
+  codes,
+  compareScore,
+} from "../src/model.js";
 import { pearson } from "../src/babel.js";
 import { daily, rolling } from "../src/feed.js";
 const read = (k) => JSON.parse(readFileSync("data/" + k + ".json", "utf8"));
@@ -73,4 +80,35 @@ test("correlation and rank ties", () => {
 test("clock advances through the repeated local hour", () => {
   let a = Date.parse("2026-11-01T05:59:59Z");
   assert.ok(time(a + 1000, "US").seconds > time(a, "US").seconds);
+});
+
+test("Per capita uses the same year-to-date estimate as This year, resetting at local midnight on January 1", () => {
+  const record = { total: 366000, population: 100 };
+  const at = (t) =>
+    clockAmounts(record, Date.parse(t), Date.parse(t) - 1000, "BR").amounts;
+  const mid = at("2024-07-02T03:00:00Z");
+  assert.equal(mid.today, 0);
+  assert.equal(mid.year, 183000);
+  assert.equal(mid.capita, mid.year / 100);
+  assert.equal(at("2025-01-01T02:59:59Z").capita.toFixed(2), "3660.00");
+  assert.equal(at("2025-01-01T03:00:00Z").capita, 0);
+  assert.equal(clockAmounts({ total: 1 }, 0, 0, "US").amounts.capita, null);
+});
+test("Clock GDP percentages match the same revenue series and year", () => {
+  const clocks = read("clocks"),
+    world = read("world");
+  for (const [code, clock] of Object.entries(clocks)) {
+    assert.ok(clock.taxGDP > 0 && clock.taxGDP < 100, code);
+    const row = world.data[code]?.[clock.year];
+    if (row) {
+      assert.equal(row[world.keys.indexOf("source")], clock.source, code);
+      assert.ok(
+        Math.abs(row[world.keys.indexOf("tax")] - clock.taxGDP) < 0.00001,
+        code,
+      );
+    }
+  }
+  const { BR } = clocks;
+  assert.equal(BR.taxGDP.toFixed(2), "33.68");
+  assert.equal(((BR.total * 100) / BR.taxGDP / 1e12).toFixed(2), "11.74");
 });

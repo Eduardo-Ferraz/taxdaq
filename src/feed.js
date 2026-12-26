@@ -1,3 +1,4 @@
+import world from "../data/world.json" with { type: "json" };
 import catalog from "../data/catalog.json" with { type: "json" };
 import urls from "../data/sources.json" with { type: "json" };
 export const treasury =
@@ -139,10 +140,10 @@ const cats = {
   rest: "Other income taxes",
   T_1000: "Income & profits",
 };
-export function compile(amounts, levelCSV) {
+export function compile(amounts, levelCSV, ratios) {
   const grouped = {},
     out = {};
-  for (const file of [amounts, levelCSV]) {
+  for (const file of [amounts, levelCSV, ratios]) {
     const [header, ...lines] = file.trim().split(/\r?\n/);
     if (
       !header.startsWith(
@@ -170,12 +171,19 @@ export function compile(amounts, levelCSV) {
       ] = line.split(",");
       if (
         !value ||
-        unit !== "XDC" ||
+        (unit !== "XDC" && unit !== "PT_B1GQ") ||
         measure !== "TAX_REV" ||
         !/^\d{4}$/.test(year) ||
         !Number.isFinite(+value)
       )
         continue;
+      if (unit === "PT_B1GQ") {
+        if (sector === "S13" && category === "_T" && +value > 0) {
+          const rec = grouped[code]?.[year];
+          if (rec?._T) rec.taxGDP = +value;
+        }
+        continue;
+      }
       let rec = ((grouped[code] ??= {})[year] ??= { currency });
       rec[sector === "S13" ? category : sector] = Math.round(value * 10 ** exp);
     }
@@ -218,6 +226,7 @@ export function compile(amounts, levelCSV) {
         year,
         currency: a.currency,
         total: a._T,
+        taxGDP: a.taxGDP,
         prior: prior?._T,
         categories: rows(cats),
         levels: rows(levels),
@@ -228,8 +237,13 @@ export function compile(amounts, levelCSV) {
       if (year) {
         const [total, source] = c.fallback[year],
           prev = c.fallback[year - 1];
+        const row = world.data[code]?.[year];
         out[code] = {
           year,
+          taxGDP:
+            row?.[world.keys.indexOf("source")] === source
+              ? row[world.keys.indexOf("tax")]
+              : undefined,
           currency: "USD",
           total,
           source,
@@ -247,7 +261,8 @@ export function compile(amounts, levelCSV) {
   if (
     Object.keys(out).length < 160 ||
     ["US", "BR", "MX", "CA"].some(
-      (k) => !out[k]?.categories.length || !out[k]?.levels.length,
+      (k) =>
+        !out[k]?.taxGDP || !out[k]?.categories.length || !out[k]?.levels.length,
     )
   )
     throw Error("Incomplete OECD update");
@@ -269,7 +284,9 @@ export async function refresh(key) {
   if (key === "daily") return daily(await (await get(treasury)).json());
   return compile(
     ...(await Promise.all(
-      [urls.amounts, urls.levels].map(async (url) => (await get(url)).text()),
+      [urls.amounts, urls.levels, urls.ratios].map(async (url) =>
+        (await get(url)).text(),
+      ),
     )),
   );
 }

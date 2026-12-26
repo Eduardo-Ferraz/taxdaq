@@ -80,6 +80,24 @@ export function time(t, code) {
     stamp: hour + ":" + minute + ":" + second,
   };
 }
+export function clockAmounts(record, now, opened, code) {
+  const { year, days, seconds, elapsed, stamp } = time(now, code);
+  const rate = record.total / (days * 86400);
+  const yearToDate = rate * (elapsed * 86400 + seconds);
+  return {
+    year,
+    days,
+    seconds,
+    stamp,
+    rate,
+    amounts: {
+      today: rate * seconds,
+      year: yearToDate,
+      capita: record.population > 0 ? yearToDate / record.population : null,
+      open: rate * Math.max(0, (now - opened) / 1000),
+    },
+  };
+}
 export function taxDue(p, gross, code) {
   let deduction = p.deduction,
     credit = p.credit;
