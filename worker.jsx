@@ -14,6 +14,7 @@ import {
   researchRoutes,
 } from "./src/app.jsx";
 import { profiles } from "./src/profiles.jsx";
+import { brazilClock } from "./src/brazil.js";
 import { tape } from "./src/clock.jsx";
 import { names } from "./src/model.js";
 import { refresh } from "./src/feed.js";
@@ -74,7 +75,7 @@ async function feeds(env, code) {
     clocks: Object.fromEntries(
       [...tape, code]
         .filter((k) => data.clocks[k])
-        .map((k) => [k, data.clocks[k]]),
+        .map((k) => [k, k === "BR" ? brazilClock : data.clocks[k]]),
     ),
     daily: code === "US" ? data.daily : [],
     updated: data.updated,

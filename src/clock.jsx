@@ -385,9 +385,13 @@ function Board({ code, r, daily, ratio }) {
                   "Windows scale both annual totals to the same duration. They cannot measure recent changes. Annual change compares",
                 )}{" "}
                 {r.year} {tr("with")} {r.year - 1}
-                {tr(
-                  ". Trends show available annual values since 2000. Rows may omit unallocated amounts. Select a row for totals.",
-                )}{" "}
+                {r.source === "tesouro"
+                  ? tr(
+                      ". Trends compare the two Treasury estimates. Components are rounded separately. Select a row for totals.",
+                    )
+                  : tr(
+                      ". Trends show available annual values since 2000. Rows may omit unallocated amounts. Select a row for totals.",
+                    )}{" "}
               </>
             )}{" "}
             <a href={url("/sources")}>{tr("Method & sources")}</a>
@@ -474,7 +478,7 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
               onClick={() => I(!info)}
             >
               <i />
-              {tr("Live estimate")} <Info size={14} />
+              {tr("Live estimate")} · {year} <Info size={14} />
             </button>
           </div>
           <div
@@ -491,32 +495,43 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
               {small}
             </small>
           </div>
-          <div className="reading">
+          <div className="identity">
             {readable && <strong>≈ {readable}</strong>}
+            <div className="time">
+              <Flag code={code} />
+              {names[code].name} <em /> {cur}
+              <em /> <Clock3 size={15} /> {stamp}{" "}
+              {names[code].zone
+                .split("/")
+                .at(-1)
+                .replaceAll("_", " ")
+                .replace("Sao Paulo", "São Paulo")
+                .replace("Warsaw", pt ? "Varsóvia" : "Warsaw")
+                .replace("New York", pt ? "Nova York" : "New York")
+                .replace(
+                  "Mexico City",
+                  pt ? "Cidade do México" : "Mexico City",
+                )}
+            </div>
+          </div>
+          <button className="gdp" aria-expanded={info} onClick={() => I(!info)}>
+            {tr("Based on")}{" "}
+            {r.source === "tesouro"
+              ? tr("National Treasury")
+              : r.source === "oecd"
+                ? tr("OECD")
+                : r.source === "grd"
+                  ? "UNU-WIDER"
+                  : tr("World Bank")}{" "}
+            ({r.year})
             {ratio && (
-              <button
-                className="gdp"
-                aria-expanded={info}
-                onClick={() => I(!info)}
-              >
-                {pt ? "Tributos de " + r.year : r.year + " taxes"} · {ratio}{" "}
-                <Info size={13} />
-              </button>
+              <>
+                {" "}
+                · {tr("Tax-to-GDP")} {num(r.taxGDP, 2)}%
+              </>
             )}
-          </div>
-          <div className="time">
-            <Flag code={code} />
-            {names[code].name} <em /> {cur}
-            <em /> <Clock3 size={15} /> {stamp}{" "}
-            {names[code].zone
-              .split("/")
-              .at(-1)
-              .replaceAll("_", " ")
-              .replace("Sao Paulo", "São Paulo")
-              .replace("Warsaw", pt ? "Varsóvia" : "Warsaw")
-              .replace("New York", pt ? "Nova York" : "New York")
-              .replace("Mexico City", pt ? "Cidade do México" : "Mexico City")}
-          </div>
+            <Info size={13} />
+          </button>
           <Switch
             label={tr("Clock period")}
             value={period}
@@ -632,7 +647,7 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
             </div>
             <p>
               {tr(
-                "The clock uses the OECD series for international comparisons. Brazil’s Treasury excludes FGTS and Sistema S. The São Paulo Commercial Association’s Impostômetro includes fines, interest and monetary adjustments and estimates unpublished collections from past trends. Coverage and revisions differ.",
+                "The clock uses the National Treasury estimate. Cross-country comparisons use the OECD series. Brazil’s Treasury excludes FGTS and Sistema S. The São Paulo Commercial Association’s Impostômetro includes fines, interest and monetary adjustments and estimates unpublished collections from past trends. Coverage and revisions differ.",
               )}
             </p>
             <a href="https://impostometro.com.br/">Impostômetro ↗</a>
@@ -668,6 +683,19 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
   );
 }
 function basis(r, { tr, money }) {
+  if (r.source === "tesouro")
+    return (
+      tr(
+        "Brazil’s National Treasury estimates total tax receipts across all levels of government at",
+      ) +
+      " " +
+      money(r.total, r.currency) +
+      " " +
+      tr("in") +
+      " " +
+      r.year +
+      "."
+    );
   return (
     (r.source === "oecd"
       ? tr("OECD general government revenue including social contributions,") +

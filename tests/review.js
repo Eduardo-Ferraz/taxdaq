@@ -89,9 +89,9 @@ try {
   assert.ok(Math.abs(totalYTD / pop - perPerson) < 0.02);
   await click("Since opening");
   await click("Today");
-  await click("Live estimate");
+  await p.locator(".live").click();
   await p.locator(".hero + .note").waitFor();
-  await click("Live estimate");
+  await p.locator(".live").click();
   await click("By government");
   await click("7W");
   await p.locator("button.quote").first().click();

@@ -410,8 +410,12 @@ const globalSources = [
   ["OECD · Taxing Wages, net average personal rate", urls.tw],
   ["UNDP · Human Development Index", urls.hdi],
   [
-    "Transparency International via Our World in Data · Corruption Perceptions Index",
-    urls.cpi,
+    "Transparency International · Corruption Perceptions Index 2025",
+    urls.cpi2025,
+  ],
+  [
+    "World Bank · Bribery incidence",
+    "https://data.worldbank.org/indicator/IC.FRM.BRIB.ZS",
   ],
   ["OECD · Government at a Glance, administrative satisfaction", urls.sat],
   ...Object.values(urls)
@@ -440,7 +444,7 @@ export function Sources({ code }) {
       </p>
       <p>
         {tr(
-          "The OECD series covers general government and compulsory social contributions. Where unavailable, we estimate a USD total using the tax share from UNU-WIDER or the World Bank and nominal GDP for the same year. The World Bank series often covers central government and excludes most contributions. Scope varies, including across country research profiles. Clocks require a base from 2015 or later.",
+          "Brazil’s clock uses the National Treasury’s 2025 estimate. Cross-country comparisons use the OECD series where available. The OECD series covers general government and compulsory social contributions. Where unavailable, we estimate a USD total using the tax share from UNU-WIDER or the World Bank and nominal GDP for the same year. The World Bank series often covers central government and excludes most contributions. Scope varies, including across country research profiles. Clocks require a base from 2015 or later.",
         )}
       </p>
       <h2>{tr("What updates automatically?")}</h2>

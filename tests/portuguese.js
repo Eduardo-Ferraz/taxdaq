@@ -76,7 +76,10 @@ try {
   assert.equal(await p.locator("header .picker").innerText(), "Brasil");
   assert.match(await p.locator(".digits").textContent(), /R\$.*,[0-9]{2}/);
   assert.match(await p.locator(".board").innerText(), /Bens e serviços/);
-  assert.match(await p.locator(".gdp").innerText(), /do PIB/);
+  assert.match(
+    await p.locator(".gdp").innerText(),
+    /Tesouro Nacional.*2025.*32,40%/,
+  );
   assert.match(await p.locator(".comparison").innerText(), /Impostômetro/);
   await shot("brazil");
   const trigger = p.locator("button.language");

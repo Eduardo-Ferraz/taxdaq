@@ -2,6 +2,7 @@
   "year": 2025,
   "period": "Calendar 2025",
   "total": 4127232000000,
+  "taxGDP": 32.40,
   "population": 213421037,
   "taxNote": "Treasury annual estimate for all governments, including social contributions. Excludes FGTS and Sistema S. Compares 2024 on the same basis. Components rounded separately. IBGE residents, July 2025.",
   "categories": [
@@ -13,9 +14,9 @@
     ["Payroll", 39058000000, 35668000000]
   ],
   "levels": [
-    ["Federal", 2750941000000],
-    ["State", 1067626000000],
-    ["Municipal", 308665000000]
+    ["Central government", 2750941000000, 2513703000000],
+    ["State governments", 1067626000000, 998835000000],
+    ["Municipal governments", 308665000000, 282203000000]
   ],
   "spending": {
     "period": "Calendar 2024",

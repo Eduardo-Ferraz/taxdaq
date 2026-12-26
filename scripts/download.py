@@ -8,7 +8,8 @@ urls={'sat':'https://sdmx.oecd.org/public/rest/data/OECD.GOV.GIP,DSD_GOV_INT%40D
 'amounts':rev+'S13._T+T_1000+T_1100+T_1200+T_2000+T_3000+T_4000+T_5000+T_6000._T.XDC.A?startPeriod=2000&format=csvfile',
 'hdi':'https://hdr.undp.org/sites/default/files/2026_HDR/HDR26_Composite_indices_complete_time_series.csv',
 'grd':'https://ourworldindata.org/grapher/tax-revenues-as-a-share-of-gdp-unu-wider.csv',
-'cpi':'https://ourworldindata.org/grapher/ti-corruption-perception-index.csv',
+'cpi2025':'https://images.transparencycdn.org/images/CPI2025_Results.xlsx',
+'bribery':'https://api.worldbank.org/v2/country/all/indicator/IC.FRM.BRIB.ZS?date=2000:2026&format=json&per_page=30000',
 }
 indicators={'pop':'SP.POP.TOTL','age':'SP.POP.65UP.TO.ZS','gdpp':'NY.GDP.PCAP.PP.CD','gdp':'NY.GDP.MKTP.CD','gini':'SI.POV.GINI','growth':'NY.GDP.MKTP.KD.ZG','safety':'VC.IHR.PSRC.P5','electric':'EG.ELC.ACCS.ZS','expenses':'NE.CON.GOVT.ZS','life':'SP.DYN.LE00.IN','education':'SE.SEC.CMPT.LO.ZS','taxwb':'GC.TAX.TOTL.GD.ZS'}
 for key,code in indicators.items(): urls[key]=f'https://api.worldbank.org/v2/country/all/indicator/{code}?date=1990:2025&format=json&per_page=30000'

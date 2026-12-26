@@ -1800,33 +1800,34 @@ header .picker span {
 .ticker-tip span {
   font: 13px var(--mono);
 }
-.reading {
+.identity {
   display: flex;
-  gap: 12px 16px;
-  flex-wrap: wrap;
   align-items: center;
+  gap: 12px 18px;
+  flex-wrap: wrap;
   font-variant-numeric: tabular-nums;
-  margin: 0 0 15px;
-  font-size: 14px;
-  color: #c4c9d1;
 }
-.reading strong {
+.identity strong {
   font-weight: 550;
   font-size: 18px;
   color: var(--gold);
 }
+.identity strong + .time {
+  border-left: 1px solid #40434a;
+  padding-left: 18px;
+}
 .gdp {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  white-space: nowrap;
+  gap: 5px;
+  color: #b1b5bc;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  text-align: left;
 }
 .gdp svg {
   color: var(--dim);
-}
-.reading strong + .gdp {
-  border-left: 1px solid #40434a;
-  padding-left: 16px;
 }
 .heroin {
   padding-block: 42px;
@@ -1860,11 +1861,7 @@ header .picker span {
   .heroin {
     padding-block: 32px;
   }
-  .reading {
-    gap: 10px;
-    font-size: 13px;
-  }
-  .reading strong {
+  .identity strong {
     font-size: 16px;
   }
 }
@@ -1872,16 +1869,18 @@ header .picker span {
   .heroin {
     padding-block: 30px 24px;
   }
-  .reading {
-    gap: 7px 10px;
+  .identity {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 11px;
+  }
+  .identity strong + .time {
+    border: 0;
+    padding: 0;
+  }
+  .gdp {
+    margin-top: 7px;
     font-size: 11px;
-    margin-bottom: 10px;
-  }
-  .reading strong {
-    font-size: 14px;
-  }
-  .reading strong + .gdp {
-    padding-left: 10px;
   }
   .hero .switch {
     margin-top: 21px;
@@ -1900,18 +1899,7 @@ header .picker span {
   }
 }
 @media (max-width: 370px) {
-  .reading {
-    gap: 6px;
+  .gdp {
     font-size: 10px;
-  }
-  .reading strong {
-    font-size: 12px;
-  }
-  .reading strong + .gdp {
-    border: 0;
-    padding-left: 0;
-  }
-  .gdp svg {
-    display: none;
   }
 }
