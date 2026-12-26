@@ -12,6 +12,12 @@ p.on("pageerror", (err) => errors.push(String(err)));
 p.on("response", (r) => {
   if (r.status() >= 400) errors.push(r.status() + " " + r.url());
 });
+const choose = async (index, value) => {
+  const trigger = p.locator("main .select-trigger").nth(index);
+  await trigger.click();
+  await p.locator('[role="option"][data-value="' + value + '"]').click();
+  assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+};
 const go = async (path) => {
   const r = await p.goto(root + path);
   assert.ok(r.ok(), path);
@@ -87,7 +93,7 @@ try {
     "Airline tickets",
     "Housing",
   ])
-    await p.locator("select").selectOption(f);
+    await choose(0, f);
   await shot("product");
   await go("/spending/mexico");
   await click("Annual totals");
@@ -101,13 +107,13 @@ try {
     .filter({ hasText: "Canada" })
     .first()
     .dispatchEvent("click");
-  await p.locator("select").first().selectOption("corp");
+  await choose(0, "corp");
   const names = await p.locator("th .picker").allTextContents();
   assert.notEqual(names[0], names[1]);
   await shot("map");
   await go("/correlation?country=BR");
-  await p.locator("select").nth(1).selectOption("life");
-  await p.locator("select").nth(2).selectOption("2010");
+  await choose(1, "life");
+  await choose(2, "2010");
   await p.locator(".dot").first().click();
   await shot("correlation");
   await go("/efficiency?country=CA");

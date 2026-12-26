@@ -23,6 +23,12 @@ p.on("pageerror", (err) => errors.push(String(err)));
 p.on("response", (r) => {
   if (r.status() >= 400) errors.push([r.status(), r.url()]);
 });
+const choose = async (index, value) => {
+  const trigger = p.locator("main .select-trigger").nth(index);
+  await trigger.click();
+  await p.locator('[role="option"][data-value="' + value + '"]').click();
+  assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+};
 const go = async (path) => {
   const r = await p.goto(host + path);
   assert.ok(r.ok(), path);
@@ -40,7 +46,24 @@ const shot = async (n) => {
 const click = (label) =>
   p.getByRole("button", { name: label, exact: true }).first().click();
 const lang = async (l) => {
-  await p.locator("a.language").click();
+  const control = p.locator("button.language");
+  const current = await p.locator("html").getAttribute("lang");
+  assert.equal(await control.innerText(), current.toUpperCase());
+  await control.click();
+  const options = p.locator(".language-select [role=option]");
+  assert.deepEqual(await options.allInnerTexts(), [
+    "English",
+    "Português (Brasil)",
+  ]);
+  assert.equal(
+    await p
+      .locator(".language-select [aria-selected=true]")
+      .getAttribute("data-value"),
+    current,
+  );
+  await p.locator('.language-select [data-value="' + l + '"]').click();
+  assert.equal(await control.innerText(), l.toUpperCase());
+  assert.equal(await options.count(), 0);
   await p.waitForSelector('html[lang="' + l + '"]');
   assert.equal(
     await p.locator("link[rel=canonical]").getAttribute("href"),
@@ -54,6 +77,14 @@ try {
   assert.match(await p.locator(".digits").textContent(), /R\$.*,[0-9]{2}/);
   assert.match(await p.locator(".board").innerText(), /Bens e serviços/);
   await shot("brazil");
+  const trigger = p.locator("button.language");
+  await trigger.click();
+  await shot("language-open");
+  await p.keyboard.press("Escape");
+  assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+  await trigger.click();
+  await p.locator(".board h2").click();
+  assert.equal(await trigger.getAttribute("aria-expanded"), "false");
   await click("Por esfera");
   await click("7 sem");
   await lang("en");
@@ -81,17 +112,23 @@ try {
   await p.getByRole("searchbox").fill("mexico");
   assert.equal(await p.locator(".directory a").count(), 5);
   await go("/pt-br/countries?country=BR");
-  await p.locator("select").first().selectOption("capita");
+  await choose(0, "capita");
   assert.match(await p.locator(".rank").innerText(), /US\$/);
   await shot("ranking");
   await go("/pt-br/correlation?country=BR");
-  await p.locator("select").nth(1).selectOption("life");
+  await choose(1, "life");
   await shot("correlation");
   await go("/pt-br/efficiency?country=BR");
   await shot("efficiency");
   await p.setViewportSize({ width: 375, height: 852 });
   await go("/pt-br/countries/brazil");
   await shot("mobile");
+  await trigger.press("Enter");
+  await shot("mobile-language");
+  await trigger.press("ArrowUp");
+  await trigger.press("Enter");
+  assert.equal(await trigger.innerText(), "EN");
+  await lang("pt-BR");
   await click("Descobrir a inscrição");
   await p.waitForTimeout(700);
   await shot("coin");

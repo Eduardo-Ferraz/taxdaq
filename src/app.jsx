@@ -6,10 +6,10 @@ import {
   pagePath,
 } from "./locale.js";
 import React, { useEffect, useState } from "react";
-import { Menu, X, Languages } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { Clock, Ticker } from "./clock.jsx";
 import { codes, link, slug } from "./model.js";
-import { Picker, Flag } from "./common.jsx";
+import { Picker, Flag, Select } from "./common.jsx";
 import {
   profiles,
   supported,
@@ -67,10 +67,7 @@ export const route = (path, k) =>
       : path + "?country=" + k;
 export function App(props) {
   const [lang, setLang] = useState(props.lang || "en");
-  function switchLanguage(e, next) {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
-      return;
-    e.preventDefault();
+  function switchLanguage(next) {
     document.cookie =
       "taxdaq-lang=" + next + "; Path=/; Max-Age=31536000; SameSite=Lax";
     history.replaceState(
@@ -107,7 +104,7 @@ export function App(props) {
   );
 }
 function Shell({ path, code, clocks, daily, start, geo, switchLanguage }) {
-  const { pt, tr, names, url, link, codes } = useLocale();
+  const { lang, pt, tr, names, url, link, codes } = useLocale();
 
   let [now, N] = useState(start),
     [opened, O] = useState(start),
@@ -150,7 +147,6 @@ function Shell({ path, code, clocks, daily, start, geo, switchLanguage }) {
     };
   }, []);
   const href = (p) => url(route(p, code));
-  const other = pt ? "en" : "pt-BR";
   return (
     <>
       <header>
@@ -171,18 +167,14 @@ function Shell({ path, code, clocks, daily, start, geo, switchLanguage }) {
             ))}
           </nav>
           <div className="preferences">
-            <a
-              className="language"
-              lang={other}
-              href={pagePath(path, other)}
-              onClick={(e) => switchLanguage(e, other)}
-              title={
-                pt ? "Switch to English" : "Mudar para português do Brasil"
-              }
-            >
-              <Languages size={17} />
-              {pt ? "EN" : "PT-BR"}
-            </a>
+            <Select
+              language
+              value={lang}
+              set={switchLanguage}
+              label={pt ? "Idioma" : "Language"}
+              options={{ en: "English", "pt-BR": "Português (Brasil)" }}
+              onOpen={() => M(false)}
+            />
             <Picker
               code={code}
               path={section}
