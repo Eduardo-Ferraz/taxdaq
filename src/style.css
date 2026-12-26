@@ -2098,54 +2098,51 @@ header .picker span {
   }
 }
 .leak {
-  margin: 38px 0 0;
-  padding-top: 30px;
-  border-top: 1px solid var(--rule);
+  margin-top: 32px;
 }
-.leak-title,
-.leak label,
-.leak label span,
-.leak-source {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.leak h2 {
+  color: var(--gold);
 }
-.leak-title picture,
-.leak-title img {
+.leak h2 span {
+  color: var(--fg);
+}
+.leak .quotes {
+  margin-top: 7px;
+}
+.leak .quote.labels {
+  border-bottom: 1px solid var(--rule);
+}
+.leak .quote picture,
+.leak .quote img {
   display: block;
 }
-.leak-title h2 {
-  color: var(--gold);
-  font-size: 26px;
+.leak .quote:not(.labels) > span:first-child {
+  line-height: 1.25;
 }
-.leak-title h2 span {
-  color: var(--fg);
-  font-size: 21px;
-  font-weight: 510;
-}
-.leak-title small,
 .leak-source,
-.leak label {
+.leak label,
+.leak label span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.leak-source,
+.loss-details {
   font-size: 13px;
   color: var(--dim);
 }
-.leak-title small {
-  display: block;
-  margin-top: 5px;
+.loss-details {
+  background: var(--card);
+  padding: 16px;
 }
-.leak-source {
-  gap: 6px;
+.loss-details .line > span {
+  overflow-wrap: anywhere;
 }
-.leak-source b {
-  color: var(--gold);
-  font-weight: 550;
-  white-space: nowrap;
+.loss-values {
+  margin-top: 16px;
 }
-.leak > .line {
-  row-gap: 18px;
-}
-.leak-source svg {
-  flex-shrink: 0;
+.loss-values b {
+  color: var(--fg);
 }
 .leak-source:hover {
   color: var(--gold);
@@ -2153,25 +2150,20 @@ header .picker span {
 .leak label span {
   gap: 4px;
   padding-right: 10px;
-  background: var(--card);
-  border-radius: 8px;
   border: 1px solid #34393f;
+  border-radius: 8px;
 }
 .leak input {
   margin: 0;
   width: 74px;
-  padding: 10px 6px;
+  padding: 8px;
   font: 16px var(--mono);
   text-align: right;
   background: none;
   border: 0;
 }
-.leak .stats {
-  margin: 20px 0 32px;
-}
 .leak [role="alert"] {
   color: var(--red);
-  font-size: 14px;
   margin-top: 12px;
 }
 .efficiency-ratio .switch {
@@ -2211,48 +2203,35 @@ header .picker span {
   scroll-margin-top: 16px;
 }
 @media (max-width: 740px) {
-  .leak {
-    margin-top: 26px;
-    padding-top: 21px;
+  .leak .line {
+    gap: 10px;
   }
-  .leak-title {
-    gap: 8px;
+  .leak h2 {
+    font-size: 19px;
   }
-  .leak-title img {
-    width: 42px;
-    height: 48px;
-  }
-  .leak-title h2 {
-    font-size: 22px;
-  }
-  .leak-title h2 span {
-    font-size: 17px;
-  }
-  .leak-title small,
-  .leak label,
   .leak-source {
     font-size: 12px;
-    line-height: 1.45;
   }
   .leak label {
     width: 100%;
     justify-content: space-between;
   }
-  .leak .stats {
-    margin-top: 14px;
+  .leak .quote:not(.labels) > span:first-child {
+    font-size: 12px;
   }
-  .leak .stats > div {
-    padding-inline: 10px;
+  .leak .quote i {
+    display: grid;
+    width: 24px;
+    height: 28px;
+    background: none;
+    border: none;
   }
-  .leak .stats > div > div {
+  .leak .quote img {
+    width: 21px;
+    height: 24px;
+  }
+  .leak .quote > span:first-child {
     gap: 5px;
-    font-size: 11px;
-  }
-  .leak .stats > div > div svg {
-    flex-shrink: 0;
-  }
-  .leak .stats strong {
-    font-size: min(4.35vw, var(--fit));
   }
 }
 @media (min-width: 981px) {

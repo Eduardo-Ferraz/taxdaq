@@ -172,3 +172,16 @@ test("Only show tax days when monthly expenses fit take-home pay", () => {
     assert.ok(valid.burden > 0 && valid.burden <= 1);
   }
 });
+
+test("Brazil defaults to Treasury 2025 expenditure types and keeps the separate 2024 functional breakdown", () => {
+  const { spending, byFunction } = read("BR");
+  assert.equal(spending.period, "Calendar 2025");
+  assert.equal(spending.tax + spending.other, 5032498000000);
+  assert.equal(spending.total - spending.tax - spending.other, 946323000000);
+  assert.equal(byFunction.period, "Calendar 2024");
+  for (const s of [spending, byFunction])
+    assert.equal(
+      s.items.reduce((sum, [, n]) => sum + n, 0),
+      s.total,
+    );
+});

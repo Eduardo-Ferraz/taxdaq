@@ -1,3 +1,4 @@
+import { revenueGap } from "../src/gap.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseCounter, counterAt, gdpToDate } from "../src/current.js";
@@ -87,4 +88,31 @@ test("Hypothetical losses require an explicit valid input and support decimal co
   assert.equal(scenario("1,5"), 0.015);
   assert.equal(scenario("100"), 1);
   assert.equal(scenario("0"), 0);
+});
+
+test("Modeled revenue gaps use income peers, preserve gaps and separate percentages from scores", () => {
+  const br = revenueGap("BR");
+  assert.equal(br.year, 2025);
+  assert.equal(br.group, "UMC");
+  assert.equal(br.rank, (br.wgi + br.cpi) / 2);
+  assert.equal(br.fraction, 0.04 * ((0.875 - br.rank) / 0.75));
+  assert.equal(revenueGap("NU"), null);
+  assert.equal(revenueGap("CK"), null);
+  let paired = 0,
+    single = 0;
+  for (const code of Object.keys(clocks)) {
+    const model = revenueGap(code);
+    if (!model) continue;
+    if (model.cpi != null) paired++;
+    else {
+      single++;
+      assert.equal(model.rank, model.wgi);
+    }
+    assert.ok(
+      model.trend.every((v) => Number.isFinite(v) && v >= 0 && v <= 0.04),
+    );
+    assert.equal(model.fraction, model.trend.at(-1));
+    if (model.rank >= 0.875) assert.equal(model.fraction, 0);
+  }
+  assert.ok(paired >= 170 && single > 0);
 });

@@ -19,6 +19,24 @@
     ["Municipal governments", 308665000000, 282203000000]
   ],
   "spending": {
+    "period": "Calendar 2025",
+    "note": "The Treasury groups 2025 spending by expense type across all levels of government. The 2024 view groups spending by public service.",
+    "total": 5978821000000,
+    "tax": 4127232000000,
+    "other": 905266000000,
+    "items": [
+      ["Pensions and social benefits", 2006291000000],
+      ["Employee compensation", 1403029000000],
+      ["Debt interest", 1261182000000],
+      ["Use of goods and services", 723900000000],
+      ["Other expenses", 314239000000],
+      ["Consumption of fixed capital", 176570000000],
+      ["Net investment", 46655000000],
+      ["Subsidies", 43154000000],
+      ["Grants and transfers", 3801000000]
+    ]
+  },
+  "byFunction": {
     "period": "Calendar 2024",
     "note": "Consolidated general government. Tax includes contributions counted in the Treasury tax measure. Other revenue is the remaining revenue, including interest. Net borrowing covers the gap. A small adjustment reconciles the functional breakdown to revised spending.",
     "total": 5377975000000,
@@ -120,7 +138,7 @@
     ["National Treasury · Gross tax burden 2025, tables 1–2 and annex", "https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/54334_1699660/Boletim_CTB_2025.pdf"],
     ["IBGE · July 2025 population estimate", "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2025/POP2025_20251031.pdf"],
     ["Treasury and Budget Office · 2024 spending by function", "https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/53401_1725040/Relatorio%20COFOG%20GG%202024.pdf"],
-    ["Treasury · General government accounts, Q4 2025, tables 2 and 5", "https://apiapex.tesouro.gov.br/aria/v1/leiloes/custom/publicacao?hash=1694623&id=54232"],
+    ["Treasury · General government accounts, Q4 2025, tables 2, 5 and 7", "https://apiapex.tesouro.gov.br/aria/v1/leiloes/custom/publicacao?hash=1694623&id=54232"],
     ["Receita Federal · Annual income tax schedule and reductions for 2026", "https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026"],
     ["Receita Federal · Simplified deduction", "https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/preenchimento/regimes/regimes-de-tributacao/"],
     ["INSS · Employee contributions for 2026", "https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal/tabela-de-contribuicao-mensal"],

@@ -20,7 +20,8 @@ import {
 } from "lucide-react";
 import { Flag, Switch, Note } from "./common.jsx";
 import { clockAmounts, time } from "./model.js";
-import { historyFor, scenario } from "./insights.js";
+import { revenueGap } from "./gap.js";
+import { scenario } from "./insights.js";
 import { gdpToDate } from "./current.js";
 import { rolling } from "./feed.js";
 export const tape = [
@@ -544,101 +545,190 @@ export function Clock({ code, clocks, daily, now, opened, gdp: forecasts }) {
         daily={daily}
         ratio={seconds / (days * 86400)}
       />
-      <Leak key={code} code={code} amounts={amounts} cur={cur} rate={rate} />
+      <Leak
+        forecast={economy?.forecast}
+        total={r.total}
+        key={code}
+        code={code}
+        amounts={amounts}
+        cur={cur}
+        rate={rate}
+      />
     </>
   );
 }
 
-function Leak({ code, amounts, cur, rate }) {
-  const { tr, pt, money, url } = useLocale();
+function Leak({ code, amounts, cur, rate, forecast, total }) {
+  const { tr, pt, num, money, url } = useLocale();
+  const t = (en, br) => (pt ? br : en);
   const [draft, setDraft] = useState("");
-  const [score] = useState(() => historyFor(code).scores.at(-1));
-  const loss = scenario(draft);
-  const invalid = draft !== "" && loss === null;
+  const [expanded, setExpanded] = useState(false);
+  const model = revenueGap(code);
+  const custom = draft !== "";
+  const share = custom
+    ? scenario(draft)
+    : model && forecast > 0
+      ? (model.fraction * forecast) / total
+      : null;
+  const invalid = custom && share === null;
+  const trend = !custom && share != null ? model.trend : [];
+  const previous = trend.at(-2);
+  const annualChange =
+    previous > 0 ? (trend.at(-1) / previous - 1) * 100 : null;
+  const period = model && model.year + " vs. " + (model.year - 1);
+  const status = custom
+    ? t("Your scenario", "Sua simulação")
+    : share == null
+      ? t("Insufficient data", "Dados insuficientes")
+      : share === 0
+        ? t("At or above benchmark", "Na referência ou acima")
+        : t("Revenue gap scenario", "Receita perdida · cenário");
   return (
     <section className="leak">
       <div className="line">
-        <div className="leak-title">
-          <picture>
-            <source
-              media="(prefers-reduced-motion: reduce)"
-              srcSet="/bucket.png"
-            />
-            <img src="/bucket.gif" width="56" height="64" alt="" />
-          </picture>
-          <div>
-            <h2>
-              leak{" "}
-              <span>· {pt ? "Perda por corrupção" : "Loss to corruption"}</span>
-            </h2>
-            <small>
-              {pt ? "Sem taxa de perda verificada." : "No verified loss rate."}
-            </small>
-          </div>
-        </div>
+        <h2>
+          leak <span>· {t("Loss to corruption", "Perda por corrupção")}</span>
+        </h2>
         <a
           className="leak-source"
           href={url("/sources?country=" + code + "#leak")}
         >
-          {score ? (
-            <>
-              {tr("Corruption Perceptions Index")} · {score.year}{" "}
-              <b>{score.value}/100</b>
-            </>
-          ) : pt ? (
-            "Fontes e método"
-          ) : (
-            "Sources and methodology"
-          )}
-          <Info size={14} />
+          {t("Model & sources", "Modelo e fontes")} <Info size={14} />
         </a>
-        <label>
-          {pt
-            ? "Simular perda sobre a arrecadação"
-            : "Simulate loss as a share of taxes"}{" "}
-          <span>
-            <input
-              aria-invalid={invalid}
-              placeholder="—"
-              type="text"
-              inputMode="decimal"
-              maxLength={7}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-            />
-            %
-          </span>
-        </label>
       </div>
-      {invalid && (
-        <p role="alert">
-          {pt
-            ? "Digite um valor de 0 a 100."
-            : "Enter a percentage from 0 to 100."}
-        </p>
-      )}
-      {loss != null && (
-        <div className="stats">
-          {[
-            [Activity, tr("Per second"), rate],
-            [Clock3, tr("Today"), amounts.today],
-            [CalendarDays, tr("This year"), amounts.year],
-            [Timer, tr("Since opening"), amounts.open],
-          ].map(([Icon, label, amount]) => {
-            const v = amount * loss;
-            const amountText = money(v, cur, v < 100000 ? 2 : 0);
-            return (
-              <div key={label}>
-                <div>
-                  <Icon size={16} />
-                  {label}
-                </div>
-                <strong style={{ "--fit": 154 / amountText.length + "cqi" }}>
-                  {amountText}
-                </strong>
-              </div>
-            );
-          })}
+      <div className="quotes">
+        <div className="quote labels">
+          <span>
+            {t("Model", "Modelo")}
+            {model && !custom ? " · " + model.year : ""}
+          </span>
+          <span>
+            {tr("Today")} {tr("· Est.")}
+          </span>
+          <span>{tr("Per second")}</span>
+          <span>{t("% of taxes", "% dos tributos")}</span>
+          <span>{t("Gap / GDP", "Lacuna / PIB")}</span>
+          <span>{tr("YoY change")}</span>
+        </div>
+        <button
+          className="quote"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          <span>
+            <i>
+              <picture>
+                <source
+                  media="(prefers-reduced-motion: reduce)"
+                  srcSet="/bucket.png"
+                />
+                <img src="/bucket.gif" width="25" height="28" alt="" />
+              </picture>
+            </i>
+            {status}
+          </span>
+          <span>
+            <Amount
+              v={share == null ? null : amounts.today * share}
+              cur={cur}
+            />
+          </span>
+          <span>
+            <Amount v={share == null ? null : rate * share} cur={cur} />
+          </span>
+          <span>{share == null ? "—" : num(share * 100, 1) + "%"}</span>
+          <span
+            title={
+              trend.length
+                ? t(
+                    "Revenue gap as a share of GDP",
+                    "Lacuna de receita em relação ao PIB",
+                  ) +
+                  " · " +
+                  (model.year - trend.length + 1) +
+                  "–" +
+                  model.year
+                : undefined
+            }
+          >
+            <Spark series={trend} up={trend.at(-1) >= previous} />
+          </span>
+          <span
+            title={
+              annualChange == null
+                ? undefined
+                : period +
+                  " · " +
+                  t(
+                    "change in modeled gap / GDP",
+                    "variação da lacuna estimada / PIB",
+                  )
+            }
+            className={annualChange ? (annualChange > 0 ? "up" : "down") : ""}
+          >
+            {annualChange == null
+              ? "—"
+              : (annualChange > 0 ? "▲ " : annualChange < 0 ? "▼ " : "") +
+                num(Math.abs(annualChange), 2) +
+                "%"}
+          </span>
+        </button>
+      </div>
+      {expanded && (
+        <div className="loss-details">
+          <div className="line">
+            <span>
+              {t(
+                "Estimated uncollected revenue. Actual theft is unknown.",
+                "Estimativa de receita não arrecadada. O desvio real é desconhecido.",
+              )}
+            </span>
+            <label>
+              {t("Simulate % of taxes", "Simular % dos tributos")}
+              <span>
+                <input
+                  aria-invalid={invalid}
+                  type="text"
+                  inputMode="decimal"
+                  maxLength={7}
+                  placeholder="—"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                />
+                %
+              </span>
+            </label>
+            {custom && (
+              <button className="cta" onClick={() => setDraft("")}>
+                {t("Reset", "Restaurar")}
+              </button>
+            )}
+          </div>
+          {invalid && (
+            <p role="alert">
+              {t(
+                "Enter a percentage from 0 to 100.",
+                "Digite um valor de 0 a 100.",
+              )}
+            </p>
+          )}
+          {share != null && (
+            <div className="line loss-values">
+              <span>
+                {t("Share of taxes", "Parcela da arrecadação")}{" "}
+                <b>{num(share * 100, 2)}%</b>
+              </span>
+              {[
+                [tr("Per second"), rate],
+                [tr("This year"), amounts.year],
+                [tr("Since opening"), amounts.open],
+              ].map(([label, v]) => (
+                <span key={label}>
+                  {label} <b>{money(v * share, cur, 2)}</b>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </section>

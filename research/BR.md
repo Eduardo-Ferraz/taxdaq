@@ -30,7 +30,9 @@ The 2025 categories add to R$1 million above the total through independent round
 
 ## Spending and financing
 
-The [2024 functional report](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/53401_1725040/Relatorio%20COFOG%20GG%202024.pdf) consolidates expenditure across governments. Table 1 reports R$5,377,521 million. Subfunctions separate three broad categories without double counting.
+The default is calendar 2025. The [Treasury accounts](https://apiapex.tesouro.gov.br/aria/v1/leiloes/custom/publicacao?hash=1694623&id=54232) report R$5,978,821 million in expenditure and R$5,032,498 million in revenue. The tax bulletin accounts for R$4,127,232 million of that revenue, leaving R$905,266 million in other receipts. Net borrowing covers R$946,323 million. Table 7 lines 21–28 and 31 sum exactly to expenditure. The components of line 31 are excluded to avoid counting net investment twice.
+
+The 2024 switch retains the separate public service classification. The [2024 functional report](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/53401_1725040/Relatorio%20COFOG%20GG%202024.pdf) consolidates expenditure across governments. Table 1 reports R$5,377,521 million. Subfunctions separate three broad categories without double counting.
 
 | COFOG code | Function | R$ million | Balance in parent function |
 |---|---|---:|---:|

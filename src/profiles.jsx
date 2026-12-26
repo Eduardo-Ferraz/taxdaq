@@ -7,7 +7,8 @@ import US from "../data/US.json";
 import CA from "../data/CA.json";
 import MX from "../data/MX.json";
 import BR from "../data/BR.json";
-import { calculate } from "./model.js";
+import { revenueGap } from "./gap.js";
+import { calculate, time } from "./model.js";
 import {
   Picker,
   Flag,
@@ -451,7 +452,11 @@ export function Spending({ profile, code }) {
 function SpendingBreakdown({ profile, code }) {
   const { tr, names, money, short } = useLocale();
 
-  const s = profile.spending,
+  const [basis, setBasis] = useState("type");
+  const s =
+      basis === "function" && profile.byFunction
+        ? profile.byFunction
+        : profile.spending,
     [mode, M] = useState("tax"),
     amount = (v) =>
       mode === "tax"
@@ -464,11 +469,21 @@ function SpendingBreakdown({ profile, code }) {
       <p>
         {names[code].name} · {tr(s.period)} · {currencies[code]}
       </p>
-      <Switch
-        options={{ tax: tr("Per 100 in taxes"), annual: tr("Annual totals") }}
-        value={mode}
-        set={M}
-      />
+      <div className="line">
+        <Switch
+          options={{ tax: tr("Per 100 in taxes"), annual: tr("Annual totals") }}
+          value={mode}
+          set={M}
+        />
+        {profile.byFunction && (
+          <Switch
+            value={basis}
+            set={setBasis}
+            label={tr("Spending")}
+            options={{ type: "2025", function: "2024" }}
+          />
+        )}
+      </div>
       <div className="split">
         <div>
           <div className="panel">
@@ -620,6 +635,99 @@ const globalSources = [
       url,
     ]),
 ];
+function GapMethod({ code, clocks, now, gdp }) {
+  const { num, pt, names, magnitude } = useLocale();
+  const t = (en, br) => (pt ? br : en);
+  const model = revenueGap(code);
+  const clock = clocks[code];
+  const year = time(now, code).year;
+  const row = gdp?.[year];
+  const forecast = row?.currency === clock.currency && row.forecast;
+  if (!model || !forecast)
+    return (
+      <p>
+        {t(
+          "Insufficient data for a revenue scenario.",
+          "Dados insuficientes para simular a receita.",
+        )}
+      </p>
+    );
+  const group = {
+    LIC: t("low income", "renda baixa"),
+    LMC: t("lower middle income", "renda média-baixa"),
+    UMC: t("upper middle income", "renda média-alta"),
+    HIC: t("high income", "renda alta"),
+  }[model.group];
+  const pct = (value) => num(value * 100, 2) + "%";
+  return (
+    <>
+      <h2>
+        {names[code].name} ·{" "}
+        {t("Modeled revenue gap", "Lacuna de receita estimada")}
+      </h2>
+      <p>
+        {t(
+          "This scenario asks how much more revenue a government might collect if its corruption indicators matched stronger peers. Actual theft is unknown. A zero gap means the country meets the benchmark.",
+          "A simulação estima quanto o governo poderia arrecadar a mais se seus indicadores de corrupção alcançassem os dos pares mais bem avaliados. O desvio real é desconhecido. Uma lacuna zero indica que o país já atingiu a referência.",
+        )}
+      </p>
+      <p>
+        {model.year} · {group} · {t("Percentile ranks", "Posições percentuais")}{" "}
+        ·{" "}
+        <a href="https://www.worldbank.org/en/publication/worldwide-governance-indicators">
+          World Bank WGI ↗
+        </a>{" "}
+        {pct(model.wgi)}
+        {model.cpi != null && (
+          <>
+            {" "}
+            ·{" "}
+            <a href="https://www.transparency.org/en/cpi/2025">
+              Transparency International ↗
+            </a>{" "}
+            {pct(model.cpi)}
+          </>
+        )}
+        {" · "}
+        {t("Combined", "Resultado")} {pct(model.rank)}
+      </p>
+      <p>
+        {t("We rank countries within", "Ordenamos os países por")}{" "}
+        <a href="https://datahelpdesk.worldbank.org/knowledgebase/articles/906519-world-bank-country-and-lending-groups">
+          {t("World Bank income groups", "grupos de renda do Banco Mundial")} ↗
+        </a>
+        .{" "}
+        {t(
+          "We average the control of corruption and perception ranks equally, using the World Bank alone if the CPI is missing. The sources can overlap.",
+          "Calculamos a média simples das posições de controle e percepção da corrupção. Sem o índice de percepção, usamos apenas o Banco Mundial. As fontes podem se sobrepor.",
+        )}
+      </p>
+      <p>
+        <a href="https://www.imf.org/en/blogs/articles/2019/04/04/blog-fm-ch2-tackling-corruption-in-government">
+          {t("IMF", "FMI")} 2019 ↗
+        </a>{" "}
+        {t(
+          "reported a revenue difference of roughly four percentage points of GDP between groups. TAXDAQ assumes a straight line from 4% of GDP at the 12.5th percentile to zero at the 87.5th, holding each end constant beyond those ranks. These are our assumptions. The comparison cannot establish causation.",
+          "encontrou uma diferença de arrecadação de cerca de quatro pontos percentuais do PIB entre grupos. O TAXDAQ supõe uma relação linear de 4% do PIB no percentil 12,5 até zero no percentil 87,5, com valores constantes fora desse intervalo. São hipóteses nossas. A comparação não demonstra causalidade.",
+        )}
+      </p>
+      <p>
+        {year} · {magnitude(forecast, clock.currency, 2)} ×{" "}
+        {pct(model.fraction)} ≈{" "}
+        {model.fraction
+          ? magnitude(forecast * model.fraction, clock.currency, 2)
+          : "0"}{" "}
+        · {pct((forecast * model.fraction) / clock.total)}{" "}
+        {t("of the annual tax clock", "da arrecadação anual estimada")}.{" "}
+        {t(
+          "The clock spreads the annual gap evenly over the year. The trend and year-over-year change refer to the modeled gap as a share of GDP. A custom percentage replaces the model.",
+          "O relógio distribui a lacuna anual uniformemente pelo ano. A tendência e a variação anual usam a lacuna como proporção do PIB. Uma porcentagem personalizada substitui o modelo.",
+        )}
+      </p>
+    </>
+  );
+}
+
 export function Sources(props) {
   const { code, profile, clocks } = props;
   const { tr, names, pt } = useLocale();
@@ -645,14 +753,7 @@ export function Sources(props) {
         </details>
       )}
       <CorruptionIndicators code={code} />
-      {clocks[code] && (
-        <p>
-          {t(
-            "To simulate a loss, enter a percentage of tax receipts. The clock applies your percentage to each period. No national loss rate is assumed.",
-            "Para simular uma perda, informe um percentual da arrecadação. O relógio aplica esse percentual a cada período. Não adotamos uma taxa de perda nacional.",
-          )}
-        </p>
-      )}
+      {clocks[code] && <GapMethod {...props} />}
       <h2>{tr("Clock estimates")}</h2>
       <p>
         {tr(

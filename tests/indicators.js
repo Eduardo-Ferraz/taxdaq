@@ -44,25 +44,25 @@ try {
       0,
     );
     await shot(k, ".leak");
-    const input = p.locator(".leak input");
-    assert.equal(await input.inputValue(), "");
+    const line = p.locator(".leak button.quote");
     assert.equal(await p.locator(".leak .stats").count(), 0);
     assert.match(
       await p.locator(".leak h2").innerText(),
       /Loss to corruption|Perda por corrupção/,
     );
-    if (k === "br" || k === "pt")
-      assert.match(
-        await p.locator(".leak-source").innerText(),
-        /2025\s*35\/100/,
-      );
+    const v = line.locator(":scope > span").nth(1);
+    const defaultAmount = await v.innerText();
+    if (k === "niue") assert.equal(defaultAmount, "—");
+    else assert.notEqual(defaultAmount, "—");
+    await line.click();
+    const input = p.locator(".leak input");
+    assert.equal(await input.inputValue(), "");
     await input.fill("1,5");
-    const v = p.locator(".leak strong").last();
-    const before = await v.innerText();
+    const before = await p.locator(".loss-values b").last().innerText();
     await p.waitForFunction(
       (value) =>
-        document.querySelector(".leak .stats > div:last-child strong")
-          .innerText !== value,
+        document.querySelector(".loss-values span:last-child b").innerText !==
+        value,
       before,
       { timeout: 4500 },
     );
@@ -84,12 +84,12 @@ try {
       assert.match(await p.locator(".identity strong").innerText(), /k$/);
       await shot(k + "capita", ".hero");
       await input.fill("-3");
-      assert.equal(await v.count(), 0);
+      assert.equal(await v.innerText(), "—");
       await input.fill("1,5");
       assert.match(await v.innerText(), /R\$/);
       await shot(k + "leak", ".leak");
       await input.fill("");
-      assert.equal(await v.count(), 0);
+      assert.match(await v.innerText(), /R\$/);
       await p.locator(".gdp").click();
       assert.match(await p.locator(".macro-info").innerText(), /IBGE/);
       assert.equal(new URL(p.url()).searchParams.get("country"), "BR");
@@ -101,6 +101,7 @@ try {
       await shot(k + "macro", "#clock");
       await shot(k + "compare", "#annual");
       await shot(k + "cpi", "#leak");
+      await shot(k + "gap", "#leak + h2");
       const prefix = k === "pt" ? "/pt-br" : "";
       await p.goto(host + prefix + "/my-taxes/brazil");
       await shot(k + "personal");
@@ -155,6 +156,12 @@ try {
       await p.locator(".tax-days .switch button").last().click();
       assert.match(await p.locator(".days-line b").last().innerText(), /123 /);
       await p.goto(host + prefix + "/spending/brazil");
+      assert.match(await p.locator("main h1 + p").innerText(), /2025/);
+      await shot(k + "spend25");
+      await p.getByRole("button", { name: "2024", exact: true }).click();
+      assert.match(await p.locator("main h1 + p").innerText(), /2024/);
+      await shot(k + "spend24", "main h1");
+      await p.getByRole("button", { name: "2025", exact: true }).click();
       await shot(k + "efficiency", ".efficiency-ratio");
       assert.match(await p.locator(".trend").first().innerText(), /40[,.]60/);
       await p.locator(".efficiency-ratio .switch button").last().click();
