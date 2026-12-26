@@ -9,7 +9,9 @@
     { "pattern": "taxdaq.tokens4humanity.com", "custom_domain": true },
   ],
   "assets": { "directory": "dist", "binding": "ASSETS" },
-  "triggers": { "crons": ["17 * * * *", "41 4 * * 1"] },
+  "triggers": {
+    "crons": ["17 * * * *", "41 4 * * 1", "12 5 * * *", "0 * * * *"],
+  },
   "d1_databases": [
     {
       "binding": "DB",

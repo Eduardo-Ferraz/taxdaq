@@ -140,6 +140,19 @@ const cats = {
   rest: "Other income taxes",
   T_1000: "Income & profits",
 };
+// Some OECD XDC extracts attach the wrong ISO label to these national
+// currency series. The amounts themselves are in the domestic units.
+export function currencyFor(code, raw) {
+  return (
+    {
+      BB: { BOB: "BBD" },
+      BZ: { BBD: "BZD" },
+      BO: { BZD: "BOB" },
+      MR: { MRO: "MRU" },
+      ZM: { ZMK: "ZMW" },
+    }[code]?.[raw] || raw
+  );
+}
 export function compile(amounts, levelCSV, ratios) {
   const grouped = {},
     out = {};
@@ -224,7 +237,7 @@ export function compile(amounts, levelCSV, ratios) {
       }
       out[code] = {
         year,
-        currency: a.currency,
+        currency: currencyFor(code, a.currency),
         total: a._T,
         taxGDP: a.taxGDP,
         prior: prior?._T,

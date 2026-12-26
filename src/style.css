@@ -1903,3 +1903,185 @@ header .picker span {
     font-size: 10px;
   }
 }
+.counter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  text-align: left;
+  color: var(--dim);
+  font-size: 13px;
+  margin-top: 8px;
+}
+.counter b {
+  font: 13px var(--mono);
+  color: var(--fg);
+}
+.macro-info {
+  pointer-events: auto;
+  font-size: 13px;
+  line-height: 1.55;
+  max-width: min(665px, 100%);
+  color: #c6cbd3;
+  background: var(--card);
+  padding: 12px 16px;
+  margin-top: 12px;
+  border-left: 2px solid var(--gold);
+}
+.macro-info p + p {
+  margin-top: 10px;
+}
+.gdp svg {
+  flex-shrink: 0;
+}
+@media (max-width: 740px) {
+  .counter,
+  .counter b,
+  .gdp {
+    font-size: 12px;
+  }
+  .counter {
+    margin-top: 7px;
+  }
+  .gdp {
+    max-width: 100%;
+  }
+}
+.insights {
+  border-top: 1px solid var(--rule);
+  padding: 34px 0;
+}
+.board + .insights {
+  margin-top: 42px;
+}
+.insight-grid {
+  display: grid;
+  grid-template-columns: 1.13fr 1fr;
+  gap: 6%;
+  align-items: center;
+}
+.insights > .line + .insight-grid {
+  margin-top: 22px;
+}
+.insights p,
+.scenario p {
+  margin: 12px 0;
+  color: #b1b8c2;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.insights p:first-child {
+  margin-top: 0;
+}
+.insights a,
+.scenario {
+  font-size: 14px;
+}
+.insights p b {
+  color: var(--fg);
+}
+.data-source {
+  font-size: 13px;
+  color: var(--dim);
+}
+.trend {
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.trend strong {
+  font-size: 31px;
+  letter-spacing: -0.03em;
+  font-weight: 550;
+}
+.trend span,
+.trend small,
+.formula {
+  font-size: 13px;
+  letter-spacing: normal;
+  color: var(--dim);
+  font-weight: 450;
+}
+.trend small {
+  margin-left: 7px;
+}
+.trend svg {
+  display: block;
+  width: 100%;
+  margin: 7px 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.formula {
+  text-align: right;
+  margin-top: 8px;
+}
+.days-line {
+  font-size: 14px;
+  margin-bottom: 21px;
+}
+.days-line .line {
+  gap: 6px;
+}
+.days-line b,
+.scenario output {
+  font: 14px var(--mono);
+  color: var(--fg);
+}
+.day-track {
+  margin-top: 10px;
+  height: 12px;
+  background: #282c32;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.day-track div {
+  height: 100%;
+  background: var(--red);
+}
+.scenario {
+  margin: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.scenario summary {
+  color: var(--gold);
+}
+.scenario p {
+  margin-top: 0;
+}
+.scenario output {
+  line-height: 1.8;
+}
+.scenario .line {
+  justify-content: flex-start;
+  gap: 10px 24px;
+  padding-bottom: 24px;
+}
+.scenario input {
+  margin-bottom: 0;
+  max-width: 180px;
+}
+@media (max-width: 740px) {
+  .insight-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .insights {
+    padding: 27px 0;
+  }
+  .insights h2 {
+    font-size: 20px;
+  }
+  .insights p,
+  .days-line,
+  .days-line b,
+  .insights a,
+  .scenario output {
+    font-size: 13px;
+  }
+  .trend strong {
+    font-size: 26px;
+  }
+  .gdp span {
+    text-wrap: balance;
+  }
+}

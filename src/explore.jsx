@@ -1,3 +1,4 @@
+import { indicator as get } from "./insights.js";
 import { useLocale } from "./locale.js";
 import React, { useState, useRef, useEffect } from "react";
 import { geoNaturalEarth1, geoPath } from "d3-geo";
@@ -6,7 +7,6 @@ import countries from "world-atlas/countries-110m.json";
 import { codes, names, compareScore } from "./model.js";
 import { Picker, Select, Flag, Note } from "./common.jsx";
 import { pearson, position } from "./babel.js";
-import db from "../data/world.json" with { type: "json" };
 const tax = {
   tax: "Tax revenue / GDP",
   wage: "Effective personal rate",
@@ -37,13 +37,21 @@ const measures = {
 const years = Object.fromEntries(
   Array.from({ length: 36 }, (_, i) => [1990 + i, 1990 + i]),
 );
-const get = (k, y, f) => db.data[k]?.[y]?.[db.keys.indexOf(f)];
+const rankings = {
+  ...tax,
+  workerDays: "Tax days · average worker",
+  gdpDays: "Tax days · GDP equivalent",
+  effort: "Tax-to-GDP ÷ HDI",
+  cpi: "Corruption Perceptions Index",
+};
 const format = (num, pt) => (v, k) =>
   v == null
     ? "—"
-    : (k === "capita" ? (pt ? "US$ " : "$") : "") +
-      num(v, k === "hdi" ? 3 : k === "capita" || k === "gdpp" ? 0 : 2) +
-      ((k in tax && k !== "capita") || k === "expenses" ? "%" : "");
+    : k.endsWith("Days")
+      ? num(v) + (pt ? " dias" : " days")
+      : (k === "capita" ? (pt ? "US$ " : "$") : "") +
+        num(v, k === "hdi" ? 3 : k === "capita" || k === "gdpp" ? 0 : 2) +
+        ((k in tax && k !== "capita") || k === "expenses" ? "%" : "");
 const map = feature(countries, countries.objects.countries);
 const projection = geoPath(
   geoNaturalEarth1().fitExtent(
@@ -70,12 +78,16 @@ function compare(k, y, tr) {
 function yearField(year, Y, tr) {
   return <Select value={year} set={Y} options={years} label={tr("Year")} />;
 }
-export function Countries({ code }) {
+export function Countries({ code, indicator, yearFilter }) {
   const { tr, num, names, link, codes, url, pt } = useLocale();
   const val = format(num, pt);
 
-  const [year, Y] = useState("2023"),
-    [field, F] = useState("tax"),
+  const [year, Y] = useState(
+      Object.hasOwn(years, yearFilter) ? yearFilter : "2023",
+    ),
+    [field, F] = useState(
+      Object.hasOwn(rankings, indicator) ? indicator : "tax",
+    ),
     [a, setA] = useState(code),
     [b, setB] = useState(code === "CA" ? "US" : "CA"),
     [hover, H] = useState(null);
@@ -107,9 +119,39 @@ export function Countries({ code }) {
         )}
       </p>
       <div className="controls">
-        <Select value={field} set={F} options={tax} label={tr("Indicator")} />
+        <Select
+          value={field}
+          set={F}
+          options={rankings}
+          label={tr("Indicator")}
+        />
         {yearField(year, Y, tr)}
       </div>
+      {field.endsWith("Days") && (
+        <Note>
+          {field === "workerDays"
+            ? tr(
+                "365 days × net personal tax rate at the average wage, single and childless. Excludes employer and consumption taxes.",
+              )
+            : tr(
+                "365 days × the tax share of GDP, including business taxes. This describes the whole economy.",
+              )}
+        </Note>
+      )}
+      {field === "effort" && (
+        <Note>
+          {tr(
+            "Tax share in GDP percentage points per unit of HDI. This ratio alone cannot measure government performance.",
+          )}
+        </Note>
+      )}
+      {field === "cpi" && (
+        <Note>
+          {tr(
+            "Higher scores mean less perceived public-sector corruption on a scale of 0 to 100.",
+          )}
+        </Note>
+      )}
       <div className="mapgrid">
         <div className="panel map">
           <div className="line">
@@ -172,7 +214,7 @@ export function Countries({ code }) {
             </tr>
           </thead>
           <tbody>
-            {Object.entries(tax).map(([k, t]) => (
+            {Object.entries(rankings).map(([k, t]) => (
               <tr key={k}>
                 <td>{tr(t)}</td>
                 {[a, b].map((c, i) => (

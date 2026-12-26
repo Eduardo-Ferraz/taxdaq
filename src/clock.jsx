@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { Flag, Switch, Note } from "./common.jsx";
 import { clockAmounts, time } from "./model.js";
+import { Insights } from "./insights.jsx";
+import { Macro } from "./macro.jsx";
 import { rolling } from "./feed.js";
 export const tape = [
   "US",
@@ -197,7 +199,7 @@ function icon(name) {
 function Amount({ v, cur }) {
   const { money, short } = useLocale();
 
-  const full = money(v, cur);
+  const full = money(v, cur, v != null && v !== 0 && Math.abs(v) < 10 ? 2 : 0);
   return full.length < 13 ? (
     full
   ) : (
@@ -406,7 +408,17 @@ function Board({ code, r, daily, ratio }) {
     </section>
   );
 }
-export function Clock({ code, clocks, daily, now, opened, profile }) {
+export function Clock({
+  code,
+  clocks,
+  daily,
+  now,
+  opened,
+  profile,
+  gdp: forecasts,
+  impostometro,
+  updated,
+}) {
   const { tr, pt, num, money, sign, magnitude, names, url } = useLocale();
 
   const [period, P] = useState("today"),
@@ -425,14 +437,11 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
         <a className="cta" href={url("/countries")}>
           {tr("Explore other countries")}
         </a>
+        <Insights code={code} profile={profile} />
       </div>
     );
-  const { year, days, seconds, stamp, rate, amounts } = clockAmounts(
-    r,
-    now,
-    opened,
-    code,
-  );
+  const periodData = clockAmounts(r, now, opened, code);
+  const { year, days, seconds, stamp, rate, amounts } = periodData;
   const cur = r.currency;
   const value = amounts[period];
   const readable = magnitude(value, cur);
@@ -514,24 +523,17 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
                 )}
             </div>
           </div>
-          <button className="gdp" aria-expanded={info} onClick={() => I(!info)}>
-            {tr("Based on")}{" "}
-            {r.source === "tesouro"
-              ? tr("National Treasury")
-              : r.source === "oecd"
-                ? tr("OECD")
-                : r.source === "grd"
-                  ? "UNU-WIDER"
-                  : tr("World Bank")}{" "}
-            ({r.year})
-            {ratio && (
-              <>
-                {" "}
-                · {tr("Tax-to-GDP")} {num(r.taxGDP, 2)}%
-              </>
-            )}
-            <Info size={13} />
-          </button>
+          <Macro
+            period={periodData}
+            cur={cur}
+            code={code}
+            gdp={forecasts}
+            impostometro={impostometro}
+            updated={updated}
+            now={now}
+            info={info}
+            toggle={() => I(!info)}
+          />
           <Switch
             label={tr("Clock period")}
             value={period}
@@ -585,9 +587,13 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
               {label}
             </div>
             <strong
-              style={{ "--fit": 154 / money(rate * n, cur).length + "cqi" }}
+              style={{
+                "--fit":
+                  154 / money(rate * n, cur, rate * n < 10 ? 2 : 0).length +
+                  "cqi",
+              }}
             >
-              {money(rate * n, cur)}
+              {money(rate * n, cur, rate * n < 10 ? 2 : 0)}
             </strong>
           </div>
         ))}
@@ -598,6 +604,7 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
         daily={daily}
         ratio={seconds / (days * 86400)}
       />
+      <Insights code={code} profile={profile} amounts={amounts} cur={cur} />
       <section className="base">
         <h2>
           {tr("Annual basis for")} {names[code].name}

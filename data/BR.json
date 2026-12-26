@@ -107,8 +107,8 @@
     }
   ],
   "benchmarks": [
-    {"year":2024,"oecd":3955325776000,"treasury":3794740000000,"impostometro":3632250571342.22},
-    {"year":2025,"treasury":4127232000000,"impostometro":3985305326876.66}
+    {"year":2024,"taxGDP":32.22,"oecd":3955325776000,"treasury":3794740000000,"impostometro":3632250571342.22},
+    {"year":2025,"taxGDP":32.40,"treasury":4127232000000,"impostometro":3985305326876.66}
   ],
   "sources": [
     ["Impostômetro · ACSP national counter", "https://impostometro.com.br/"],

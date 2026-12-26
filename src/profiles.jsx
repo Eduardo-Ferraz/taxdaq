@@ -392,6 +392,20 @@ export function History({ profile, code, temporary }) {
 }
 const globalSources = [
   [
+    "IMF · World Economic Outlook",
+    "https://data.imf.org/en/datasets/IMF.RES:WEO",
+  ],
+  [
+    "IMF · Quarterly National Economic Accounts",
+    "https://data.imf.org/en/datasets/IMF.STA:QNEA",
+  ],
+  ["IBGE · PIB trimestral", "https://sidra.ibge.gov.br/tabela/1846"],
+  ["Impostômetro · ACSP", "https://impostometro.com.br/"],
+  [
+    "Impostômetro · Metodologia",
+    "https://www.impostometro.com.br/home/metodologiaimpostometro",
+  ],
+  [
     "OECD · Global Revenue Statistics",
     "https://www.oecd.org/en/data/datasets/global-revenue-statistics-database.html",
   ],
@@ -445,6 +459,21 @@ export function Sources({ code }) {
       <p>
         {tr(
           "Brazil’s clock uses the National Treasury’s 2025 estimate. Cross-country comparisons use the OECD series where available. The OECD series covers general government and compulsory social contributions. Where unavailable, we estimate a USD total using the tax share from UNU-WIDER or the World Bank and nominal GDP for the same year. The World Bank series often covers central government and excludes most contributions. Scope varies, including across country research profiles. Clocks require a base from 2015 or later.",
+        )}
+      </p>
+      <p>
+        {tr(
+          "Current-year nominal GDP uses completed quarters at current prices from IBGE for Brazil or IMF quarterly accounts when available in matching units. We spread the balance of the IMF annual forecast over the remaining days. Without quarters, we use the forecast alone. When the reported sum exceeds the forecast, we continue at the observed daily average. The running share compares estimated taxes and GDP since January 1. Historical ratios use their own reference year.",
+        )}
+      </p>
+      <p>
+        {tr(
+          "Cloudflare checks GDP daily and the São Paulo Commercial Association’s Impostômetro hourly. Its separate estimate uses the balance at midnight plus the published increment for each second in São Paulo. An expired reading disappears at midnight. Fines, interest, adjustments and estimates for pending releases can cause differences from the Treasury clock.",
+        )}
+      </p>
+      <p>
+        {tr(
+          "Outside IMF coverage in 2026, we use World Bank estimates for Lebanon and Afghanistan. For Senegal, Palestine and the Cook Islands we extend the first half’s average daily GDP. Cuba and Niue use uncertain indirect estimates from fiscal projections and inflation assumptions respectively. Open GDP on each clock for inputs and source links.",
         )}
       </p>
       <h2>{tr("What updates automatically?")}</h2>

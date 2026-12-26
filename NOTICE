@@ -14,5 +14,10 @@ OECD. The opinions expressed and arguments employed in this adaptation should
 not be reported as representing the official views of the OECD or of its Member countries.
 World Bank World Development Indicators, UNDP Human Development Report 2026,
 UNU-WIDER Government Revenue Dataset via Our World in Data, Transparency
-International Corruption Perceptions Index via Our World in Data, US Treasury
-Fiscal Data Daily Treasury Statement. See /sources for series and methodology.
+International Corruption Perceptions Index 2025, US Treasury
+Fiscal Data Daily Treasury Statement. GDP estimates use IMF World Economic
+Outlook, IMF Quarterly National Economic Accounts, IBGE SIDRA table 1846,
+and the national and World Bank sources linked in src/supplements.js.
+Brazil’s independent counter comparison uses the Impostômetro national
+estimate published by Associação Comercial de São Paulo (ACSP).
+ See /sources for series and methodology.

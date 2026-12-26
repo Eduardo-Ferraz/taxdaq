@@ -13,3 +13,11 @@ console.log(
 );
 for (let [k, obj] of Object.entries({ clocks, daily: d }))
   fs.writeFileSync("data/" + k + ".json", JSON.stringify(obj));
+
+const { fetchGDP, fetchCounter } = await import("../src/current.js");
+const gdp = await fetchGDP(clocks, {});
+fs.writeFileSync("data/gdp.json", JSON.stringify(gdp));
+fs.writeFileSync(
+  "data/impostometro.json",
+  JSON.stringify(await fetchCounter()),
+);

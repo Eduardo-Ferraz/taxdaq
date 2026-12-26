@@ -88,6 +88,7 @@ export function clockAmounts(record, now, opened, code) {
     year,
     days,
     seconds,
+    elapsed,
     stamp,
     rate,
     amounts: {

@@ -78,7 +78,7 @@ try {
   assert.match(await p.locator(".board").innerText(), /Bens e serviços/);
   assert.match(
     await p.locator(".gdp").innerText(),
-    /Tesouro Nacional.*2025.*32,40%/,
+    /PIB acumulado em 2026.*Tributos.*% do PIB/,
   );
   assert.match(await p.locator(".comparison").innerText(), /Impostômetro/);
   await shot("brazil");

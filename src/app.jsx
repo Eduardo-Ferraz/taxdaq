@@ -103,13 +103,26 @@ export function App(props) {
     </Locale.Provider>
   );
 }
-function Shell({ path, code, clocks, daily, start, geo, switchLanguage }) {
+function Shell({
+  indicator,
+  yearFilter,
+  path,
+  code,
+  clocks,
+  daily,
+  gdp,
+  impostometro,
+  updated,
+  start,
+  geo,
+  switchLanguage,
+}) {
   const { lang, pt, tr, names, url, link, codes } = useLocale();
 
   let [now, N] = useState(start),
     [opened, O] = useState(start),
     [menu, M] = useState(false),
-    [feeds, D] = useState({ clocks, daily });
+    [feeds, D] = useState({ clocks, daily, gdp, impostometro, updated });
   const section =
       researchRoutes[path]?.section || (directory[path] ? "/" : path),
     Content = pages[section],
@@ -202,6 +215,8 @@ function Shell({ path, code, clocks, daily, start, geo, switchLanguage }) {
         <Content
           temporary={researchRoutes[path]?.temporary}
           {...feeds}
+          indicator={indicator}
+          yearFilter={yearFilter}
           code={code}
           now={now}
           opened={opened}

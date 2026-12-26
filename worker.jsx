@@ -17,13 +17,16 @@ import { profiles } from "./src/profiles.jsx";
 import { brazilClock } from "./src/brazil.js";
 import { tape } from "./src/clock.jsx";
 import { names } from "./src/model.js";
-import { refresh } from "./src/feed.js";
+import { refresh, currencyFor } from "./src/feed.js";
 import clocks from "./data/clocks.json";
 import daily from "./data/daily.json";
+import gdp from "./data/gdp.json";
+import impostometro from "./data/impostometro.json";
+import { fetchGDP, fetchCounter } from "./src/current.js";
 import manifest from "./dist/.vite/manifest.json";
 const client = manifest["src/client.jsx"];
 const host = "https://taxdaq.tokens4humanity.com";
-const fallback = { clocks, daily },
+const fallback = { clocks, daily, gdp, impostometro },
   paths = [
     ...Object.keys(routeNames),
     ...Object.keys(directory),
@@ -57,6 +60,9 @@ async function read(env) {
   // D1 releases before taxGDP was added can use an identical bundled observation.
   for (const [code, row] of Object.entries(data.clocks)) {
     const seed = clocks[code];
+    row.currency = currencyFor(code, row.currency);
+    for (const entry of Object.values(data.gdp[code] || {}))
+      entry.currency = currencyFor(code, entry.currency);
     if (
       row.taxGDP == null &&
       seed?.year === row.year &&
@@ -78,12 +84,22 @@ async function feeds(env, code) {
         .map((k) => [k, k === "BR" ? brazilClock : data.clocks[k]]),
     ),
     daily: code === "US" ? data.daily : [],
+    gdp: data.gdp[code] || {},
+    impostometro: code === "BR" ? data.impostometro : null,
     updated: data.updated,
   };
 }
 export async function publish(env, key) {
-  const next = await refresh(key),
-    old = (await read(env))[key];
+  const data = await read(env),
+    old = data[key];
+  const next =
+    key === "impostometro"
+      ? await fetchCounter()
+      : key === "gdp"
+        ? await fetchGDP(data.clocks, old)
+        : await refresh(key);
+  if (key === "impostometro" && next.stamp < old.stamp)
+    throw Error("Old counter observation");
   if (key === "daily" && next[0][0] < old[0][0]) throw Error("Old report");
   if (
     key === "clocks" &&
@@ -107,7 +123,14 @@ const escape = (s) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 export default {
   async scheduled(controller, env) {
-    await publish(env, controller.cron === "17 * * * *" ? "daily" : "clocks");
+    const jobs = {
+      "17 * * * *": "daily",
+      "41 4 * * 1": "clocks",
+      "12 5 * * *": "gdp",
+      "0 * * * *": "impostometro",
+    };
+    const key = jobs[controller.cron];
+    if (key) await publish(env, key);
   },
   async fetch(req, env, ctx) {
     const u = new URL(req.url),
@@ -230,10 +253,12 @@ export default {
       code,
       geo,
       start: Date.now(),
+      indicator: u.searchParams.get("indicator")?.slice(0, 24),
+      yearFilter: u.searchParams.get("year")?.slice(0, 4),
       ...(await feeds(env, code)),
     };
     if (path === "/" && ctx)
-      for (const k of ["daily", "clocks"]) {
+      for (const k of ["daily", "clocks", "gdp", "impostometro"]) {
         if (!props.updated[k] && !boot.has(k)) {
           boot.add(k);
           ctx.waitUntil(
