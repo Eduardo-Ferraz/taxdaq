@@ -1,3 +1,4 @@
+import { useLocale } from "./locale.js";
 import React, { useState } from "react";
 import {
   Activity,
@@ -18,7 +19,7 @@ import {
   Globe2,
 } from "lucide-react";
 import { Flag, Switch, Note } from "./common.jsx";
-import { money, num, time, link, names, short, sign } from "./model.js";
+import { time } from "./model.js";
 import { rolling } from "./feed.js";
 export const tape = [
   "US",
@@ -37,6 +38,8 @@ export const tape = [
   "KR",
 ];
 function Change({ a, b }) {
+  const { num } = useLocale();
+
   if (!b || a == null) return <span>—</span>;
   const v = 100 * (a / b - 1);
   return (
@@ -46,6 +49,8 @@ function Change({ a, b }) {
   );
 }
 export function Ticker({ clocks, now }) {
+  const { tr, names, short, link } = useLocale();
+
   const [paused, P] = useState(false);
   const quotes = tape.map((k) => {
     const r = clocks[k];
@@ -57,9 +62,13 @@ export function Ticker({ clocks, now }) {
         href={link(k)}
         title={
           names[k].name +
-          " · today, estimated in " +
+          " " +
+          tr("· today, estimated in") +
+          " " +
           r.currency +
-          " · annual change " +
+          " " +
+          tr("· annual change") +
+          " " +
           r.year
         }
       >
@@ -73,7 +82,7 @@ export function Ticker({ clocks, now }) {
   return (
     <div
       className="ticker"
-      aria-label="Estimated taxes today and change in annual tax totals"
+      aria-label={tr("Estimated taxes today and change in annual tax totals")}
     >
       <div className={"marquee " + (paused ? "paused" : "")}>
         {[0, 1].map((n) => (
@@ -83,7 +92,7 @@ export function Ticker({ clocks, now }) {
         ))}
       </div>
       <button
-        title={paused ? "Play ticker" : "Pause ticker"}
+        title={paused ? tr("Play ticker") : tr("Pause ticker")}
         onClick={() => P(!paused)}
       >
         {paused ? <Play size={14} /> : <Pause size={14} />}
@@ -139,6 +148,8 @@ function icon(name) {
                     : Coins;
 }
 function Amount({ v, cur }) {
+  const { money, short } = useLocale();
+
   const full = money(v, cur);
   return full.length < 13 ? (
     full
@@ -150,6 +161,8 @@ function Amount({ v, cur }) {
   );
 }
 function Board({ code, r, daily, ratio }) {
+  const { tr, date, money, num, url } = useLocale();
+
   const [view, V] = useState("categories"),
     [range, R] = useState("24"),
     [focus, F] = useState("");
@@ -163,16 +176,19 @@ function Board({ code, r, daily, ratio }) {
       : r[view],
     cur = r.currency;
   let scale = estimated === "today" ? ratio : Number(estimated) / r.days;
-  const windowName = { today: "Today", 1: "24H", 30: "30D", 49: "7W" }[
-    estimated
-  ];
+  const windowName = {
+    today: tr("Today"),
+    1: tr("24H"),
+    30: tr("30D"),
+    49: tr("7W"),
+  }[estimated];
   let total = reported ? rows.reduce((s, t) => s + t[1], 0) : r.total;
-  const prev = reported ? "Previous period" : r.year - 1,
-    window = duration === 1 ? "Last report" : duration + " days";
+  const prev = reported ? tr("Previous period") : r.year - 1,
+    window = duration === 1 ? tr("Last report") : duration + " " + tr("days");
   return (
     <section className="board">
       <div className="line">
-        <h2>Tax collections</h2>
+        <h2>{tr("Tax collections")}</h2>
         <Switch
           value={view}
           set={(v) => {
@@ -180,9 +196,9 @@ function Board({ code, r, daily, ratio }) {
             F("");
           }}
           options={{
-            categories: "By category",
-            levels: "By government",
-            ...(isUS && { deposits: "Treasury deposits" }),
+            categories: tr("By category"),
+            levels: tr("By government"),
+            ...(isUS && { deposits: tr("Treasury deposits") }),
           }}
         />
       </div>
@@ -192,34 +208,41 @@ function Board({ code, r, daily, ratio }) {
             <Switch
               value={agency}
               set={A}
-              options={{ tax: "Tax lines", agency: "Departments" }}
+              options={{ tax: tr("Tax lines"), agency: tr("Departments") }}
             />
-            <span>Reported through {daily[0][0]}</span>
+            <span>
+              {tr("Reported through")} {date(daily[0][0])}
+            </span>
             <Switch
               value={range}
               set={R}
-              options={{ 24: "24H", 30: "30D", 49: "7W" }}
+              options={{ 24: tr("24H"), 30: tr("30D"), 49: tr("7W") }}
             />
           </>
         ) : rows.length ? (
           <>
             <span>
-              {r.year} annual pace vs. {r.year - 1} · estimates
+              {r.year} {tr("annual pace vs.")} {r.year - 1} {tr("· estimates")}
             </span>
             <Switch
-              label="Estimated time window"
+              label={tr("Estimated time window")}
               value={estimated}
               set={E}
-              options={{ today: "Today", 1: "24H", 30: "30D", 49: "7W" }}
+              options={{
+                today: tr("Today"),
+                1: tr("24H"),
+                30: tr("30D"),
+                49: tr("7W"),
+              }}
             />
           </>
         ) : null}
       </div>
       {reported && agency === "agency" && (
         <Note>
-          Department deposits include non-tax receipts, such as insurance
-          premiums and loan payments. These totals overlap customs and exclude
-          dedicated IRS tax lines. Do not add them to the tax clock.
+          {tr(
+            "Department deposits include non-tax receipts, such as insurance premiums and loan payments. These totals overlap customs and exclude dedicated IRS tax lines. Do not add them to the tax clock.",
+          )}
         </Note>
       )}
       {rows.length ? (
@@ -228,24 +251,24 @@ function Board({ code, r, daily, ratio }) {
             <div className="quote labels">
               <span>
                 {view === "levels"
-                  ? "Government level"
+                  ? tr("Government level")
                   : reported
                     ? agency === "agency"
-                      ? "Department"
-                      : "Treasury line"
-                    : "Tax category"}
+                      ? tr("Department")
+                      : tr("Treasury line")
+                    : tr("Tax category")}
               </span>
-              <span>{reported ? window : windowName + " · Est."}</span>
+              <span>{reported ? window : windowName + " " + tr("· Est.")}</span>
               <span>
                 {reported
-                  ? "Prior total"
+                  ? tr("Prior total")
                   : estimated === "today"
-                    ? "Per second"
-                    : "Prior pace"}
+                    ? tr("Per second")
+                    : tr("Prior pace")}
               </span>
-              <span>Share</span>
-              <span>{reported ? "Daily trend" : "Annual trend"}</span>
-              <span>{reported ? "Change" : "YoY change"}</span>
+              <span>{tr("Share")}</span>
+              <span>{reported ? tr("Daily trend") : tr("Annual trend")}</span>
+              <span>{reported ? tr("Change") : tr("YoY change")}</span>
             </div>
             {rows.map(([name, v, b, series]) => {
               let Icon = icon(name);
@@ -260,7 +283,7 @@ function Board({ code, r, daily, ratio }) {
                       <i>
                         <Icon size={17} />
                       </i>
-                      {name}
+                      {tr(name)}
                     </span>
                     <span>
                       {<Amount v={reported ? v : v * scale} cur={cur} />}
@@ -292,7 +315,11 @@ function Board({ code, r, daily, ratio }) {
                       {reported ? window : r.year} · {money(v, cur)} &nbsp; /
                       &nbsp; {prev} · {money(b, cur)}{" "}
                       {b != null && (
-                        <> &nbsp; / &nbsp; Difference · {money(v - b, cur)}</>
+                        <>
+                          {" "}
+                          &nbsp; / &nbsp; {tr("Difference ·")}{" "}
+                          {money(v - b, cur)}
+                        </>
                       )}
                     </div>
                   )}
@@ -302,29 +329,35 @@ function Board({ code, r, daily, ratio }) {
           </div>
           <Note>
             {reported ? (
-              "Gross Treasury deposits in selected accounts, including some fees. The 24H view compares the latest two reporting days. Longer windows compare adjacent calendar periods. The sparkline shows up to 100 daily reports. These flows differ from net all-government taxes."
+              tr(
+                "Gross Treasury deposits in selected accounts, including some fees. The 24H view compares the latest two reporting days. Longer windows compare adjacent calendar periods. The sparkline shows up to 100 daily reports. These flows differ from net all-government taxes.",
+              )
             ) : (
               <>
-                Windows scale both annual totals to the same duration. They
-                cannot measure recent changes. Annual change compares {r.year}{" "}
-                with {r.year - 1}. Trends show available annual values since
-                2000. Rows may omit unallocated amounts. Select a row for
-                totals.
+                {tr(
+                  "Windows scale both annual totals to the same duration. They cannot measure recent changes. Annual change compares",
+                )}{" "}
+                {r.year} {tr("with")} {r.year - 1}
+                {tr(
+                  ". Trends show available annual values since 2000. Rows may omit unallocated amounts. Select a row for totals.",
+                )}{" "}
               </>
             )}{" "}
-            <a href="/sources">Method & sources</a>
+            <a href={url("/sources")}>{tr("Method & sources")}</a>
           </Note>
         </>
       ) : (
         <Note>
-          No verified breakdown for this country.{" "}
-          <a href="/countries">Explore available indicators</a>
+          {tr("No verified breakdown for this country.")}{" "}
+          <a href={url("/countries")}>{tr("Explore available indicators")}</a>
         </Note>
       )}
     </section>
   );
 }
 export function Clock({ code, clocks, daily, now, opened, profile }) {
+  const { tr, pt, num, money, sign, names, url } = useLocale();
+
   const [period, P] = useState("today"),
     [info, I] = useState(false),
     [reverse, R] = useState(false);
@@ -334,11 +367,12 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
       <div className="page">
         <h1>{names[code].name}</h1>
         <p>
-          No recent annual tax base could be verified. The clock is unavailable
-          here.
+          {tr(
+            "No recent annual tax base could be verified. The clock is unavailable here.",
+          )}
         </p>
-        <a className="cta" href="/countries">
-          Explore other countries
+        <a className="cta" href={url("/countries")}>
+          {tr("Explore other countries")}
         </a>
       </div>
     );
@@ -353,17 +387,18 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
       open: Math.max(0, (now - opened) / 1000),
       capita: seconds / r.population,
     }[period];
-  let [big, small] = num(value, 2).split(".");
+  let [big, small] = num(value, 2).split(pt ? "," : ".");
   const units =
-    big.replaceAll(",", "").length * 0.59 +
-    (big.split(",").length - 1) * 0.23 +
+    big.replaceAll(pt ? "." : ",", "").length * 0.59 +
+    (big.split(pt ? "." : ",").length - 1) * 0.23 +
     sign(cur).trim().length * 0.65 +
+    (pt ? 0.25 : 0) +
     1.03;
   let titles = {
-    today: "Taxes collected today",
-    year: "Taxes since January 1",
-    open: "Taxes since you arrived",
-    capita: "Taxes per resident today",
+    today: tr("Taxes collected today"),
+    year: tr("Taxes since January 1"),
+    open: tr("Taxes since you arrived"),
+    capita: tr("Taxes per resident today"),
   };
   const sym = sign(cur);
   return (
@@ -371,15 +406,15 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
       <div className="hero">
         <div className="engraving">
           <button
-            aria-label="Discover the inscription"
+            aria-label={tr("Discover the inscription")}
             aria-pressed={reverse}
             onClick={() => R(!reverse)}
             className={reverse ? "flipped" : ""}
           >
             <img src="/tributum.webp" alt="" />
             <span>
-              TRIBVTVM<small>Tribute, tax</small>FISCVS
-              <small>Public treasury</small>
+              TRIBVTVM<small>{tr("Tribute, tax")}</small>FISCVS
+              <small>{tr("Public treasury")}</small>
             </span>
           </button>
         </div>
@@ -392,7 +427,7 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
               onClick={() => I(!info)}
             >
               <i />
-              Live estimate <Info size={14} />
+              {tr("Live estimate")} <Info size={14} />
             </button>
           </div>
           <div
@@ -404,47 +439,61 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
           >
             <span>{sym}</span>
             {big}
-            <small>.{small}</small>
+            <small>
+              {pt ? "," : "."}
+              {small}
+            </small>
           </div>
           <div className="time">
             <Flag code={code} />
             {names[code].name} <em /> {cur}
             <em /> <Clock3 size={15} /> {stamp}{" "}
-            {names[code].zone.split("/").at(-1).replaceAll("_", " ")}
+            {names[code].zone
+              .split("/")
+              .at(-1)
+              .replaceAll("_", " ")
+              .replace("Sao Paulo", "São Paulo")
+              .replace("Warsaw", pt ? "Varsóvia" : "Warsaw")
+              .replace("New York", pt ? "Nova York" : "New York")
+              .replace("Mexico City", pt ? "Cidade do México" : "Mexico City")}
           </div>
           <Switch
-            label="Clock period"
+            label={tr("Clock period")}
             value={period}
             set={P}
             options={{
-              today: "Today",
-              year: "This year",
-              open: "Since opening",
-              ...(r.population && { capita: "Per capita" }),
+              today: tr("Today"),
+              year: tr("This year"),
+              open: tr("Since opening"),
+              ...(r.population && { capita: tr("Per capita") }),
             }}
           />
         </div>
       </div>
       {info && (
         <Note>
-          {basis(r)} We spread this amount evenly across {days} days in {year}.
-          Actual payments vary.{" "}
+          {basis(r, { tr, money })} {tr("We spread this amount evenly across")}{" "}
+          {days} {tr("days in")} {year}
+          {tr(". Actual payments vary.")}{" "}
           {r.population
-            ? "Per capita uses " +
+            ? tr("Per capita uses") +
+              " " +
               num(r.population) +
-              " residents in " +
+              " " +
+              tr("residents in") +
+              " " +
               r.popYear +
               "."
             : ""}{" "}
-          <a href="/sources">View sources</a>
+          <a href={url("/sources")}>{tr("View sources")}</a>
         </Note>
       )}
       <div className="stats">
         {[
-          [Activity, "Per second", 1],
-          [Timer, "Per minute", 60],
-          [Clock3, "Per hour", 3600],
-          [CalendarDays, "Per day", 86400],
+          [Activity, tr("Per second"), 1],
+          [Timer, tr("Per minute"), 60],
+          [Clock3, tr("Per hour"), 3600],
+          [CalendarDays, tr("Per day"), 86400],
         ].map(([Icon, label, n]) => (
           <div key={label}>
             <div>
@@ -466,40 +515,53 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
         ratio={seconds / (days * 86400)}
       />
       <section className="base">
-        <h2>Annual basis for {names[code].name}</h2>
+        <h2>
+          {tr("Annual basis for")} {names[code].name}
+        </h2>
         <p>
-          {basis(r)} The clock applies this annual pace to the current year.
-          Actual receipts vary by filing date.
+          {basis(r, { tr, money })}{" "}
+          {tr(
+            "The clock applies this annual pace to the current year. Actual receipts vary by filing date.",
+          )}
         </p>
         {profile && (
           <details>
-            <summary>Country research · {profile.period}</summary>
+            <summary>
+              {tr("Country research ·")} {tr(profile.period)}
+            </summary>
             <p>
-              {money(profile.total, cur)}. {profile.taxNote}
+              {money(profile.total, cur)}. {tr(profile.taxNote)}
             </p>
             {profile.categories.map(([n, v]) => (
               <div className="line" key={n}>
-                {n}
+                {tr(n)}
                 <b>{money(v, cur)}</b>
               </div>
             ))}
-            <a href={"/sources?country=" + code}>Research sources</a>
+            <a href={url("/sources?country=" + code)}>
+              {tr("Research sources")}
+            </a>
           </details>
         )}
       </section>
     </>
   );
 }
-function basis(r) {
+function basis(r, { tr, money }) {
   return (
     (r.source === "oecd"
-      ? "OECD general government revenue including social contributions, " +
+      ? tr("OECD general government revenue including social contributions,") +
+        " " +
         r.year +
-        " (recent figures may be provisional)"
-      : (r.source === "grd" ? "UNU-WIDER" : "World Bank") +
-        " tax-to-GDP ratio × nominal GDP in " +
+        " " +
+        tr("(recent figures may be provisional)")
+      : (r.source === "grd" ? "UNU-WIDER" : tr("World Bank")) +
+        " " +
+        tr("tax-to-GDP ratio × nominal GDP in") +
+        " " +
         r.year +
-        " (derived USD estimate, government coverage varies)") +
+        " " +
+        tr("(derived USD estimate, government coverage varies)")) +
     " · " +
     money(r.total, r.currency) +
     " " +

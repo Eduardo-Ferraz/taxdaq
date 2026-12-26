@@ -1,10 +1,11 @@
+import { useLocale, parseReal } from "./locale.js";
 import React, { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import US from "../data/US.json";
 import CA from "../data/CA.json";
 import MX from "../data/MX.json";
 import BR from "../data/BR.json";
-import { names, calculate, num, money, short } from "./model.js";
+import { calculate } from "./model.js";
 import {
   Picker,
   Flag,
@@ -18,24 +19,49 @@ import urls from "../data/sources.json";
 export const profiles = { US, CA, MX, BR },
   supported = Object.keys(profiles),
   currencies = { US: "USD", BR: "BRL", MX: "MXN", CA: "CAD" };
-const dollars = (v, c) => money(v, currencies[c], 2);
-function field(label, v, set) {
+
+function RealInput({ value, set }) {
+  const [draft, edit] = useState(null);
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      value={draft ?? String(value).replace(".", ",")}
+      onBlur={() => edit(null)}
+      onChange={(e) => {
+        const parsed = parseReal(e.target.value);
+        if (parsed !== null) {
+          edit(e.target.value);
+          set(parsed);
+        }
+      }}
+    />
+  );
+}
+function NumericField({ label, value: v, set }) {
+  const { pt } = useLocale();
   return (
     <label>
       {label}
-      <input
-        type="number"
-        step="any"
-        min="0"
-        value={v}
-        onChange={(e) =>
-          set(e.target.value === "" ? "" : Math.max(0, +e.target.value))
-        }
-      />
+      {pt ? (
+        <RealInput value={v} set={set} />
+      ) : (
+        <input
+          type="number"
+          step="any"
+          min="0"
+          value={v}
+          onChange={(e) =>
+            set(e.target.value === "" ? "" : Math.max(0, +e.target.value))
+          }
+        />
+      )}
     </label>
   );
 }
 export function Personal({ code, profile }) {
+  const { tr, num, money, url } = useLocale();
+
   const p = profile.personal,
     [gross, G] = useState(p.income),
     [monthly, M] = useState(p.monthly),
@@ -51,21 +77,29 @@ export function Personal({ code, profile }) {
   return (
     <>
       <div className="line">
-        <h1>Your life in taxes</h1>
-        <a className="cta" href={"/hidden-tax?country=" + code}>
-          Hidden tax calculator <ArrowUpRight size={17} />
+        <h1>{tr("Your life in taxes")}</h1>
+        <a className="cta" href={url("/hidden-tax?country=" + code)}>
+          {tr("Hidden tax calculator")} <ArrowUpRight size={17} />
         </a>
       </div>
       <p>
-        {p.label} · {currencies[code]} · Illustrative estimate. Your entries
-        stay on this device.
+        {tr(p.label)} · {currencies[code]}{" "}
+        {tr("· Illustrative estimate. Your entries stay on this device.")}
       </p>
       <div className="split">
         <div className="panel inputs">
-          {field("Annual gross income", gross, G)}
-          {field("Monthly expenses including tax", monthly, M)}
+          <NumericField
+            label={tr("Annual gross income")}
+            value={gross}
+            set={G}
+          />
+          <NumericField
+            label={tr("Monthly expenses including tax")}
+            value={monthly}
+            set={M}
+          />
           <label>
-            Taxable share of expenses · {share}%
+            {tr("Taxable share of expenses ·")} {share}%
             <input
               type="range"
               value={share}
@@ -73,38 +107,41 @@ export function Personal({ code, profile }) {
             />
           </label>
           {[
-            ["Income tax", income],
-            ["Employee contributions", payroll],
-            ["Direct taxes & contributions", income + payroll],
-            ["Indirect taxes", indirect],
+            [tr("Income tax"), income],
+            [tr("Employee contributions"), payroll],
+            [tr("Direct taxes & contributions"), income + payroll],
+            [tr("Indirect taxes"), indirect],
           ].map(([l, v]) => (
             <div key={l} className="line cost">
               {l}
-              <b>{dollars(v, code)}</b>
+              <b>{money(v, currencies[code], 2)}</b>
             </div>
           ))}
         </div>
         <div className="panel">
           {gross > 0 ? (
             <>
-              <div className="headline">{num(days)} days</div>
+              <div className="headline">
+                {num(days)} {tr("days")}
+              </div>
               <h3>
-                {num(burden * 100, 1)}% of earnings · {num(40 * burden, 1)}{" "}
-                years over a 40-year career
+                {num(burden * 100, 1)}
+                {tr("% of earnings ·")} {num(40 * burden, 1)}{" "}
+                {tr("years over a 40-year career")}{" "}
               </h3>
               <div
                 className="calendar"
                 role="img"
-                aria-label={days + " of 365 days"}
+                aria-label={days + " " + tr("of 365 days")}
               >
                 {[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31].map(
                   (n, i, a) => (
                     <div key={i}>
                       <small>
                         {
-                          "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(
-                            " ",
-                          )[i]
+                          tr(
+                            "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec",
+                          ).split(" ")[i]
                         }
                       </small>
                       <div>
@@ -125,27 +162,34 @@ export function Personal({ code, profile }) {
                 )}
               </div>
               <p>
-                Red days represent taxes over a 365-day year at a constant
-                burden. {days > 365 ? "The total exceeds one year." : ""}
+                {tr(
+                  "Red days represent taxes over a 365-day year at a constant burden.",
+                )}{" "}
+                {days > 365 ? tr("The total exceeds one year.") : ""}
               </p>
               {monthly * 12 > gross - income - payroll && (
                 <Note>
-                  Expenses exceed estimated take-home pay. Check spending or
-                  account for savings and other income.
+                  {tr(
+                    "Expenses exceed estimated take-home pay. Check spending or account for savings and other income.",
+                  )}
                 </Note>
               )}
             </>
           ) : (
-            <p>Enter a positive annual income to see the calendar.</p>
+            <p>{tr("Enter a positive annual income to see the calendar.")}</p>
           )}
         </div>
       </div>
-      <Note>{p.note} This estimate is for research only.</Note>
+      <Note>
+        {tr(p.note)} {tr("This estimate is for research only.")}
+      </Note>
       <More code={code} profile={profile} />
     </>
   );
 }
 function Product({ code, item }) {
+  const { tr, names, money, num } = useLocale();
+
   let [rate, fixed, price, unit, note] = profiles[code].products[item];
   let [val, V] = useState(price),
     tax = (val * rate) / (1 + rate) + fixed;
@@ -154,8 +198,14 @@ function Product({ code, item }) {
       <h2>
         <Flag code={code} /> {names[code].name}
       </h2>
-      <p>{profiles[code].personal.label}</p>
-      {field("Gross price per " + unit + " · " + currencies[code], val, V)}
+      <p>{tr(profiles[code].personal.label)}</p>
+      <NumericField
+        label={
+          tr("Gross price per") + " " + tr(unit) + " · " + currencies[code]
+        }
+        value={val}
+        set={V}
+      />
       {val > 0 && val >= tax ? (
         <>
           <div className="headline">{num((tax / val) * 100, 1)}%</div>
@@ -163,38 +213,41 @@ function Product({ code, item }) {
             <i style={{ width: (100 * tax) / val + "%" }} />
           </div>
           {[
-            ["Estimated taxes", tax],
-            ["Fixed component", fixed],
-            ["Percentage component", tax - fixed],
-            ["Remaining price", val - tax],
+            [tr("Estimated taxes"), tax],
+            [tr("Fixed component"), fixed],
+            [tr("Percentage component"), tax - fixed],
+            [tr("Remaining price"), val - tax],
           ].map(([label, v]) => (
             <div className="line cost" key={label}>
               {label}
-              <b>{dollars(v, code)}</b>
+              <b>{money(v, currencies[code], 2)}</b>
             </div>
           ))}
         </>
       ) : (
-        <p>Enter a price that covers the fixed tax.</p>
+        <p>{tr("Enter a price that covers the fixed tax.")}</p>
       )}
-      <p>{note}</p>
+      <p>{tr(note)}</p>
       <More code={code} profile={profiles[code]} />
     </div>
   );
 }
 export function Hidden({ code }) {
+  const { tr } = useLocale();
+
   const [item, I] = useState("Gasoline"),
     [b, B] = useState(code === "US" ? "CA" : "US");
   return (
     <>
-      <h1>Hidden tax calculator</h1>
+      <h1>{tr("Hidden tax calculator")}</h1>
       <p>
-        Compare the tax included in local prices. Prices are illustrative. Tax
-        coverage varies by location and product.
+        {tr(
+          "Compare the tax included in local prices. Prices are illustrative. Tax coverage varies by location and product.",
+        )}
       </p>
       <div className="line">
         <Select
-          label="Product"
+          label={tr("Product")}
           value={item}
           set={I}
           options={Object.fromEntries(
@@ -216,33 +269,35 @@ export function Hidden({ code }) {
   );
 }
 export function Spending({ profile, code }) {
+  const { tr, names, money, short } = useLocale();
+
   const s = profile.spending,
     [mode, M] = useState("tax"),
     amount = (v) =>
       mode === "tax"
-        ? dollars((100 * v) / s.tax, code)
+        ? money((100 * v) / s.tax, currencies[code], 2)
         : short(v, currencies[code]);
   const gap = s.total - s.tax - s.other;
   return (
     <>
-      <h1>Where does my money go?</h1>
+      <h1>{tr("Where does my money go?")}</h1>
       <p>
-        {names[code].name} · {s.period} · {currencies[code]}
+        {names[code].name} · {tr(s.period)} · {currencies[code]}
       </p>
       <Switch
-        options={{ tax: "Per 100 in taxes", annual: "Annual totals" }}
+        options={{ tax: tr("Per 100 in taxes"), annual: tr("Annual totals") }}
         value={mode}
         set={M}
       />
       <div className="split">
         <div>
           <div className="panel">
-            <h2>Funding</h2>
+            <h2>{tr("Funding")}</h2>
             {[
-              ["Tax receipts", s.tax],
-              ["Other revenue", s.other],
-              [gap >= 0 ? "Financing gap" : "Surplus", Math.abs(gap)],
-              ["Total spending", s.total],
+              [tr("Tax receipts"), s.tax],
+              [tr("Other revenue"), s.other],
+              [gap >= 0 ? tr("Financing gap") : tr("Surplus"), Math.abs(gap)],
+              [tr("Total spending"), s.total],
             ].map(([k, v]) => (
               <div className="cost line" key={k}>
                 {k}
@@ -250,17 +305,18 @@ export function Spending({ profile, code }) {
               </div>
             ))}
             <p>
-              Borrowing or drawing down assets can cover a shortfall. Spending
-              includes funds beyond tax receipts.
+              {tr(
+                "Borrowing or drawing down assets can cover a shortfall. Spending includes funds beyond tax receipts.",
+              )}
             </p>
           </div>
-          <Note>{s.note}</Note>
+          <Note>{tr(s.note)}</Note>
         </div>
         <div className="panel">
           {s.items.map(([label, value]) => (
             <div className="distribution" key={label}>
               <div className="line">
-                {label}
+                {tr(label)}
                 <b>{amount(value)}</b>
               </div>
               <div className="bar">
@@ -281,6 +337,8 @@ export function Spending({ profile, code }) {
   );
 }
 export function History({ profile, code, temporary }) {
+  const { tr, names } = useLocale();
+
   const [tab, T] = useState(temporary ? "temporary" : "all");
   let list =
     tab === "all"
@@ -294,8 +352,8 @@ export function History({ profile, code, temporary }) {
     <>
       <h1>
         {tab === "temporary"
-          ? "Temporary Taxes That Became Permanent"
-          : "History of taxation"}
+          ? tr("Temporary Taxes That Became Permanent")
+          : tr("History of taxation")}
       </h1>
       <Switch
         value={tab}
@@ -304,25 +362,26 @@ export function History({ profile, code, temporary }) {
           all: names[code].name,
           temporary:
             tab === "temporary"
-              ? "Cross-country timeline"
-              : "Temporary Taxes That Became Permanent",
+              ? tr("Cross-country timeline")
+              : tr("Temporary Taxes That Became Permanent"),
         }}
       />
       {tab === "temporary" && (
         <p>
-          Some laws had explicit expiry dates. Others were wartime measures
-          whose future was left open. The distinction matters.
+          {tr(
+            "Some laws had explicit expiry dates. Others were wartime measures whose future was left open. The distinction matters.",
+          )}
         </p>
       )}
       {list.map((h) => (
         <section className="story" key={h.name + h.code}>
           <h2>
-            <Flag code={h.code} /> {h.name}
+            <Flag code={h.code} /> {tr(h.name)}
           </h2>
           {h.events.map(([year, text], i) => (
             <div key={i}>
               <strong>{year}</strong>
-              <span>{text}</span>
+              <span>{tr(text)}</span>
             </div>
           ))}
           <More code={h.code} profile={profiles[h.code]} />
@@ -363,61 +422,51 @@ const globalSources = [
     ]),
 ];
 export function Sources({ code }) {
+  const { tr, names } = useLocale();
+
   return (
     <>
-      <h1>Sources & methodology</h1>
+      <h1>{tr("Sources & methodology")}</h1>
       <p>
-        TAXDAQ is an independent Tokens4Humanity project researching how
-        governments collect taxes, how they spend them, and what citizens
-        receive in return.
+        {tr(
+          "TAXDAQ is an independent Tokens4Humanity project researching how governments collect taxes, how they spend them, and what citizens receive in return.",
+        )}
       </p>
-      <h2>Clock estimates</h2>
+      <h2>{tr("Clock estimates")}</h2>
       <p>
-        We give each day of the current year an equal share of annual revenue.
-        The clock uses the elapsed fraction of the day in the displayed time
-        zone, including on daylight-saving transitions. National payment
-        schedules are uneven. The ticker shows estimated collections since
-        midnight and the annual percentage change in nominal receipts, without
-        adjusting for inflation or currency movements.
+        {tr(
+          "We give each day of the current year an equal share of annual revenue. The clock uses the elapsed fraction of the day in the displayed time zone, including on daylight-saving transitions. National payment schedules are uneven. The ticker shows estimated collections since midnight and the annual percentage change in nominal receipts, without adjusting for inflation or currency movements.",
+        )}
       </p>
       <p>
-        The OECD series covers general government and compulsory social
-        contributions. Where unavailable, we estimate a USD total using the tax
-        share from UNU-WIDER or the World Bank and nominal GDP for the same
-        year. The World Bank series often covers central government and excludes
-        most contributions. Scope varies, including across country research
-        profiles. Clocks require a base from 2015 or later.
+        {tr(
+          "The OECD series covers general government and compulsory social contributions. Where unavailable, we estimate a USD total using the tax share from UNU-WIDER or the World Bank and nominal GDP for the same year. The World Bank series often covers central government and excludes most contributions. Scope varies, including across country research profiles. Clocks require a base from 2015 or later.",
+        )}
       </p>
-      <h2>What updates automatically?</h2>
+      <h2>{tr("What updates automatically?")}</h2>
       <p>
-        Cloudflare checks US federal deposits hourly and OECD annual clock data
-        weekly. The latest validated release remains visible between reports. US
-        comparisons use the last published business day or 30 or 49 calendar
-        days through that date, versus the previous equal window. A zero prior
-        amount has no percentage change. Department groups sum the agency’s
-        named lines in Table II and include non-tax receipts. Treasury
-        operations exclude separate IRS lines. Refunds and other withdrawals are
-        outside these deposit lines.
+        {tr(
+          "Cloudflare checks US federal deposits hourly and OECD annual clock data weekly. The latest validated release remains visible between reports. US comparisons use the last published business day or 30 or 49 calendar days through that date, versus the previous equal window. A zero prior amount has no percentage change. Department groups sum the agency’s named lines in Table II and include non-tax receipts. Treasury operations exclude separate IRS lines. Refunds and other withdrawals are outside these deposit lines.",
+        )}
       </p>
-      <h2>Comparisons and scenarios</h2>
+      <h2>{tr("Comparisons and scenarios")}</h2>
       <p>
-        Rankings use the same year for every country. Tax categories express
-        revenue as a share of GDP. The personal rate covers a single worker
-        without children earning the average wage, net of cash benefits.
-        Per-person receipts use current USD. Survey coverage varies. Gaps remain
-        missing. The research series cover 1990–2025 where available, reviewed
-        December 2026.
+        {tr(
+          "Rankings use the same year for every country. Tax categories express revenue as a share of GDP. The personal rate covers a single worker without children earning the average wage, net of cash benefits. Per-person receipts use current USD. Survey coverage varies. Gaps remain missing. The research series cover 1990–2025 where available, reviewed December 2026.",
+        )}
       </p>
       <p>
-        Household calculations apply marginal rates to annual taxable income,
-        add employee contributions, then extract consumption tax from the
-        taxable share of expenses. Prices include tax. For products the
-        percentage component equals price × rate ÷ (1 + rate), with any fixed
-        levy added separately. Estimates exclude unmodeled taxes and behavioral
-        changes.
+        {tr(
+          "Household calculations apply marginal rates to annual taxable income, add employee contributions, then extract consumption tax from the taxable share of expenses. Prices include tax. For products the percentage component equals price × rate ÷ (1 + rate), with any fixed levy added separately. Estimates exclude unmodeled taxes and behavioral changes.",
+        )}
       </p>
-      <SourceList items={globalSources} />
-      <h2>Country research</h2>
+      <SourceList
+        items={globalSources.map(([t, h]) => [
+          t.replace("World Bank · ", tr("World Bank ·") + " "),
+          h,
+        ])}
+      />
+      <h2>{tr("Country research")}</h2>
       {[...supported]
         .sort((a, b) => Number(b === code) - Number(a === code))
         .map((k) => (
@@ -425,17 +474,18 @@ export function Sources({ code }) {
             <summary>
               <Flag code={k} /> {names[k].name}
             </summary>
-            <p>{profiles[k].taxNote}</p>
+            <p>{tr(profiles[k].taxNote)}</p>
             <SourceList items={profiles[k].sources} />
           </details>
         ))}
       <p>
-        Adapted from{" "}
-        <a href="https://github.com/Tokens4Humanity/babel">Babel</a>. Data from
-        OECD, UNDP, World Bank, UNU-WIDER and national agencies. Map geometry by
-        Natural Earth via world-atlas. Flags by flag-icons.{" "}
+        {tr("Adapted from")}{" "}
+        <a href="https://github.com/Tokens4Humanity/babel">Babel</a>
+        {tr(
+          ". Data from OECD, UNDP, World Bank, UNU-WIDER and national agencies. Map geometry by Natural Earth via world-atlas. Flags by flag-icons.",
+        )}{" "}
         <a href="https://github.com/Tokens4Humanity/taxdaq">
-          Code and research notes
+          {tr("Code and research notes")}
         </a>
       </p>
     </>

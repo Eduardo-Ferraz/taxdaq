@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 const host = process.env.HOST || "http://localhost:19348";
 const xml = await (await fetch(host + "/sitemap.xml")).text();
 const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-assert.ok(urls.length >= 216);
+assert.ok(urls.length >= 432);
 assert.equal(urls.length, new Set(urls).size);
 let queue = [...urls],
   titles = new Set(),
@@ -15,6 +15,11 @@ async function check() {
       const r = await fetch(host + pathname);
       const body = await r.text();
       assert.equal(r.status, 200);
+      const lang = pathname.startsWith("/pt-br") ? "pt-BR" : "en";
+      assert.equal(r.headers.get("content-language"), lang);
+      assert.ok(body.includes('<html lang="' + lang + '">'));
+      for (const alt of ["en", "pt-BR"])
+        assert.ok(body.includes('hreflang="' + alt + '"'));
       assert.ok(
         body.includes("<h1>") &&
           body.includes('name="description"') &&

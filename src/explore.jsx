@@ -1,8 +1,9 @@
+import { useLocale } from "./locale.js";
 import React, { useState, useRef, useEffect } from "react";
 import { geoNaturalEarth1, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import countries from "world-atlas/countries-110m.json";
-import { codes, names, num, link, compareScore } from "./model.js";
+import { codes, names, compareScore } from "./model.js";
 import { Picker, Select, Flag, Note } from "./common.jsx";
 import { pearson, position } from "./babel.js";
 import db from "../data/world.json";
@@ -37,10 +38,10 @@ const years = Object.fromEntries(
   Array.from({ length: 36 }, (_, i) => [1990 + i, 1990 + i]),
 );
 const get = (k, y, f) => db.data[k]?.[y]?.[db.keys.indexOf(f)];
-const val = (v, k) =>
+const format = (num, pt) => (v, k) =>
   v == null
     ? "—"
-    : (k === "capita" ? "$" : "") +
+    : (k === "capita" ? (pt ? "US$ " : "$") : "") +
       num(v, k === "hdi" ? 3 : k === "capita" || k === "gdpp" ? 0 : 2) +
       ((k in tax && k !== "capita") || k === "expenses" ? "%" : "");
 const map = feature(countries, countries.objects.countries);
@@ -59,17 +60,20 @@ const shapes = map.features
     codes.find((k) => names[k].id && names[k].id === f.id),
     projection(f),
   ]);
-function compare(k, y) {
+function compare(k, y, tr) {
   return (
-    { oecd: "OECD", grd: "UNU-WIDER", taxwb: "World Bank" }[
+    { oecd: tr("OECD"), grd: "UNU-WIDER", taxwb: tr("World Bank") }[
       get(k, y, "source")
     ] || "—"
   );
 }
-function yearField(year, Y) {
-  return <Select value={year} set={Y} options={years} label="Year" />;
+function yearField(year, Y, tr) {
+  return <Select value={year} set={Y} options={years} label={tr("Year")} />;
 }
 export function Countries({ code }) {
+  const { tr, num, names, link, codes, url, pt } = useLocale();
+  const val = format(num, pt);
+
   const [year, Y] = useState("2023"),
     [field, F] = useState("tax"),
     [a, setA] = useState(code),
@@ -96,22 +100,25 @@ export function Countries({ code }) {
   const label = (k) => names[k].name + " · " + val(get(k, year, field), field);
   return (
     <>
-      <h1>Global tax ranking</h1>
+      <h1>{tr("Global tax ranking")}</h1>
       <p>
-        Choose a country on the map or in the ranking to compare it with a
-        second country.
+        {tr(
+          "Choose a country on the map or in the ranking to compare it with a second country.",
+        )}
       </p>
       <div className="controls">
-        <Select value={field} set={F} options={tax} label="Indicator" />
-        {yearField(year, Y)}
+        <Select value={field} set={F} options={tax} label={tr("Indicator")} />
+        {yearField(year, Y, tr)}
       </div>
       <div className="mapgrid">
         <div className="panel map">
           <div className="line">
             <strong>{label(hover || a)}</strong>
-            <small>{list.length} observations</small>
+            <small>
+              {list.length} {tr("observations")}
+            </small>
           </div>
-          <svg viewBox="0 0 1000 432" aria-label="World tax map">
+          <svg viewBox="0 0 1000 432" aria-label={tr("World tax map")}>
             {shapes.map(([k, d], i) => (
               <path
                 key={i}
@@ -128,7 +135,7 @@ export function Countries({ code }) {
             ))}
           </svg>
           <div className="legend">
-            Lower <i /> Higher <span /> Missing
+            {tr("Lower")} <i /> {tr("Higher")} <span /> {tr("Missing")}
           </div>
         </div>
         <div className="rank">
@@ -145,7 +152,7 @@ export function Countries({ code }) {
             </button>
           ))}
           {!list.length && (
-            <p>No reports for this indicator and year. Try 2023.</p>
+            <p>{tr("No reports for this indicator and year. Try 2023.")}</p>
           )}
         </div>
       </div>
@@ -153,7 +160,9 @@ export function Countries({ code }) {
         <table>
           <thead>
             <tr>
-              <th>Compare in {year}</th>
+              <th>
+                {tr("Compare in")} {year}
+              </th>
               <th>
                 <Picker code={a} onChange={A} />
               </th>
@@ -165,22 +174,22 @@ export function Countries({ code }) {
           <tbody>
             {Object.entries(tax).map(([k, t]) => (
               <tr key={k}>
-                <td>{t}</td>
+                <td>{tr(t)}</td>
                 {[a, b].map((c, i) => (
                   <td key={i}>{val(get(c, year, k), k)}</td>
                 ))}
               </tr>
             ))}
             <tr>
-              <td>Source for total</td>
-              <td>{compare(a, year)}</td>
-              <td>{compare(b, year)}</td>
+              <td>{tr("Source for total")}</td>
+              <td>{compare(a, year, tr)}</td>
+              <td>{compare(b, year, tr)}</td>
             </tr>
             <tr>
-              <td>Live estimates</td>
+              <td>{tr("Live estimates")}</td>
               {[a, b].map((c, i) => (
                 <td key={i}>
-                  <a href={link(c)}>Open clock →</a>
+                  <a href={link(c)}>{tr("Open clock →")}</a>
                 </td>
               ))}
             </tr>
@@ -188,12 +197,13 @@ export function Countries({ code }) {
         </table>
       </div>
       <Note>
-        Category values are receipts as a share of GDP. Effective personal rates
-        use a single worker without children at the average wage. A dash means
-        unavailable. <a href="/sources">Method & sources</a>
+        {tr(
+          "Category values are receipts as a share of GDP. Effective personal rates use a single worker without children at the average wage. A dash means unavailable.",
+        )}{" "}
+        <a href={url("/sources")}>{tr("Method & sources")}</a>
       </Note>
       <details>
-        <summary>All countries and territories</summary>
+        <summary>{tr("All countries and territories")}</summary>
         <div className="directory">
           {codes.map((k) => (
             <a href={link(k)} key={k}>
@@ -206,6 +216,9 @@ export function Countries({ code }) {
   );
 }
 export function Correlation({ code }) {
+  const { tr, num, names, url, pt } = useLocale();
+  const val = format(num, pt);
+
   const [year, Y] = useState("2023"),
     [x, X] = useState("tax"),
     [y, Yaxis] = useState("hdi"),
@@ -253,33 +266,37 @@ export function Correlation({ code }) {
   return (
     <>
       <div className="line">
-        <h1>Tax vs. quality of life</h1>
-        <a className="cta" href={"/efficiency?country=" + code}>
-          Government efficiency ↗
+        <h1>{tr("Tax vs. quality of life")}</h1>
+        <a className="cta" href={url("/efficiency?country=" + code)}>
+          {tr("Government efficiency ↗")}
         </a>
       </div>
       <div className="controls">
-        <Select label="Tax measure" options={tax} value={x} set={X} />
-        <Select label="Outcome" options={quality} value={y} set={Yaxis} />
-        {yearField(year, Y)}
+        <Select label={tr("Tax measure")} options={tax} value={x} set={X} />
+        <Select label={tr("Outcome")} options={quality} value={y} set={Yaxis} />
+        {yearField(year, Y, tr)}
         <label>
           <input
             type="checkbox"
             checked={oecd}
             onChange={(e) => O(e.target.checked)}
           />{" "}
-          OECD tax data only
+          {tr("OECD tax data only")}
         </label>
       </div>
       <div className="panel">
         <div className="line">
-          <h2>Pearson’s r &nbsp; {num(r, 3)}</h2>
-          <span>{n} countries and territories</span>
+          <h2>
+            {tr("Pearson’s r")} &nbsp; {num(r, 3)}
+          </h2>
+          <span>
+            {n} {tr("countries and territories")}
+          </span>
           <Picker code={selected} onChange={S} />
         </div>
         {n > 1 ? (
           <>
-            <p>{quality[y]} ↑</p>
+            <p>{tr(quality[y])} ↑</p>
             <div className="field" ref={ref}>
               {[0, 1, 2, 3, 4].map((i) => (
                 <React.Fragment key={i}>
@@ -312,34 +329,35 @@ export function Correlation({ code }) {
                 </button>
               ))}
             </div>
-            <p className="center">{tax[x]} →</p>
+            <p className="center">{tr(tax[x])} →</p>
             <div className="center gold">
               {chosen
                 ? describe(chosen)
-                : "No matching pair for " + names[selected].name}
+                : tr("No matching pair for") + " " + names[selected].name}
             </div>
           </>
         ) : (
-          <p>No comparable sample for this year. Try 2023.</p>
+          <p>{tr("No comparable sample for this year. Try 2023.")}</p>
         )}
       </div>
       <Note>
-        Each observation has equal weight. Lines connect displaced flags to
-        their measured values. Pearson’s r measures linear association from −1
-        to +1. It cannot establish causation. Income, institutions, demographics
-        and missing observations can change the relationship.{" "}
-        <a href="/sources">Sources</a>
+        {tr(
+          "Each observation has equal weight. Lines connect displaced flags to their measured values. Pearson’s r measures linear association from −1 to +1. It cannot establish causation. Income, institutions, demographics and missing observations can change the relationship.",
+        )}{" "}
+        <a href={url("/sources")}>{tr("Sources")}</a>
       </Note>
       <p>
-        Safety uses homicides, infrastructure uses electricity access, and
-        education uses lower secondary completion. Higher CPI scores mean less
-        perceived corruption. Administrative satisfaction covers survey
-        respondents in 2023.
+        {tr(
+          "Safety uses homicides, infrastructure uses electricity access, and education uses lower secondary completion. Higher CPI scores mean less perceived corruption. Administrative satisfaction covers survey respondents in 2023.",
+        )}
       </p>
     </>
   );
 }
 export function Efficiency({ code }) {
+  const { tr, num, names, codes, pt } = useLocale();
+  const val = format(num, pt);
+
   const [year, Y] = useState("2023"),
     [base, B] = useState(code),
     [out, U] = useState("life"),
@@ -387,28 +405,37 @@ export function Efficiency({ code }) {
   );
   return (
     <>
-      <h1>Government efficiency</h1>
+      <h1>{tr("Government efficiency")}</h1>
       <p>
-        Choose peers and decide how to balance outcomes against public
-        resources.
+        {tr(
+          "Choose peers and decide how to balance outcomes against public resources.",
+        )}
       </p>
       <div className="controls">
         <Picker code={base} onChange={B} />
-        <Select label="Outcome" options={quality} value={out} set={U} />
-        {yearField(year, Y)}
+        <Select label={tr("Outcome")} options={quality} value={out} set={U} />
+        {yearField(year, Y, tr)}
       </div>
       <div className="panel sliders">
-        {slide("GDP per person · ±" + income + "%", income, I, 200)}
-        {slide("Age 65+ share · ±" + age + " points", age, A, 30)}
+        {slide(tr("GDP per person · ±") + income + "%", income, I, 200)}
+        {slide(tr("Age 65+ share · ±") + age + " " + tr("points"), age, A, 30)}
         {slide(
-          "Outcome " + weight + "% / Resources " + (100 - weight) + "%",
+          tr("Outcome") +
+            " " +
+            weight +
+            tr("% / Resources") +
+            " " +
+            (100 - weight) +
+            "%",
           weight,
           W,
         )}
         {slide(
-          "Resources · Taxes " +
+          tr("Resources · Taxes") +
+            " " +
             resource +
-            "% / Spending " +
+            tr("% / Spending") +
+            " " +
             (100 - resource) +
             "%",
           resource,
@@ -416,22 +443,22 @@ export function Efficiency({ code }) {
         )}
       </div>
       <p>
-        Peers match {names[base].name} on GDP per person at purchasing power
-        parity and population aged 65+. Scores combine within-group percentiles.
-        Lower tax and government consumption shares earn more resource points.
-        Lower homicide and Gini values earn more outcome points. Government
-        consumption excludes transfers and investment.
+        {tr("Peers match")} {names[base].name}
+        {pt ? "" : " "}
+        {tr(
+          "on GDP per person at purchasing power parity and population aged 65+. Scores combine within-group percentiles. Lower tax and government consumption shares earn more resource points. Lower homicide and Gini values earn more outcome points. Government consumption excludes transfers and investment.",
+        )}
       </p>
       {peers.length > 1 ? (
         <div className="scroll">
           <table>
             <thead>
               <tr>
-                <th>Country</th>
+                <th>{tr("Country")}</th>
                 {["gdpp", "age", "tax", "expenses", out].map((f) => (
-                  <th key={f}>{measures[f]}</th>
+                  <th key={f}>{tr(measures[f])}</th>
                 ))}
-                <th>Score</th>
+                <th>{tr("Score")}</th>
               </tr>
             </thead>
             <tbody>
@@ -451,13 +478,15 @@ export function Efficiency({ code }) {
         </div>
       ) : (
         <Note>
-          Fewer than two complete records. Widen your peer group or change year
-          or outcome.
+          {tr(
+            "Fewer than two complete records. Widen your peer group or change year or outcome.",
+          )}
         </Note>
       )}
       <Note>
-        These scores reflect your preferences. They cannot isolate the effect of
-        government policy. Only complete records enter the ranking.
+        {tr(
+          "These scores reflect your preferences. They cannot isolate the effect of government policy. Only complete records enter the ranking.",
+        )}
       </Note>
     </>
   );

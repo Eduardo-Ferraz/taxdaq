@@ -11,13 +11,6 @@ export const slug = (k) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 export const link = (k) => "/countries/" + slug(k);
-export const num = (v, d = 0) =>
-  v == null
-    ? "—"
-    : v.toLocaleString("en-US", {
-        minimumFractionDigits: d,
-        maximumFractionDigits: d,
-      });
 export const sign = (cur) =>
   ({
     BRL: "R$",
@@ -31,19 +24,6 @@ export const sign = (cur) =>
     INR: "₹",
     KRW: "₩",
   })[cur] || cur + " ";
-export const money = (v, cur, d = 0) =>
-  v == null ? "—" : sign(cur) + num(v, d);
-export function short(v, cur = "USD") {
-  for (let [n, u] of [
-    [1e15, "Q"],
-    [1e12, "T"],
-    [1e9, "B"],
-    [1e6, "M"],
-    [1e3, "K"],
-  ])
-    if (Math.abs(v) >= n) return money(v / n, cur, 2) + u;
-  return money(v, cur);
-}
 const formats = {},
   boundaries = {};
 // Locate the actual start and end of the local calendar day. A DST clock

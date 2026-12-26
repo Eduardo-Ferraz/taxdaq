@@ -1,0 +1,56 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  forLanguage,
+  preferredLanguage,
+  normalize,
+  parseReal,
+} from "../src/locale.js";
+import { departments, bureaus } from "../src/feed.js";
+import ptLabels from "../src/pt-BR.json" with { type: "json" };
+const br = forLanguage("pt-BR");
+test("Language negotiation respects an explicit choice and browser priorities", () => {
+  for (const [cookie, accept, choice] of [
+    ["", "pt-BR,pt;q=0.8,en;q=0.5", "pt-BR"],
+    ["", "pt-PT;q=0.8,en;q=0.9", "en"],
+    ["", "es,pt;q=0.6", "pt-BR"],
+    ["", "fr,pt;q=0", "en"],
+    ["x=1; taxdaq-lang=en; y=2", "pt-BR", "en"],
+    ["taxdaq-lang=pt-BR", "en-CA", "pt-BR"],
+    ["", "", "en"],
+  ])
+    assert.equal(preferredLanguage(cookie, accept), choice);
+});
+test("Localized URLs keep country identity, currency and language separate", () => {
+  assert.equal(br.link("US"), "/pt-br/countries/united-states");
+  assert.equal(br.url("/"), "/pt-br");
+  assert.equal(br.money(1000.27, "BRL", 2), "R$ 1.000,27");
+  assert.equal(br.money(1000.27, "USD", 2), "US$ 1.000,27");
+  assert.equal(br.date("2025-11-30"), "30/11/2025");
+  assert.equal(normalize(br.names.CA.name), "canada");
+  assert.equal(forLanguage("en").names.BR.name, "Brazil");
+});
+test("Brazilian numeric input accepts grouping and decimal commas", () => {
+  for (const [v, expected] of [
+    ["", ""],
+    ["6,56", 6.56],
+    ["100.000,25", 100000.25],
+    ["10.500", 10500],
+    ["3.75", 3.75],
+    ["-2", null],
+    ["12,34,5", null],
+  ])
+    assert.equal(parseReal(v), expected);
+});
+test("All collection categories, government levels and departments are translated", () => {
+  const clocks = JSON.parse(readFileSync("data/clocks.json"));
+  for (const name of [
+    ...Object.keys(departments),
+    ...Object.keys(bureaus),
+    ...Object.values(clocks).flatMap((r) =>
+      [...r.categories, ...r.levels].map((row) => row[0]),
+    ),
+  ])
+    assert.ok(ptLabels[name], name);
+});

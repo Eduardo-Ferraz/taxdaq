@@ -1,6 +1,7 @@
+import { useLocale, normalize } from "./locale.js";
 import React, { useState, useRef } from "react";
 import { ChevronDown, Search, X, Info, ArrowUpRight } from "lucide-react";
-import { codes, names, link, slug } from "./model.js";
+import { slug } from "./model.js";
 export function Flag({ code }) {
   return (
     <img
@@ -12,41 +13,48 @@ export function Flag({ code }) {
     />
   );
 }
-export function Switch({ value, set, options, label = "View" }) {
+export function Switch({ value, set, options, label }) {
+  const { tr } = useLocale();
+
   return (
-    <div className="switch" role="group" aria-label={label}>
+    <div className="switch" role="group" aria-label={label || tr("View")}>
       {Object.entries(options)
         .sort(([a], [b]) => Number(b === "today") - Number(a === "today"))
         .map(([v, text]) => (
           <button key={v} aria-pressed={value === v} onClick={() => set(v)}>
-            {text}
+            {tr(text)}
           </button>
         ))}
     </div>
   );
 }
 export function Select({ value, set, options, label }) {
+  const { tr } = useLocale();
+
   return (
     <label className="select">
       {label && <span>{label}</span>}
       <select value={value} onChange={(e) => set(e.target.value)}>
         {Object.entries(options).map(([v, text]) => (
           <option key={v} value={v}>
-            {text}
+            {tr(text)}
           </option>
         ))}
       </select>
     </label>
   );
 }
-export function Picker({ code, list = codes, onChange, path }) {
+export function Picker({ code, list, onChange, path }) {
+  const { tr, names, link, url, codes } = useLocale();
+
+  list ??= codes;
   const ref = useRef(),
     [q, Q] = useState(""),
     [open, O] = useState(false);
   const matches = list.filter((k) =>
-    (names[k].name + " " + names[k].iso3 + " " + k)
-      .toLowerCase()
-      .includes(q.trim().toLowerCase()),
+    normalize(names[k].name + " " + names[k].iso3 + " " + k).includes(
+      normalize(q),
+    ),
   );
   function choose(k) {
     ref.current.close();
@@ -57,14 +65,15 @@ export function Picker({ code, list = codes, onChange, path }) {
         path === "/" || path.startsWith("/countries/")
           ? link(k)
           : list !== codes
-            ? path + "/" + slug(k)
-            : path + "?country=" + k;
+            ? url(path + "/" + slug(k))
+            : url(path + "?country=" + k);
     }
   }
   return (
     <>
       <button
         className="picker"
+        title={names[code].name}
         onClick={() => {
           Q("");
           O(true);
@@ -73,7 +82,7 @@ export function Picker({ code, list = codes, onChange, path }) {
         }}
       >
         <Flag code={code} />
-        {names[code].name}
+        <span>{names[code].name}</span>
         <ChevronDown size={16} />
       </button>
       <dialog
@@ -85,8 +94,11 @@ export function Picker({ code, list = codes, onChange, path }) {
       >
         <div className="modal">
           <div className="line">
-            <h2>Choose a country</h2>
-            <button aria-label="Close" onClick={() => ref.current.close()}>
+            <h2>{tr("Choose a country")}</h2>
+            <button
+              aria-label={tr("Close")}
+              onClick={() => ref.current.close()}
+            >
               <X />
             </button>
           </div>
@@ -94,7 +106,7 @@ export function Picker({ code, list = codes, onChange, path }) {
             <Search size={18} />
             <input
               autoComplete="off"
-              placeholder="Search countries"
+              placeholder={tr("Search countries")}
               value={q}
               onChange={(e) => Q(e.target.value)}
               onKeyDown={(e) => {
@@ -114,7 +126,7 @@ export function Picker({ code, list = codes, onChange, path }) {
                   {names[k].name}
                 </button>
               ))}
-            {!matches.length && <p>No matching country</p>}
+            {!matches.length && <p>{tr("No matching country")}</p>}
           </div>
         </div>
       </dialog>
@@ -130,11 +142,13 @@ export function Note({ children }) {
   );
 }
 export function SourceList({ items }) {
+  const { tr } = useLocale();
+
   return (
     <div className="sources">
       {items.map(([t, h]) => (
         <a key={t} href={h} target="_blank" rel="noreferrer">
-          {t}
+          {tr(t)}
           <ArrowUpRight size={15} />
         </a>
       ))}
@@ -142,9 +156,13 @@ export function SourceList({ items }) {
   );
 }
 export function More({ code, profile }) {
+  const { tr, names } = useLocale();
+
   return (
     <details>
-      <summary>Sources for {names[code].name}</summary>
+      <summary>
+        {tr("Sources for")} {names[code].name}
+      </summary>
       <SourceList items={profile.sources} />
     </details>
   );

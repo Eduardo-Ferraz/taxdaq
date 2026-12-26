@@ -4,6 +4,10 @@
 
 [![TAXDAQ dashboard showing the live US tax estimate, collection rates and tax categories](docs/taxdaq-desktop.png)](https://taxdaq.tokens4humanity.com)
 
+[Português (Brasil)](https://taxdaq.tokens4humanity.com/pt-br) · [Brasil](https://taxdaq.tokens4humanity.com/pt-br/countries/brazil)
+
+The browser’s language preferences select English or Brazilian Portuguese on the first visit. The language switch remembers a choice for one year. Cloudflare’s country code selects the initial clock independently, with the US as the fallback. Visitors can change either setting.
+
 ## Data
 
 Annual collection clocks are uniform interpolations, never observations of real-time tax payments. OECD series include compulsory social contributions. The fallback uses same-year nominal GDP and the UNU-WIDER or World Bank tax ratio in current USD. Coverage and vintages vary. The US Treasury panel compares gross cash deposits in reported periods and includes separately labeled department accounts. It cannot be added to the clock.
@@ -16,7 +20,7 @@ The initial extract covers 189 clocks. 141 have OECD category detail. Missing va
 
 ## Run locally
 
-Use Node 22.12 or newer and Chrome. Install with `npm ci`. Initialize local D1 with `npx wrangler d1 execute taxdaq --local --file=schema.sql`. Run `npm test` and `npm run build`, then `npx wrangler dev --port 19348 --test-scheduled`. In another shell run `npm run review` for the desktop and mobile walkthrough. Screenshots go to the ignored work directory. Rebuild after client edits.
+Use Node 22.12 or newer and Chrome. Install with `npm ci`. Initialize local D1 with `npx wrangler d1 execute taxdaq --local --file=schema.sql`. Run `npm test` and `npm run build`, then `npx wrangler dev --port 19348 --test-scheduled`. In another shell run `npm run review` and `node tests/portuguese.js` for the desktop and mobile walkthrough. Screenshots go to the ignored work directory. Rebuild after client edits.
 
 ## Refreshes
 

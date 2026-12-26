@@ -1,3 +1,9 @@
+import {
+  forLanguage,
+  languages,
+  pagePath,
+  preferredLanguage,
+} from "./src/locale.js";
 import React from "react";
 import { renderToString } from "react-dom/server.browser";
 import {
@@ -91,7 +97,26 @@ export default {
   },
   async fetch(req, env, ctx) {
     const u = new URL(req.url),
-      path = u.pathname;
+      localized = u.pathname === "/pt-br" || u.pathname.startsWith("/pt-br/"),
+      lang = localized ? "pt-BR" : "en",
+      path = localized ? u.pathname.slice(6) || "/" : u.pathname;
+    if (
+      !localized &&
+      paths.includes(path) &&
+      preferredLanguage(
+        req.headers.get("Cookie") || "",
+        req.headers.get("Accept-Language") || "",
+      ) === "pt-BR"
+    ) {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: pagePath(path, "pt-BR") + u.search,
+          Vary: "Accept-Language, Cookie",
+          "Cache-Control": "private, no-store",
+        },
+      });
+    }
     const text = (body, type = "text/plain", status = 200) =>
       new Response(body, {
         status,
@@ -100,14 +125,18 @@ export default {
           "cache-control": "public,max-age=600",
         },
       });
-    if (path === "/robots.txt")
+    if (!localized && path === "/robots.txt")
       return text("User-agent: *\nAllow: /\nSitemap: " + host + "/sitemap.xml");
-    if (path === "/sitemap.xml")
+    if (!localized && path === "/sitemap.xml")
       return text(
         '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
           paths
             .filter((p) => !directory[p] || clocks[directory[p]])
-            .map((p) => "<url><loc>" + host + p + "</loc></url>")
+            .flatMap((p) =>
+              languages.map(
+                (l) => "<url><loc>" + host + pagePath(p, l) + "</loc></url>",
+              ),
+            )
             .join("") +
           "</urlset>",
         "application/xml",
@@ -126,33 +155,69 @@ export default {
       });
     if (!paths.includes(path))
       return text(
-        'Page unavailable. Return to <a href="/">TAXDAQ</a>.',
+        localized
+          ? 'Página indisponível. Voltar ao <a href="/pt-br">TAXDAQ</a>.'
+          : 'Page unavailable. Return to <a href="/">TAXDAQ</a>.',
         "text/html",
         404,
       );
+    const meta = Object.fromEntries(
+      languages.map((l) => {
+        const { names, tr, pt, url } = forLanguage(l);
+        const heading = researchRoutes[path]?.temporary
+          ? tr("Temporary Taxes That Became Permanent")
+          : researchRoutes[path]
+            ? names[code].name +
+              " · " +
+              tr(titles[researchRoutes[path].section])
+            : directory[path]
+              ? names[code].name +
+                (pt
+                  ? " · Relógio de tributos e arrecadação anual"
+                  : " tax clock and annual revenue")
+              : tr(titles[path] || routeNames[path]);
+        const description = directory[path]
+          ? pt
+            ? "Consulte a arrecadação anual e as estimativas de tributos de hoje. País ou território · " +
+              names[code].name +
+              "."
+            : "Explore " +
+              names[code].name +
+              " tax receipts, annual figures and estimated collections today."
+          : heading +
+            (pt
+              ? ". Siga o dinheiro com o TAXDAQ. Explore tributos, gastos e resultados das políticas públicas com dados publicados e estimativas identificadas."
+              : ". Follow the money with TAXDAQ. Explore taxes, spending and public outcomes using reported data and clearly labeled estimates.");
+        return [
+          l,
+          {
+            title: heading + " | TAXDAQ",
+            canonical: host + url(path),
+            description,
+          },
+        ];
+      }),
+    );
+    const { title, description, canonical } = meta[lang];
+    const alternates = languages
+      .map(
+        (l) =>
+          '<link rel="alternate" hreflang="' +
+          l +
+          '" href="' +
+          meta[l].canonical +
+          '">',
+      )
+      .join("");
     const props = {
+      lang,
+      meta,
       path,
       code,
       geo,
       start: Date.now(),
       ...(await feeds(env, code)),
     };
-    const researchTitle = researchRoutes[path]?.temporary
-      ? "Temporary Taxes That Became Permanent"
-      : researchRoutes[path]
-        ? names[code].name + " · " + titles[researchRoutes[path].section]
-        : null;
-    const title =
-      (researchTitle ||
-        (directory[path]
-          ? names[code].name + " tax clock and annual revenue"
-          : titles[path] || routeNames[path])) + " | TAXDAQ";
-    const description = directory[path]
-      ? "Explore " +
-        names[code].name +
-        " tax receipts, annual figures and estimated collections today."
-      : (researchTitle || titles[path] || routeNames[path]) +
-        ". Follow the money with TAXDAQ. Explore taxes, spending and public outcomes using reported data and clearly labeled estimates.";
     if (path === "/" && ctx)
       for (const k of ["daily", "clocks"]) {
         if (!props.updated[k] && !boot.has(k)) {
@@ -166,10 +231,12 @@ export default {
       }
     const html = renderToString(<App {...props} />);
     return new Response(
-      `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${host + path}"><meta property="og:url" content="${host + path}"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:image" content="${host}/tributum.webp"><meta property="og:type" content="website"><meta name="twitter:card" content="summary"><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/assets/client.css"><script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": path === "/" ? "WebSite" : "WebPage", name: title, url: host + path, description, publisher: { "@type": "Organization", name: "Tokens4Humanity" } })}</script></head><body><div id="root">${html}</div><script type="application/json" id="initial">${JSON.stringify(props).replaceAll("<", "\\u003c")}</script><script type="module" src="/assets/app.js"></script></body></html>`,
+      `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${canonical}">${alternates}<link rel="alternate" hreflang="x-default" href="${meta.en.canonical}"><meta property="og:locale" content="${localized ? "pt_BR" : "en_US"}"><meta property="og:url" content="${canonical}"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:image" content="${host}/tributum.webp"><meta property="og:type" content="website"><meta name="twitter:card" content="summary"><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/assets/client.css"><script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": path === "/" ? "WebSite" : "WebPage", name: title, url: canonical, inLanguage: lang, description, publisher: { "@type": "Organization", name: "Tokens4Humanity" } })}</script></head><body><div id="root">${html}</div><script type="application/json" id="initial">${JSON.stringify(props).replaceAll("<", "\\u003c")}</script><script type="module" src="/assets/app.js"></script></body></html>`,
       {
         headers: {
           "Content-Type": "text/html; charset=utf-8",
+          "Content-Language": lang,
+          Vary: "Accept-Language, Cookie",
           "Cache-Control": "private,no-store",
           "X-Content-Type-Options": "nosniff",
           "Referrer-Policy": "strict-origin-when-cross-origin",
