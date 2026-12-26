@@ -78,9 +78,9 @@ try {
   assert.match(await p.locator(".board").innerText(), /Bens e serviços/);
   assert.match(
     await p.locator(".gdp").innerText(),
-    /PIB acumulado em 2026.*Tributos.*% do PIB/,
+    /^Tributos no ano ≈ \d+,\d{2}% do PIB$/,
   );
-  assert.match(await p.locator(".comparison").innerText(), /Impostômetro/);
+  assert.doesNotMatch(await p.locator("main").innerText(), /Impostômetro/);
   await shot("brazil");
   const trigger = p.locator("button.language");
   await trigger.click();

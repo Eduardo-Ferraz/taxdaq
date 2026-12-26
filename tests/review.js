@@ -39,8 +39,12 @@ try {
   await go("/countries/india");
   await p.locator("nav").getByText("My Taxes").click();
   await p
-    .getByText("No detailed study yet for India", { exact: false })
+    .getByText("Personal calculator unavailable.", { exact: false })
     .waitFor();
+  assert.match(await p.locator(".tax-days").innerText(), /UNU-WIDER/);
+  await p.locator("nav").getByText("Spending").click();
+  await p.locator(".efficiency-ratio").waitFor();
+  assert.match(await p.locator("header .picker").innerText(), /India/);
   await go("/sitemap");
   await p.getByRole("searchbox").fill("Brazil");
   assert.equal(await p.locator(".directory a").count(), 5);
@@ -75,8 +79,8 @@ try {
   assert.deepEqual(await p.locator(".hero .switch button").allInnerTexts(), [
     "Today",
     "This year",
-    "Per capita",
     "Since opening",
+    "Per capita",
   ]);
   const totalYTD = Number((await digits()).replace(/[^0-9.]/g, ""));
   const pop = await p
@@ -84,14 +88,18 @@ try {
     .evaluate((el) => JSON.parse(el.textContent).clocks.US.population);
   await click("Per capita");
   await shot("capita");
-  assert.match(await p.locator("h1").innerText(), /YTD/);
+  assert.equal(
+    await p.locator("h1").innerText(),
+    "Taxes per resident year-to-date",
+  );
   const perPerson = Number((await digits()).replace(/[^0-9.]/g, ""));
   assert.ok(Math.abs(totalYTD / pop - perPerson) < 0.02);
   await click("Since opening");
   await click("Today");
   await p.locator(".live").click();
-  await p.locator(".hero + .note").waitFor();
-  await p.locator(".live").click();
+  await p.waitForURL("**/sources?country=US#clock");
+  await p.locator(".source-figures").waitFor();
+  await go("/countries/united-states");
   await click("By government");
   await click("7W");
   await p.locator("button.quote").first().click();

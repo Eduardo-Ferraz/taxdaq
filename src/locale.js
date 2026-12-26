@@ -74,7 +74,7 @@ function locale(lang) {
       [1e12, "T", " tri"],
       [1e9, "B", " bi"],
       [1e6, "M", " mi"],
-      [1e3, "K", " mil"],
+      [1e3, "k", "k"],
     ])
       if (Math.abs(v) >= n) return money(v / n, cur, 2) + (pt ? br : en);
     return money(v, cur);
@@ -86,7 +86,7 @@ function locale(lang) {
       [1e12, "trillion", "trilhão", "trilhões"],
       [1e9, "billion", "bilhão", "bilhões"],
       [1e6, "million", "milhão", "milhões"],
-      [1e3, "thousand", "mil", "mil"],
+      [1e3, "k", "k", "k"],
     ];
     const [unit, en, singular, plural] = scales.find(
       ([unit]) => v >= unit * (precision === 2 ? 0.999995 : 0.99995),
@@ -98,7 +98,7 @@ function locale(lang) {
         ? singular
         : plural
       : en;
-    return money(n, cur, places) + " " + suffix;
+    return money(n, cur, places) + (unit === 1e3 ? "" : " ") + suffix;
   };
   const date = (iso) => (pt ? iso.split("-").reverse().join("/") : iso);
   return {

@@ -52,11 +52,13 @@
     "monthly": 16000,
     "deduction": 0,
     "brackets": [[0,0.0192],[10135.12,0.064],[86022.12,0.1088],[151176.2,0.16],[175735.67,0.1792],[210403.7,0.2136],[424353.98,0.2352],[668840.15,0.30],[1276925.99,0.32],[1702567.98,0.34],[5107703.93,0.35]],
+    "quotas": [0,194.59,5051.37,12140.13,16069.64,22282.14,67981.92,125485.07,307910.81,444116.23,1601862.46],
+    "subsidy": {"ceiling":11492.66,"januaryUMA":3439.46,"januaryRate":0.1559,"uma":3566.22,"rate":0.1502},
     "credit": 0,
     "payroll": [[0,1069866,0.02375],[128383.92,1069866,0.004]],
     "sales": 0.16,
     "share": 0.6,
-    "note": "Annual ISR plus approximate employee IMSS contributions. Assumes gross pay equals taxable and insured wages, using February 2026 UMA for the year. Low wages may be overstated. Excludes employment subsidy, special minimum-wage rules, deductions, excises and border incentives. Taxable spending share is adjustable."
+    "note": "Annual ISR with the employment subsidy for equal monthly wages, plus estimated employee IMSS using February 2026 UMA throughout. Assumes gross pay equals taxable and insured wages. Excludes special minimum-wage rules, deductions, excises and border incentives."
   },
   "products": {
     "Gasoline": [0.16,6.877691,24,"litre","Regular fuel below 91 octane. 2026 federal IEPS plus carbon component and VAT. Assumes no weekly rebate. Excludes the state allocation levy."],
@@ -92,6 +94,8 @@
     }
   ],
   "sources": [
+    ["DOF · Employment subsidy for 2026","https://dof.gob.mx/abrirPDF.php?anio=2025&archivo=31122025-MAT.pdf&repo=#page=6"],
+    ["INEGI · Monthly UMA values","https://www.inegi.org.mx/temas/uma/"],
     ["OECD Revenue Statistics 2026 · Mexico receipts, 2023–24","https://www.oecd.org/en/publications/revenue-statistics-2026_fa604a27-en/mexico_608de7e3-en.html"],
     ["OECD Revenue Statistics 2026 · Tables 4.49–4.50, government levels","https://www.oecd.org/en/publications/revenue-statistics-2026_a8a96038-en/full-report/country-tables-1990-2024_716b2a9a.html"],
     ["World Bank · Mexico population, 2024","https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MX"],

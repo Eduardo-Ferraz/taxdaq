@@ -79,9 +79,7 @@ The [CRA payroll guide][payroll], chapters 2, 4 and 8, supplies all statutory in
 2. The base CPP component is 4.95% of the first CPP band. Subtract the remaining 1% and the entire second CPP band payment from G to obtain taxable income A.
 3. Federal marginal rates on A start at 14%, then 20.5%, 26%, 29% and 33% above 58,523, 117,045, 181,440 and 258,482. The basic personal amount is 16,452 through 181,440 and declines linearly to 14,829 by 258,482. Credit 14% of that amount plus the lesser of 1,501 and salary, base CPP and EI. Floor the resulting tax at zero.
 4. Alberta rates start at 8%, then 10%, 12%, 13%, 14% and 15% above 61,200, 154,259, 185,111, 246,813 and 370,220. Credit 8% of the sum of 22,769, base CPP and EI. Floor provincial tax at zero.
-5. The JSON stores equivalent marginal rates on **gross salary** after those interactions. For example, before the EI cap the first positive federal slope is 0.14 × (1 − 0.0595 − 0.0163). Above 85,000 the deduction is a fixed 1,127, shifting subsequent thresholds by that amount. This explains the zero standalone credit and deduction fields. Applying those credits a second time would double count them.
-
-The transformed schedules matched a direct calculation to within C$0.00001 on each integer salary from zero through 499,999. This check compares the stored mathematics with the stated assumptions. It does not validate individualized tax returns.
+The calculator applies these published bands to taxable income after enhanced CPP deductions. It shows the two credit calculations separately. The table below provides reference cases for testing. Individual payroll systems can round contributions differently.
 
 | Annual salary | Federal | Alberta | CPP and EI | Direct total |
 | ---: | ---: | ---: | ---: | ---: |

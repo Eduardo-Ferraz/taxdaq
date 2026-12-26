@@ -62,3 +62,13 @@ test("Clock magnitudes show localized units and promote rounded values at each b
   assert.equal(br.magnitude(3260000000000, "BRL"), "R$ 3,26 trilhões");
   assert.equal(en.magnitude(250, "USD"), null);
 });
+
+test("Lowercase k abbreviates thousands in both languages without changing exact amounts", () => {
+  const en = forLanguage("en");
+  assert.equal(en.magnitude(19050, "USD"), "$19.1k");
+  assert.equal(br.magnitude(19050, "BRL"), "R$ 19,1k");
+  assert.equal(en.short(1500), "$1.50k");
+  assert.equal(br.short(1500, "BRL"), "R$ 1,50k");
+  assert.equal(en.money(1500, "USD"), "$1,500");
+  assert.equal(en.magnitude(999999, "USD"), "$1.00 million");
+});

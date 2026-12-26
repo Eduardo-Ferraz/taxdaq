@@ -49,7 +49,7 @@ Of total revenue, R$3,794,740 million is the 2024 gross tax measure in the 2025 
 A São Paulo private-sector employee earns twelve equal gross payments, with no dependents, investment income or separate thirteenth salary. This is a scenario for regular wages, not an individualized return.
 
 - Apply the [simplified deduction](https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/preenchimento/regimes/regimes-de-tributacao/) of 20% of gross, capped at R$17,640, in place of itemized deductions. Do not separately deduct employee contributions in this regime.
-- Apply the [annual IRPF schedule](https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026) to the reduced base. Marginal rates are 0%, 7.5%, 15%, 22.5% and 27.5% with thresholds in the country file. The published fixed offsets and exact progressive integration can differ by cents.
+- Apply the [annual IRPF schedule](https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026) to the reduced base. Marginal rates are 0%, 7.5%, 15%, 22.5% and 27.5% with thresholds in the country file. The calculator uses Receita’s fixed offsets for each band.
 - Apply [Law 15,270](https://planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm) on gross eligible annual earnings. Relief is capped at tax due. Through R$60,000 the maximum reduction is R$2,694.15. Above that and below R$88,200, subtract 9.5575% of gross from R$8,429.73. Relief ends at R$88,200. The generic credit field is zero because the relief is income-dependent.
 - Apply the [INSS employee brackets](https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal/tabela-de-contribuicao-mensal) separately to gross wages. Multiplying the monthly bands by twelve assumes level pay. No employer contributions, contribution top-ups, separate vacation payments or tax-minimum calculations on nonwage income are included.
 - For the selected expense share, the São Paulo scenario uses only ordinary ICMS. [State law 6,374](https://www.al.sp.gov.br/repositorio/legislacao/lei/1989/alteracao-lei-6374-01.03.1989.html), articles 33 and 34, and the [state’s tax-base ruling](https://legislacao.fazenda.sp.gov.br/Paginas/RC5141_2015.aspx) establish the inclusive convention. A rate of 18% on final price becomes 18/82 in a tax-exclusive calculator. The initial 60% share is adjustable and makes no claim about typical consumption.
@@ -59,6 +59,8 @@ A São Paulo private-sector employee earns twelve equal gross payments, with no 
 | R$60,000 | R$0 | R$6,018.17 | R$4,536 |
 | R$72,000 | R$3,387.01 | R$7,698.17 | R$4,536 |
 | R$96,000 | R$10,644.34 | R$11,058.17 | R$4,536 |
+
+The [IBPT 2026 study](https://ibpt.org.br/brasileiro-trabalha-150-dias-por-ano-apenas-para-pagar-impostos-aponta-estudo-do-ibpt/) estimates 41.10% of annual income across income, property and consumption taxes, equivalent to 150 days out of 365. The personal calculator shows that study as an independent benchmark. The example uses IRPF, INSS and ICMS. Users can add annual IPTU, IPVA and other taxes outside those amounts. Adding the entire IBPT burden to the personal estimate would double count overlapping taxes.
 
 ## Products
 

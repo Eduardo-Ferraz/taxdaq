@@ -251,7 +251,11 @@ nav .active:after {
   pointer-events: none;
   width: 100%;
 }
-.heroin button {
+.heroin a {
+  width: fit-content;
+}
+.heroin button,
+.heroin a {
   pointer-events: all;
 }
 .engraving {
@@ -339,8 +343,10 @@ nav .active:after {
   box-shadow: 0 0 0 4px #49d9a315;
   animation: blink 2s infinite;
 }
-.live svg {
-  color: #828a91;
+.board-method {
+  display: inline-block;
+  margin-top: 16px;
+  font-size: 13px;
 }
 @keyframes blink {
   50% {
@@ -1880,7 +1886,7 @@ header .picker span {
   }
   .gdp {
     margin-top: 7px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .hero .switch {
     margin-top: 21px;
@@ -1898,61 +1904,49 @@ header .picker span {
     min-width: 0;
   }
 }
-@media (max-width: 370px) {
-  .gdp {
-    font-size: 10px;
-  }
+.macro-info,
+.base,
+#research {
+  scroll-margin-top: 24px;
 }
-.counter {
+.source-figures {
+  max-width: 760px;
+  margin: 18px 0 0;
+}
+.source-figures > div {
   display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 12px;
   flex-wrap: wrap;
-  gap: 4px 10px;
-  align-items: center;
-  text-align: left;
-  color: var(--dim);
-  font-size: 13px;
-  margin-top: 8px;
+  border-bottom: 1px solid var(--rule);
+  padding: 13px 0;
 }
-.counter b {
-  font: 13px var(--mono);
-  color: var(--fg);
+.source-figures dt {
+  color: #c1c6ce;
+  font-size: 14px;
 }
-.macro-info {
-  pointer-events: auto;
-  font-size: 13px;
-  line-height: 1.55;
-  max-width: min(665px, 100%);
-  color: #c6cbd3;
-  background: var(--card);
-  padding: 12px 16px;
-  margin-top: 12px;
-  border-left: 2px solid var(--gold);
+.source-figures dd {
+  margin: 0;
+  font: 15px var(--mono);
 }
-.macro-info p + p {
-  margin-top: 10px;
-}
-.gdp svg {
-  flex-shrink: 0;
-}
-@media (max-width: 740px) {
-  .counter,
-  .counter b,
-  .gdp {
-    font-size: 12px;
+
+@media (max-width: 600px) {
+  .source-figures > div {
+    flex-direction: column;
   }
-  .counter {
-    margin-top: 7px;
-  }
-  .gdp {
-    max-width: 100%;
+  .macro-info h2,
+  .base h2 {
+    font-size: 20px;
   }
 }
 .insights {
   border-top: 1px solid var(--rule);
   padding: 34px 0;
 }
-.board + .insights {
-  margin-top: 42px;
+.macro-info,
+.insights {
+  margin-top: 32px;
 }
 .insight-grid {
   display: grid;
@@ -1963,8 +1957,7 @@ header .picker span {
 .insights > .line + .insight-grid {
   margin-top: 22px;
 }
-.insights p,
-.scenario p {
+.insights p {
   margin: 12px 0;
   color: #b1b8c2;
   font-size: 14px;
@@ -1973,8 +1966,7 @@ header .picker span {
 .insights p:first-child {
   margin-top: 0;
 }
-.insights a,
-.scenario {
+.insights a {
   font-size: 14px;
 }
 .insights p b {
@@ -2022,8 +2014,7 @@ header .picker span {
 .days-line .line {
   gap: 6px;
 }
-.days-line b,
-.scenario output {
+.days-line b {
   font: 14px var(--mono);
   color: var(--fg);
 }
@@ -2037,28 +2028,6 @@ header .picker span {
 .day-track div {
   height: 100%;
   background: var(--red);
-}
-.scenario {
-  margin: 0;
-  border-bottom: 1px solid var(--rule);
-}
-.scenario summary {
-  color: var(--gold);
-}
-.scenario p {
-  margin-top: 0;
-}
-.scenario output {
-  line-height: 1.8;
-}
-.scenario .line {
-  justify-content: flex-start;
-  gap: 10px 24px;
-  padding-bottom: 24px;
-}
-.scenario input {
-  margin-bottom: 0;
-  max-width: 180px;
 }
 @media (max-width: 740px) {
   .insight-grid {
@@ -2074,14 +2043,169 @@ header .picker span {
   .insights p,
   .days-line,
   .days-line b,
-  .insights a,
-  .scenario output {
+  .insights a {
     font-size: 13px;
   }
   .trend strong {
     font-size: 26px;
   }
-  .gdp span {
-    text-wrap: balance;
+}
+.leak {
+  margin: 38px 0 0;
+  padding-top: 30px;
+  border-top: 1px solid var(--rule);
+}
+.leak-title,
+.leak label,
+.leak label span,
+.leak-title a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.leak-title picture,
+.leak-title img {
+  display: block;
+}
+.leak-title h2 {
+  color: var(--gold);
+  font-size: 26px;
+}
+.leak-title h2 span {
+  color: var(--fg);
+  font-size: 21px;
+  font-weight: 510;
+}
+.leak-title a,
+.leak label {
+  font-size: 13px;
+  color: var(--dim);
+}
+.leak-title a {
+  margin-top: 6px;
+  gap: 6px;
+}
+.leak-title svg {
+  flex-shrink: 0;
+}
+.leak-title a:hover {
+  color: var(--gold);
+}
+.leak label span {
+  gap: 4px;
+  padding-right: 10px;
+  background: var(--card);
+  border-radius: 8px;
+  border: 1px solid #34393f;
+}
+.leak input {
+  margin: 0;
+  width: 74px;
+  padding: 10px 6px;
+  font: 16px var(--mono);
+  text-align: right;
+  background: none;
+  border: 0;
+}
+.leak .stats {
+  margin: 20px 0 32px;
+}
+.leak [role="alert"] {
+  color: var(--red);
+  font-size: 14px;
+  margin-top: 12px;
+}
+.efficiency-ratio .switch {
+  margin-top: 18px;
+}
+.brackets summary {
+  padding-bottom: 0;
+  font-size: 14px;
+  color: var(--gold);
+}
+.brackets[open] summary {
+  padding-bottom: 12px;
+}
+.page .brackets h3 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+}
+.brackets .band {
+  padding: 6px 0;
+  font-size: 13px;
+  color: var(--dim);
+  gap: 4px;
+}
+.brackets .band b {
+  font-size: 13px;
+}
+.brackets .band[aria-current],
+.brackets .band[aria-current] b {
+  color: var(--gold);
+}
+.brackets a {
+  display: inline-block;
+  font-size: 14px;
+  margin-top: 12px;
+}
+#leak {
+  scroll-margin-top: 16px;
+}
+@media (max-width: 740px) {
+  .leak {
+    margin-top: 26px;
+    padding-top: 21px;
+  }
+  .leak-title {
+    gap: 8px;
+  }
+  .leak-title img {
+    width: 42px;
+    height: 48px;
+  }
+  .leak-title h2 {
+    font-size: 22px;
+  }
+  .leak-title h2 span {
+    font-size: 17px;
+  }
+  .leak-title a {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .leak label {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .leak .stats {
+    margin-top: 14px;
+  }
+  .leak .stats > div {
+    padding-inline: 10px;
+  }
+  .leak .stats > div > div {
+    gap: 5px;
+    font-size: 11px;
+  }
+  .leak .stats > div > div svg {
+    flex-shrink: 0;
+  }
+  .leak .stats strong {
+    font-size: min(4.35vw, var(--fit));
+  }
+}
+@media (min-width: 981px) {
+  .inputs:has(.brackets[open]) + .panel {
+    position: sticky;
+    top: 18px;
+    align-self: start;
+  }
+}
+@media (max-width: 740px) {
+  html:lang(en)
+    .hero:has(.switch button:nth-child(4)[aria-pressed="true"])
+    .topline
+    h1 {
+    font-size: clamp(17px, 5vw, 22px);
   }
 }

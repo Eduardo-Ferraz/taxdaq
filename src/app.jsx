@@ -48,9 +48,10 @@ export const routeNames = {
   "/hidden-tax": "Hidden tax calculator",
 };
 export const directory = Object.fromEntries(codes.map((k) => [link(k), k]));
-export const restricted = ["/my-taxes", "/spending", "/history", "/hidden-tax"];
+export const restricted = ["/history", "/hidden-tax"];
+const studies = ["/my-taxes", "/spending", ...restricted];
 export const researchRoutes = Object.fromEntries(
-  restricted.flatMap((path) =>
+  studies.flatMap((path) =>
     supported.map((code) => [path + "/" + slug(code), { section: path, code }]),
   ),
 );
@@ -62,7 +63,7 @@ researchRoutes["/history/temporary-taxes-that-became-permanent"] = {
 export const route = (path, k) =>
   path === "/"
     ? link(k)
-    : restricted.includes(path) && profiles[k]
+    : studies.includes(path) && profiles[k]
       ? path + "/" + slug(k)
       : path + "?country=" + k;
 export function App(props) {
@@ -230,7 +231,7 @@ function Shell({
         </div>
         <a href={href("/hidden-tax")}>{tr("Hidden taxes")}</a>
         <a href={href("/efficiency")}>{tr("Efficiency")}</a>
-        <a href={url("/sources")}>{tr("Method & sources")}</a>
+        <a href={href("/sources")}>{tr("Method & sources")}</a>
         <a href={url("/sitemap")}>{tr("Site map")}</a>
         <a href="https://tokens4humanity.com">Tokens4Humanity ↗</a>
       </footer>
@@ -239,11 +240,11 @@ function Shell({
 }
 
 function profileLinks(section, code, { tr, names, url }) {
-  if (!restricted.includes(section) && section !== "/") return null;
+  if (!studies.includes(section) && section !== "/") return null;
   const links =
     section === "/"
       ? profiles[code]
-        ? restricted.map((p) => [route(p, code), routeNames[p]])
+        ? studies.map((p) => [route(p, code), routeNames[p]])
         : []
       : supported.map((k) => [route(section, k), names[k].name]);
   if (!links.length) return null;

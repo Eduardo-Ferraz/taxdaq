@@ -1,7 +1,6 @@
 import React, { memo, useState } from "react";
 import { useLocale } from "./locale.js";
-import { historyFor, scenario, taxDays } from "./insights.js";
-import { calculate } from "./model.js";
+import { historyFor, taxDays } from "./insights.js";
 import { Switch } from "./common.jsx";
 
 function Trend({ rows, precision = 2, label }) {
@@ -150,289 +149,237 @@ function Days({ rate, label }) {
     </div>
   );
 }
-const Analysis = memo(function Analysis({ code, profile }) {
-  const { num, tr, pt, url, money } = useLocale(),
-    t = (en, br) => (pt ? br : en);
+function useSeries(code) {
+  const { tr, pt } = useLocale();
   const [mode, setMode] = useState(
     code === "BR" ? "national" : "international",
   );
-  const { tax, wage, ratios, scores, survey } = historyFor(
-    code,
-    mode === "national",
-  );
+  const series = historyFor(code, mode === "national");
   const source = {
     tesouro: tr("National Treasury"),
     oecd: tr("OECD"),
     grd: "UNU-WIDER",
     taxwb: tr("World Bank"),
-  }[tax?.source];
-  const p = profile?.personal;
-  const sample = !wage && p && calculate(code, p, p.income, p.monthly, p.share);
+  }[series.tax?.source];
+  const chooser = code === "BR" && (
+    <Switch
+      value={mode}
+      set={setMode}
+      label={tr("Source")}
+      options={{ national: tr("National Treasury"), international: tr("OECD") }}
+    />
+  );
+  return { ...series, source, mode, chooser, t: (en, br) => (pt ? br : en) };
+}
+
+export function TaxDays({ code, burden, benchmark }) {
+  const { url } = useLocale();
+  const { tax, wage, source, chooser, t } = useSeries(code);
+  const year = wage?.year || historyFor(code).tax?.year || 2023;
   return (
-    <>
-      <section className="insights">
-        <div className="line">
-          <h2>
-            {t(
-              "Days of work to pay taxes",
-              "Dias de trabalho para pagar tributos",
-            )}
-          </h2>
-          {code === "BR" && (
-            <Switch
-              value={mode}
-              set={setMode}
-              label={tr("Source")}
-              options={{
-                national: tr("National Treasury"),
-                international: tr("OECD"),
-              }}
-            />
+    <section id="tax-days" className="insights tax-days">
+      <div className="line">
+        <h2>
+          {t(
+            "Days of work to pay taxes",
+            "Dias de trabalho para pagar tributos",
           )}
-        </div>
-        <div className="insight-grid">
-          <div>
+        </h2>
+        {chooser}
+      </div>
+      <div className="insight-grid">
+        <div>
+          <p>
+            {t(
+              "Red shows the share of a 365-day year spent paying taxes.",
+              "O vermelho indica a parcela de 365 dias destinada aos tributos.",
+            )}
+          </p>
+          {benchmark && (
             <p>
+              <a href={benchmark.url}>IBPT ↗</a>{" "}
               {t(
-                "Each bar represents 365 calendar days. The red portion is the equivalent number of days at the indicated tax rate.",
-                "Cada faixa representa 365 dias corridos. O trecho vermelho equivale aos dias correspondentes à taxa indicada.",
+                "includes taxes on income, property and consumption across Brazil. Your estimate covers the taxes listed above.",
+                "considera tributos sobre renda, patrimônio e consumo em todo o Brasil. Sua estimativa inclui os tributos listados acima.",
               )}
             </p>
-            {wage ? (
-              <p>
-                {t(
-                  "OECD single worker at the average wage, no children. Income tax and employee contributions less cash benefits. Excludes employer and consumption taxes.",
-                  "OCDE, pessoa solteira sem filhos com salário médio. Imposto de renda e contribuições do trabalhador, descontados os benefícios em dinheiro. Exclui tributos patronais e sobre o consumo.",
-                )}
-              </p>
-            ) : (
-              <p>
-                {t(
-                  "No comparable OECD worker rate.",
-                  "Sem taxa comparável da OCDE para o trabalhador.",
-                )}{" "}
-                {sample && (
-                  <>
-                    {tr(p.label)} · {money(p.income, "BRL")}
-                    {t(" gross per year, ", " brutos por ano, ")}
-                    {money(p.monthly, "BRL")}
-                    {t(
-                      " spent monthly. Includes estimated consumption tax.",
-                      " de gastos mensais. Inclui tributos estimados sobre o consumo.",
-                    )}
-                  </>
-                )}
-              </p>
-            )}
-            {tax && (
-              <p>
-                {t(
-                  "The national measure includes business taxes and describes the economy as a whole.",
-                  "A medida nacional inclui tributos de empresas e descreve a economia como um todo.",
-                )}
-              </p>
-            )}
-            {profile && (
-              <a href={url("/my-taxes?country=" + code)}>
-                {t("Calculate my own days →", "Calcular meus dias →")}
-              </a>
-            )}
-          </div>
-          <div>
-            {wage && (
-              <Days
-                rate={wage.wage}
-                label={
-                  t("Average worker", "Trabalhador médio") + " · " + wage.year
-                }
-              />
-            )}
-            {sample && (
-              <Days
-                rate={sample.burden * 100}
-                label={t("Example household", "Exemplo individual") + " · 2026"}
-              />
-            )}
-            {tax ? (
-              <Days
-                rate={tax.tax}
-                label={
-                  t("GDP equivalent", "Equivalente em PIB") +
-                  " · " +
-                  source +
-                  " " +
-                  tax.year
-                }
-              />
-            ) : (
-              <p>
-                {t("Tax share unavailable.", "Carga tributária indisponível.")}
-              </p>
-            )}
-            <a
-              href={url(
-                "/countries?country=" +
-                  code +
-                  "&indicator=" +
-                  (wage ? "workerDays" : "gdpDays") +
-                  "&year=" +
-                  (wage?.year || historyFor(code).tax?.year || 2023),
+          )}
+          {wage && (
+            <p>
+              {t(
+                "The OECD benchmark covers a single worker without children earning the average wage. It excludes consumption taxes.",
+                "A referência da OCDE considera uma pessoa solteira sem filhos com salário médio. Exclui tributos sobre o consumo.",
               )}
-            >
-              {t("Compare countries →", "Comparar países →")}
-            </a>
-          </div>
-        </div>
-      </section>
-      <section className="insights insight-grid">
-        <div>
-          <h2>{t("Efficiency ratio", "Índice de eficiência")}</h2>
-          <p>
-            {t(
-              "Tax revenue as a percentage of GDP divided by the Human Development Index for the same year. A lower ratio means fewer GDP percentage points of tax per HDI unit.",
-              "Carga tributária em pontos percentuais do PIB dividida pelo Índice de Desenvolvimento Humano do mesmo ano. Um índice menor indica menos pontos do PIB em tributos por unidade de IDH.",
+            </p>
+          )}
+          {tax && (
+            <p>
+              {t(
+                "The GDP measure includes taxes paid by businesses.",
+                "O cálculo pelo PIB inclui tributos pagos por empresas.",
+              )}
+            </p>
+          )}
+          <a
+            href={url(
+              "/countries?country=" +
+                code +
+                "&indicator=" +
+                (wage ? "workerDays" : "gdpDays") +
+                "&year=" +
+                year,
             )}
-          </p>
-          <p>
-            {t(
-              "Health, education and income reflect many influences. This ratio alone cannot establish how effectively taxes are spent.",
-              "Saúde, educação e renda dependem de muitos fatores. O índice isolado não mede a eficácia do gasto público.",
-            )}
-          </p>
-          <a href={url("/efficiency?country=" + code)}>
-            {t(
-              "Compare similar economies →",
-              "Comparar economias semelhantes →",
-            )}
+          >
+            {t("Compare countries →", "Comparar países →")}
           </a>
         </div>
         <div>
-          <div className="data-source">
-            {source && source + " × "}
-            <a href="https://hdr.undp.org/data-center/human-development-index">
-              {t("UNDP · HDI", "PNUD · IDH")} ↗
-            </a>
-          </div>
-          <Trend
-            key={mode}
-            rows={ratios}
-            label={t(
-              "Tax to HDI ratio by year",
-              "Carga tributária por IDH a cada ano",
-            )}
-          />
+          {burden != null && (
+            <Days
+              rate={burden * 100}
+              label={t("Your estimate", "Sua estimativa")}
+            />
+          )}
+          {benchmark && (
+            <Days
+              rate={benchmark.rate}
+              label={t("IBPT · Brazil ", "IBPT · Brasil ") + benchmark.year}
+            />
+          )}
+          {wage && (
+            <Days
+              rate={wage.wage}
+              label={
+                t("Average worker", "Trabalhador médio") + " · " + wage.year
+              }
+            />
+          )}
+          {tax && (
+            <Days
+              rate={tax.tax}
+              label={
+                t("GDP equivalent", "Equivalente em PIB") +
+                " · " +
+                source +
+                " " +
+                tax.year
+              }
+            />
+          )}
+          {!tax && !wage && (
+            <p>
+              {t("No comparable observations.", "Sem observações comparáveis.")}
+            </p>
+          )}
         </div>
-      </section>
-      <section className="insights insight-grid">
-        <div>
-          <h2>
-            {t(
-              "LEAK · Corruption indicators",
-              "LEAK · Indicadores de corrupção",
-            )}
-          </h2>
-          <p>
-            {t(
-              "Transparency International measures perceptions of public-sector corruption. Higher scores indicate a cleaner public sector, from 0 to 100.",
-              "A Transparência Internacional mede a percepção da corrupção no setor público. Quanto maior a pontuação, de 0 a 100, menor a corrupção percebida.",
-            )}
-          </p>
-          <p>
-            {survey ? (
-              <>
-                <b>{num(survey[1], 1)}%</b>
-                {t(
-                  " of surveyed firms faced at least one request for a bribe",
-                  " das empresas pesquisadas receberam ao menos um pedido de propina",
-                )}{" "}
-                ({survey[0]}).{" "}
-              </>
-            ) : (
-              t(
-                "No comparable survey of firms. ",
-                "Sem pesquisa comparável de empresas. ",
-              )
-            )}
-            <a href="https://data.worldbank.org/indicator/IC.FRM.BRIB.ZS">
-              {tr("World Bank")} ↗
-            </a>
-          </p>
-          <p>
-            {t(
-              "Neither indicator measures money lost. No verified live loss rate is available.",
-              "Nenhum desses indicadores mede perdas em dinheiro. Não há uma taxa de perda verificada em tempo real.",
-            )}{" "}
-            <a href="https://blogs.worldbank.org/en/governance/what-are-costs-corruption">
-              {t("Why?", "Por quê?")}
-            </a>
-          </p>
-        </div>
-        <div>
-          <div className="data-source">
-            <a href="https://www.transparency.org/en/cpi/2025">
-              {tr("Corruption Perceptions Index")} ↗
-            </a>{" "}
-            · 0–100
-          </div>
-          <Trend
-            rows={scores}
-            label={tr("Corruption Perceptions Index")}
-            precision={0}
-          />
-        </div>
-      </section>
-    </>
-  );
-});
-export function Insights({ code, profile, amounts, cur }) {
-  const { pt, money } = useLocale();
-  const [draft, setDraft] = useState("");
-  const rate = scenario(draft);
-  return (
-    <>
-      <Analysis code={code} profile={profile} />
-      {amounts && (
-        <details className="scenario">
-          <summary>
-            {pt ? "Simular uma perda hipotética" : "Model a hypothetical loss"}
-          </summary>
-          <p>
-            {pt
-              ? "Escolha uma parcela da arrecadação estimada. O cenário usa apenas sua hipótese e não representa corrupção observada."
-              : "Choose a share of estimated receipts. This scenario uses only your assumption and cannot measure actual corruption."}
-          </p>
-          <div className="line">
-            <label>
-              {pt ? "Perda hipotética (%)" : "Assumed loss (%)"}
-              <input
-                type="text"
-                inputMode="decimal"
-                maxLength={10}
-                value={draft}
-                placeholder="0–100"
-                onChange={(e) => setDraft(e.target.value)}
-              />
-            </label>
-            {rate != null ? (
-              <output>
-                {pt ? "Hipótese · Hoje" : "Scenario · Today"} ≈{" "}
-                {money(amounts.today * rate, cur)}
-                <br />
-                {pt ? "No ano" : "Year to date"} ≈{" "}
-                {money(amounts.year * rate, cur)}
-              </output>
-            ) : (
-              draft && (
-                <span>
-                  {pt
-                    ? "Digite um valor de 0 a 100."
-                    : "Enter a percentage from 0 to 100."}
-                </span>
-              )
-            )}
-          </div>
-        </details>
-      )}
-    </>
+      </div>
+    </section>
   );
 }
+
+export function EfficiencyRatio({ code }) {
+  const { url } = useLocale();
+  const { ratios, mode, source, chooser, t } = useSeries(code);
+  return (
+    <section className="insights insight-grid efficiency-ratio">
+      <div>
+        <h2>{t("Efficiency ratio", "Índice de eficiência")}</h2>
+        {chooser}
+        <p>
+          {t(
+            "Tax revenue as a percentage of GDP divided by the Human Development Index for the same year. A lower ratio means fewer GDP percentage points of tax per HDI unit.",
+            "Carga tributária em pontos percentuais do PIB dividida pelo Índice de Desenvolvimento Humano do mesmo ano. Um índice menor indica menos pontos do PIB em tributos por unidade de IDH.",
+          )}
+        </p>
+        <p>
+          {t(
+            "Health, education and income reflect many influences. This ratio alone cannot establish how effectively taxes are spent.",
+            "Saúde, educação e renda dependem de muitos fatores. O índice isolado não mede a eficácia do gasto público.",
+          )}
+        </p>
+        <a href={url("/efficiency?country=" + code)}>
+          {t("Compare similar economies →", "Comparar economias semelhantes →")}
+        </a>
+      </div>
+      <div>
+        <div className="data-source">
+          {source && source + " × "}
+          <a href="https://hdr.undp.org/data-center/human-development-index">
+            {t("UNDP · HDI", "PNUD · IDH")} ↗
+          </a>
+        </div>
+        <Trend
+          key={mode}
+          rows={ratios}
+          label={t(
+            "Tax to HDI ratio by year",
+            "Carga tributária por IDH a cada ano",
+          )}
+        />
+      </div>
+    </section>
+  );
+}
+
+export const CorruptionIndicators = memo(function CorruptionIndicators({
+  code,
+}) {
+  const { scores, survey } = historyFor(code);
+  const { pt, num, tr } = useLocale();
+  const t = (en, br) => (pt ? br : en);
+  return (
+    <section className="insights insight-grid" id="leak">
+      <div>
+        <h2>{t("Corruption indicators", "Indicadores de corrupção")}</h2>
+        <p>
+          {t(
+            "Transparency International measures perceptions of public-sector corruption. Higher scores indicate a cleaner public sector, from 0 to 100.",
+            "A Transparência Internacional mede a percepção da corrupção no setor público. Quanto maior a pontuação, de 0 a 100, menor a corrupção percebida.",
+          )}
+        </p>
+        <p>
+          {survey ? (
+            <>
+              <b>{num(survey[1], 1)}%</b>
+              {t(
+                " of surveyed firms faced at least one request for a bribe",
+                " das empresas pesquisadas receberam ao menos um pedido de propina",
+              )}{" "}
+              ({survey[0]}).{" "}
+            </>
+          ) : (
+            t(
+              "No comparable survey of firms. ",
+              "Sem pesquisa comparável de empresas. ",
+            )
+          )}
+          <a href="https://data.worldbank.org/indicator/IC.FRM.BRIB.ZS">
+            {tr("World Bank")} ↗
+          </a>
+        </p>
+        <p>
+          {t(
+            "Neither indicator measures money lost. No verified live loss rate is available.",
+            "Nenhum desses indicadores mede perdas em dinheiro. Não há uma taxa de perda verificada em tempo real.",
+          )}{" "}
+          <a href="https://blogs.worldbank.org/en/governance/what-are-costs-corruption">
+            {t("Why?", "Por quê?")}
+          </a>
+        </p>
+      </div>
+      <div>
+        <div className="data-source">
+          <a href="https://www.transparency.org/en/cpi/2025">
+            {tr("Corruption Perceptions Index")} ↗
+          </a>{" "}
+          · 0–100
+        </div>
+        <Trend
+          rows={scores}
+          label={tr("Corruption Perceptions Index")}
+          precision={0}
+        />
+      </div>
+    </section>
+  );
+});

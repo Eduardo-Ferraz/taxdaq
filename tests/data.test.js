@@ -112,3 +112,45 @@ test("Clock GDP percentages match the same revenue series and year", () => {
   assert.equal(BR.taxGDP.toFixed(2), "33.68");
   assert.equal(((BR.total * 100) / BR.taxGDP / 1e12).toFixed(2), "11.74");
 });
+
+test("Brazil uses Receita annual offsets, relief limits and separate IBPT benchmark", () => {
+  const p = read("BR").personal;
+  const at = (gross, other = 0) => calculate("BR", p, gross, 3500, 0.6, other);
+  assert.equal(at(60000).income, 0);
+  assert.equal(at(72000).federal.credit, 1548.33);
+  assert.equal(at(88200).federal.credit, 0);
+  assert.equal(at(96000).taxable, 78360);
+  assert.equal(at(96000).income, 10644.34);
+  assert.equal(at(96000).federal.rate, 0.275);
+  assert.equal(Math.round(at(96000).burden * 365), 100);
+  assert.equal(Math.round(at(96000, 2400).burden * 365), 109);
+  const { income, property, consumption, rate } = p.benchmark;
+  assert.equal((income + property + consumption).toFixed(2), rate.toFixed(2));
+  assert.equal(Math.round(rate * 3.65), 150);
+});
+test("IRS standard deduction and 2026 marginal tax thresholds", () => {
+  const at = (g) => calculate("US", read("US").personal, g, 0, 0);
+  assert.equal(at(16100).income, 0);
+  assert.equal(at(28500).income, 1240);
+  assert.equal(at(66500).income, 5800);
+  assert.equal(at(66501).income, 5800.22);
+  assert.equal(at(656701).federal.rate, 0.37);
+});
+test("Canada deducts enhanced CPP before applying federal and Alberta schedules", () => {
+  const at = (g) => calculate("CA", read("CA").personal, g, 0, 0);
+  assert.equal(at(80000).taxable, 79073);
+  assert.equal(at(60000).federal.tax, 5338.3);
+  assert.equal(at(60000).regional.tax, 2631.3);
+  assert.equal(at(100000).federal.tax, 13301.6);
+  assert.equal(at(100000).regional.tax, 6470.38);
+  assert.equal(at(300000).federal.rate, 0.33);
+  assert.equal(at(300000).regional.rate, 0.14);
+});
+test("Mexico uses fixed quotas and an inclusive monthly subsidy ceiling", () => {
+  const at = (g) => calculate("MX", read("MX").personal, g, 0, 0);
+  assert.equal(at(360000).income, 54235.91);
+  assert.equal(at(210403.7).income, 22282.14);
+  assert.equal(at(137911.92).federal.credit, 6428.36);
+  assert.equal(at(137911.93).federal.credit, 0);
+  assert.equal(at(5107703.93).income, 1601862.46);
+});

@@ -36,30 +36,102 @@ try {
     await p.goto(host + path);
     await p.evaluate(() => document.fonts.ready);
     await p.waitForTimeout(250);
-    await shot(k, "section.insights");
+    await shot(k + "home");
+    assert.equal(
+      await p
+        .locator(".tax-days,.efficiency-ratio,.macro-info,.comparison,.base")
+        .count(),
+      0,
+    );
+    await shot(k, ".leak");
+    const v = p.locator(".leak strong").last();
+    const before = await v.innerText();
+    await p.waitForFunction(
+      (value) =>
+        document.querySelector(".leak .stats > div:last-child strong")
+          .innerText !== value,
+      before,
+      { timeout: 4500 },
+    );
+    assert.ok(
+      (await p.locator(".leak img").evaluate((e) => e.currentSrc)).endsWith(
+        ".gif",
+      ),
+    );
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await p.waitForFunction(() =>
+      document.querySelector(".leak img").currentSrc.endsWith(".png"),
+    );
+    await p.emulateMedia({ reducedMotion: "no-preference" });
     if (k === "br" || k === "pt") {
-      assert.match(await p.locator(".counter").innerText(), /R\$/);
+      assert.equal(await p.locator(".counter,.comparison,.base").count(), 0);
+      assert.doesNotMatch(await p.locator("main").innerText(), /Impostômetro/);
+      await shot(k + "clean", ".hero");
+      await p.locator(".hero .switch button").nth(3).click();
+      assert.match(await p.locator(".identity strong").innerText(), /k$/);
+      await shot(k + "capita", ".hero");
+      const input = p.locator(".leak input");
+      await input.fill("-3");
+      assert.equal(await v.innerText(), "—");
+      await input.fill("1,5");
+      assert.match(await v.innerText(), /R\$/);
+      await shot(k + "leak", ".leak");
+      await p.locator(".gdp").click();
+      assert.match(await p.locator(".macro-info").innerText(), /IBGE/);
+      assert.equal(new URL(p.url()).searchParams.get("country"), "BR");
+      assert.match(
+        await p.locator(".counter").innerText(),
+        /Impostômetro.*[\s\S]*R\$/,
+      );
+      assert.match(await p.locator(".comparison").innerText(), /Impostômetro/);
+      await shot(k + "macro", "#clock");
+      await shot(k + "compare", "#annual");
+      await shot(k + "cpi", "#leak");
+      const prefix = k === "pt" ? "/pt-br" : "";
+      await p.goto(host + prefix + "/my-taxes/brazil");
+      await shot(k + "personal");
+      await shot(k + "days", ".tax-days");
+      const personal = p.locator(".days-line b").first();
+      assert.match(await personal.innerText(), /100 /);
+      assert.match(await p.locator(".days-line b").nth(1).innerText(), /150 /);
+      const inputs = p.locator(".inputs input");
+      await inputs.nth(0).fill("72000");
+      assert.match(await personal.innerText(), /79 /);
+      await inputs.nth(3).fill("2400");
+      assert.match(await personal.innerText(), /91 /);
+      await p.locator(".brackets summary").click();
+      await shot(k + "brackets", ".brackets");
+      await p.locator(".tax-days .switch button").last().click();
+      assert.match(await p.locator(".days-line b").last().innerText(), /123 /);
+      await p.goto(host + prefix + "/spending/brazil");
+      await shot(k + "efficiency", ".efficiency-ratio");
       assert.match(await p.locator(".trend").first().innerText(), /40[,.]60/);
-      await p.locator(".insights .switch button").last().click();
+      await p.locator(".efficiency-ratio .switch button").last().click();
       assert.match(await p.locator(".trend").first().innerText(), /42[,.]31/);
       const trend = p.locator(".trend svg").first();
       await trend.focus();
       await p.keyboard.press("ArrowLeft");
       assert.equal(await trend.getAttribute("aria-valuenow"), "2023");
-      await shot(k + "history", "section.insights.insight-grid");
-      await p.locator(".scenario summary").click();
-      const input = p.locator(".scenario input");
-      await input.fill("-3");
-      assert.equal(await p.locator(".scenario output").count(), 0);
-      await input.fill("1,5");
-      assert.match(await p.locator(".scenario output").innerText(), /R\$/);
-      await shot(k + "leak", ".insights:has(+.scenario)");
-      await p.locator(".gdp").click();
-      assert.match(await p.locator(".macro-info").innerText(), /IBGE/);
-      await shot(k + "macro", ".hero");
+      await shot(k + "history", ".efficiency-ratio");
     }
   }
   await p.setViewportSize({ width: 1320, height: 1000 });
+  await p.goto(host + "/sources?country=BR");
+  await p.locator("header .picker").click();
+  await p.locator("dialog[open] input").fill("canada");
+  await p.locator("dialog[open] input").press("Enter");
+  await p.waitForURL("**/sources?country=CA");
+  assert.match(await p.locator(".base h2").innerText(), /Canada/);
+  assert.doesNotMatch(
+    await p.locator("main").innerText(),
+    /Impostômetro|São Paulo|Brazil/,
+  );
+  await shot("canadaSources");
+  for (const name of ["mexico", "canada", "united-states"]) {
+    await p.goto(host + "/my-taxes/" + name);
+    await p.locator(".brackets summary").click();
+    await shot(name + "brackets", ".brackets");
+  }
   await p.goto(host + "/countries?country=US");
   for (const opt of ["workerDays", "gdpDays", "effort", "cpi"]) {
     await p.locator(".controls .select-trigger").first().click();

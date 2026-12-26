@@ -1,3 +1,5 @@
+import { TaxDays, EfficiencyRatio, CorruptionIndicators } from "./insights.jsx";
+import { ClockSources } from "./macro.jsx";
 import { useLocale, parseReal } from "./locale.js";
 import React, { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
@@ -60,19 +62,32 @@ function NumericField({ label, value: v, set }) {
   );
 }
 export function Personal({ code, profile }) {
-  const { tr, num, money, url } = useLocale();
+  const { tr, pt, names } = useLocale();
+  if (!profile)
+    return (
+      <>
+        <h1>{tr("Your life in taxes")}</h1>
+        <p>
+          {names[code].name} ·{" "}
+          {pt
+            ? "Calculadora individual indisponível."
+            : "Personal calculator unavailable."}
+        </p>
+        <TaxDays code={code} />
+      </>
+    );
+  return <PersonalCalculator code={code} profile={profile} />;
+}
+function PersonalCalculator({ code, profile }) {
+  const { tr, num, money, url, pt } = useLocale();
 
   const p = profile.personal,
     [gross, G] = useState(p.income),
     [monthly, M] = useState(p.monthly),
+    [other, setOther] = useState(0),
     [share, S] = useState(p.share * 100);
-  const { income, payroll, indirect, burden } = calculate(
-    code,
-    p,
-    +gross,
-    +monthly,
-    share / 100,
-  );
+  const calculation = calculate(code, p, +gross, +monthly, share / 100, +other);
+  const { income, payroll, indirect, burden, total } = calculation;
   const days = Math.round(365 * burden);
   return (
     <>
@@ -106,17 +121,37 @@ export function Personal({ code, profile }) {
               onChange={(e) => S(+e.target.value)}
             />
           </label>
+          <NumericField
+            label={
+              code === "BR"
+                ? pt
+                  ? "IPTU, IPVA e outros tributos anuais"
+                  : "Annual IPTU, IPVA & other taxes"
+                : pt
+                  ? "Outros tributos anuais"
+                  : "Other annual taxes"
+            }
+            value={other}
+            set={setOther}
+          />
           {[
-            [tr("Income tax"), income],
-            [tr("Employee contributions"), payroll],
-            [tr("Direct taxes & contributions"), income + payroll],
-            [tr("Indirect taxes"), indirect],
+            [
+              code === "BR" ? "IRPF" : code === "MX" ? "ISR" : tr("Income tax"),
+              income,
+            ],
+            [code === "BR" ? "INSS" : tr("Employee contributions"), payroll],
+            [code === "BR" ? "ICMS" : tr("Indirect taxes"), indirect],
+            ...(+other > 0
+              ? [[pt ? "Outros tributos" : "Other taxes", +other]]
+              : []),
+            [pt ? "Total anual" : "Annual total", total],
           ].map(([l, v]) => (
             <div key={l} className="line cost">
               {l}
               <b>{money(v, currencies[code], 2)}</b>
             </div>
           ))}
+          <Brackets code={code} profile={profile} calculation={calculation} />
         </div>
         <div className="panel">
           {gross > 0 ? (
@@ -162,8 +197,15 @@ export function Personal({ code, profile }) {
                 )}
               </div>
               <p>
-                {tr(
-                  "Red days represent taxes over a 365-day year at a constant burden.",
+                {p.benchmark ? (
+                  <a href="#tax-days">
+                    {pt ? "Brasil" : "Brazil"} · IBPT {p.benchmark.year} ≈{" "}
+                    {num(p.benchmark.rate * 3.65)} {tr("days")} ↓
+                  </a>
+                ) : (
+                  tr(
+                    "Red days represent taxes over a 365-day year at a constant burden.",
+                  )
                 )}{" "}
                 {days > 365 ? tr("The total exceeds one year.") : ""}
               </p>
@@ -183,8 +225,96 @@ export function Personal({ code, profile }) {
       <Note>
         {tr(p.note)} {tr("This estimate is for research only.")}
       </Note>
+      <TaxDays
+        code={code}
+        burden={gross > 0 ? burden : null}
+        benchmark={p.benchmark}
+      />
       <More code={code} profile={profile} />
     </>
+  );
+}
+function Brackets({ code, profile, calculation }) {
+  const { money, num, pt, tr } = useLocale();
+  const { deduction, taxable, federal, regional } = calculation;
+  const p = profile.personal;
+  const source = profile.sources.find(([label]) =>
+    label.startsWith(
+      {
+        US: "IRS · 2026",
+        BR: "Receita Federal · Annual",
+        MX: "SAT · 2026",
+        CA: "CRA · 2026",
+      }[code],
+    ),
+  );
+  const fmt = (v) => money(v, currencies[code], 2);
+  const percent = (v) =>
+    num(v * 100, Number.isInteger(+(v * 100).toFixed(2)) ? 0 : 2) + "%";
+  return (
+    <details className="brackets">
+      <summary>
+        {pt ? "Faixas do imposto de renda" : "Income tax brackets"} · 2026
+      </summary>
+      <div className="line cost">
+        {pt ? "Dedução" : "Deduction"}
+        <b>{fmt(deduction)}</b>
+      </div>
+      <div className="line cost">
+        {pt ? "Base tributável" : "Taxable income"}
+        <b>{fmt(taxable)}</b>
+      </div>
+      {[
+        [federal, p, { US: "IRS", BR: "IRPF", MX: "ISR", CA: "CRA" }[code]],
+        [regional, p.regional, "Alberta"],
+      ].map(
+        ([result, schedule, name]) =>
+          result && (
+            <div key={name}>
+              <h3>
+                {name} · {pt ? "Alíquota marginal" : "Marginal rate"}{" "}
+                {percent(result.rate)}
+              </h3>
+              {schedule.brackets.map(([floor, rate], i) => (
+                <div
+                  className="line band"
+                  key={floor}
+                  aria-current={i === result.index ? "true" : undefined}
+                >
+                  <span>
+                    {i === 0
+                      ? (pt ? "Até " : "Up to ") +
+                        fmt(
+                          schedule.brackets[1][0] - (code === "MX" ? 0.01 : 0),
+                        )
+                      : (code === "MX"
+                          ? pt
+                            ? "A partir de "
+                            : "From "
+                          : pt
+                            ? "Acima de "
+                            : "Over ") + fmt(floor)}
+                  </span>
+                  <b>{percent(rate)}</b>
+                </div>
+              ))}
+              <div className="line cost">
+                {pt ? "Imposto calculado" : "Before relief"}
+                <b>{fmt(result.before)}</b>
+              </div>
+              <div className="line cost">
+                {pt ? "Redução e créditos" : "Relief and credits"}
+                <b>{fmt(result.credit)}</b>
+              </div>
+              <div className="line cost">
+                {tr("Income tax")} · {name}
+                <b>{fmt(result.tax)}</b>
+              </div>
+            </div>
+          ),
+      )}
+      {source && <a href={source[1]}>{source[0].split(" · ")[0]} ↗</a>}
+    </details>
   );
 }
 function Product({ code, item }) {
@@ -269,6 +399,23 @@ export function Hidden({ code }) {
   );
 }
 export function Spending({ profile, code }) {
+  const { tr, pt, names } = useLocale();
+  if (!profile)
+    return (
+      <>
+        <h1>{tr("Where does my money go?")}</h1>
+        <p>
+          {names[code].name} ·{" "}
+          {pt
+            ? "Detalhamento de gastos indisponível."
+            : "Spending breakdown unavailable."}
+        </p>
+        <EfficiencyRatio code={code} />
+      </>
+    );
+  return <SpendingBreakdown code={code} profile={profile} />;
+}
+function SpendingBreakdown({ profile, code }) {
   const { tr, names, money, short } = useLocale();
 
   const s = profile.spending,
@@ -332,6 +479,7 @@ export function Spending({ profile, code }) {
           ))}
         </div>
       </div>
+      <EfficiencyRatio code={code} />
       <More profile={profile} code={code} />
     </>
   );
@@ -439,17 +587,39 @@ const globalSources = [
       url,
     ]),
 ];
-export function Sources({ code }) {
-  const { tr, names } = useLocale();
-
+export function Sources(props) {
+  const { code, profile, clocks } = props;
+  const { tr, names, pt } = useLocale();
+  const t = (en, br) => (pt ? br : en);
   return (
     <>
       <h1>{tr("Sources & methodology")}</h1>
-      <p>
-        {tr(
-          "TAXDAQ is an independent Tokens4Humanity project researching how governments collect taxes, how they spend them, and what citizens receive in return.",
-        )}
-      </p>
+      <ClockSources {...props} />
+      {profile?.personal?.benchmark && (
+        <p>
+          <a href={profile.personal.benchmark.url}>IBPT · 2026 ↗</a>{" "}
+          {pt
+            ? "O estudo estima 150 dias com base em tributos sobre renda (15,16%), patrimônio (3,06%) e consumo (22,88%). O cálculo individual utiliza sua renda e suas despesas. Inclua apenas os tributos adicionais que ainda não entraram no cálculo."
+            : "The study estimates 150 days from taxes on income (15.16%), property (3.06%) and consumption (22.88%). Your estimate uses your own income and expenses. Only enter additional taxes that the calculator has not already counted."}
+        </p>
+      )}
+      {profile && (
+        <details id="research">
+          <summary>
+            <Flag code={code} /> {tr("Sources for")} {names[code].name}
+          </summary>
+          <SourceList items={profile.sources} />
+        </details>
+      )}
+      <CorruptionIndicators code={code} />
+      {clocks[code] && (
+        <p>
+          {t(
+            "The leak scenario multiplies the tax clock by a percentage you choose. The initial 1% is an illustration. Neither survey results nor index scores enter this calculation.",
+            "A simulação de perda multiplica o relógio por uma porcentagem à sua escolha. O valor inicial de 1% é ilustrativo. As pesquisas e o índice não entram no cálculo.",
+          )}
+        </p>
+      )}
       <h2>{tr("Clock estimates")}</h2>
       <p>
         {tr(
@@ -457,31 +627,33 @@ export function Sources({ code }) {
         )}
       </p>
       <p>
-        {tr(
-          "Brazil’s clock uses the National Treasury’s 2025 estimate. Cross-country comparisons use the OECD series where available. The OECD series covers general government and compulsory social contributions. Where unavailable, we estimate a USD total using the tax share from UNU-WIDER or the World Bank and nominal GDP for the same year. The World Bank series often covers central government and excludes most contributions. Scope varies, including across country research profiles. Clocks require a base from 2015 or later.",
-        )}
-      </p>
-      <p>
-        {tr(
-          "Current-year nominal GDP uses completed quarters at current prices from IBGE for Brazil or IMF quarterly accounts when available in matching units. We spread the balance of the IMF annual forecast over the remaining days. Without quarters, we use the forecast alone. When the reported sum exceeds the forecast, we continue at the observed daily average. The running share compares estimated taxes and GDP since January 1. Historical ratios use their own reference year.",
-        )}
-      </p>
-      <p>
-        {tr(
-          "Cloudflare checks GDP daily and the São Paulo Commercial Association’s Impostômetro hourly. Its separate estimate uses the balance at midnight plus the published increment for each second in São Paulo. An expired reading disappears at midnight. Fines, interest, adjustments and estimates for pending releases can cause differences from the Treasury clock.",
-        )}
-      </p>
-      <p>
-        {tr(
-          "Outside IMF coverage in 2026, we use World Bank estimates for Lebanon and Afghanistan. For Senegal, Palestine and the Cook Islands we extend the first half’s average daily GDP. Cuba and Niue use uncertain indirect estimates from fiscal projections and inflation assumptions respectively. Open GDP on each clock for inputs and source links.",
+        {t(
+          "The ticker compares annual totals. National accounts supply completed quarters of nominal GDP where available. We spread the remaining forecast over unreported days. The year-to-date share compares taxes and GDP over the same period.",
+          "A faixa de cotações compara totais anuais. Usamos as contas nacionais para os trimestres disponíveis do PIB nominal. Distribuímos o saldo da projeção pelos dias sem dados publicados. A proporção acumulada compara tributos e PIB no mesmo período.",
         )}
       </p>
       <h2>{tr("What updates automatically?")}</h2>
-      <p>
-        {tr(
-          "Cloudflare checks US federal deposits hourly and OECD annual clock data weekly. The latest validated release remains visible between reports. US comparisons use the last published business day or 30 or 49 calendar days through that date, versus the previous equal window. A zero prior amount has no percentage change. Department groups sum the agency’s named lines in Table II and include non-tax receipts. Treasury operations exclude separate IRS lines. Refunds and other withdrawals are outside these deposit lines.",
-        )}
-      </p>
+      {code === "BR" ? (
+        <p>
+          {tr(
+            "Cloudflare checks GDP daily and the São Paulo Commercial Association’s Impostômetro hourly. Its separate estimate uses the balance at midnight plus the published increment for each second in São Paulo. An expired reading disappears at midnight. Fines, interest, adjustments and estimates for pending releases can cause differences from the Treasury clock.",
+          )}
+        </p>
+      ) : (
+        <p>
+          {t(
+            "Cloudflare checks IMF GDP daily and OECD annual tax data weekly. The latest validated figures stay visible between releases.",
+            "A Cloudflare consulta o PIB do FMI diariamente e os tributos anuais da OCDE semanalmente. Os últimos dados validados ficam disponíveis entre as publicações.",
+          )}
+        </p>
+      )}
+      {code === "US" && (
+        <p>
+          {tr(
+            "Cloudflare checks US federal deposits hourly and OECD annual clock data weekly. The latest validated release remains visible between reports. US comparisons use the last published business day or 30 or 49 calendar days through that date, versus the previous equal window. A zero prior amount has no percentage change. Department groups sum the agency’s named lines in Table II and include non-tax receipts. Treasury operations exclude separate IRS lines. Refunds and other withdrawals are outside these deposit lines.",
+          )}
+        </p>
+      )}
       <h2>{tr("Comparisons and scenarios")}</h2>
       <p>
         {tr(
@@ -494,23 +666,19 @@ export function Sources({ code }) {
         )}
       </p>
       <SourceList
-        items={globalSources.map(([t, h]) => [
-          t.replace("World Bank · ", tr("World Bank ·") + " "),
-          h,
-        ])}
+        items={globalSources
+          .filter(([name]) =>
+            name.startsWith("US Treasury")
+              ? code === "US"
+              : /^(IBGE|Impostômetro)/.test(name)
+                ? code === "BR"
+                : true,
+          )
+          .map(([t, h]) => [
+            t.replace("World Bank · ", tr("World Bank ·") + " "),
+            h,
+          ])}
       />
-      <h2>{tr("Country research")}</h2>
-      {[...supported]
-        .sort((a, b) => Number(b === code) - Number(a === code))
-        .map((k) => (
-          <details open={code === k} key={k}>
-            <summary>
-              <Flag code={k} /> {names[k].name}
-            </summary>
-            <p>{tr(profiles[k].taxNote)}</p>
-            <SourceList items={profiles[k].sources} />
-          </details>
-        ))}
       <p>
         {tr("Adapted from")}{" "}
         <a href="https://github.com/Tokens4Humanity/babel">Babel</a>

@@ -99,47 +99,110 @@ export function clockAmounts(record, now, opened, code) {
     },
   };
 }
-export function taxDue(p, gross, code) {
-  let deduction = p.deduction,
-    credit = p.credit;
+const cents = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
+function progressive(schedule, base, credit, code) {
+  const { brackets, quotas, offsets } = schedule;
+  const index = Math.max(
+    0,
+    brackets.findLastIndex(([floor]) =>
+      code === "MX" ? base >= floor : base > floor,
+    ),
+  );
+  const [floor, rate] = brackets[index];
+  // SAT publishes a fixed fee plus the excess over the inclusive lower limit.
+  // Receita publishes an offset to subtract from tax at the top marginal rate.
+  const before = quotas
+    ? quotas[index] + Math.max(0, base - (floor || 0.01)) * rate
+    : offsets
+      ? base * rate - offsets[index]
+      : brackets.reduce(
+          (sum, [start, r], i) =>
+            sum +
+            Math.max(
+              0,
+              Math.min(base, brackets[i + 1]?.[0] ?? Infinity) - start,
+            ) *
+              r,
+          0,
+        );
+  const tax = cents(Math.max(0, before - credit));
+  return {
+    index,
+    rate,
+    before: cents(before),
+    credit: cents(Math.min(credit, before)),
+    tax,
+  };
+}
+
+export function incomeSchedule(code, p, gross) {
+  let deduction = Math.min(p.deduction, gross),
+    credit = 0,
+    regionalCredit = 0;
   if (code === "BR") {
-    deduction = Math.min(gross * 0.2, 17640);
+    deduction = Math.min(gross * 0.2, p.deduction);
     credit =
       gross <= 60000
         ? 2694.15
-        : gross <= 88200
+        : gross < 88200
           ? Math.max(0, 8429.73 - 0.095575 * gross)
           : 0;
-  }
-  const base = Math.max(0, gross - deduction);
-  return Math.max(
-    0,
-    p.brackets.reduce(
-      (s, [floor, rate], i) =>
-        s +
-        Math.max(
-          0,
-          Math.min(base, p.brackets[i + 1]?.[0] ?? Infinity) - floor,
-        ) *
-          rate,
+  } else if (code === "CA") {
+    const [[, eiCap, eiRate], [cppStart, cppEnd], [, secondCap, secondRate]] =
+      p.payroll;
+    const pensionable = Math.max(0, Math.min(gross, cppEnd) - cppStart);
+    const baseCPP = pensionable * 0.0495;
+    const ei = Math.min(eiCap, gross) * eiRate;
+    deduction =
+      pensionable * 0.01 +
+      Math.max(0, Math.min(gross, secondCap) - cppEnd) * secondRate;
+    const from = p.brackets[3][0],
+      to = p.brackets[4][0];
+    const taper = Math.max(
       0,
-    ) - credit,
-  );
+      Math.min(1, (gross - deduction - from) / (to - from)),
+    );
+    const basic =
+      p.basicAmount[0] - (p.basicAmount[0] - p.basicAmount[1]) * taper;
+    credit =
+      p.brackets[0][1] *
+      (basic + Math.min(p.employmentAmount, gross) + baseCPP + ei);
+    regionalCredit =
+      p.regional.brackets[0][1] * (p.regional.basicAmount + baseCPP + ei);
+  } else if (code === "MX") {
+    const s = p.subsidy;
+    if (gross <= cents(s.ceiling * 12))
+      credit = cents(s.januaryUMA * s.januaryRate) + 11 * cents(s.uma * s.rate);
+  }
+  const taxable = cents(Math.max(0, gross - deduction));
+  const federal = progressive(p, taxable, credit, code);
+  const regional = p.regional
+    ? progressive(p.regional, taxable, regionalCredit, code)
+    : null;
+  return {
+    deduction: cents(deduction),
+    taxable,
+    federal,
+    regional,
+    income: cents(federal.tax + (regional?.tax || 0)),
+  };
 }
-export function calculate(code, p, gross, monthly, share) {
-  const income =
-    taxDue(p, gross, code) + (p.regional ? taxDue(p.regional, gross) : 0);
+
+export function calculate(code, p, gross, monthly, share, other = 0) {
+  const schedule = incomeSchedule(code, p, gross);
   const payroll = p.payroll.reduce(
     (s, [base, cap, r]) =>
       s + Math.max(0, Math.min(gross, cap ?? Infinity) - base) * r,
     0,
   );
   const indirect = (monthly * 12 * share * p.sales) / (1 + p.sales);
+  const total = schedule.income + payroll + indirect + other;
   return {
-    income,
+    ...schedule,
     payroll,
     indirect,
-    burden: gross > 0 ? (income + payroll + indirect) / gross : 0,
+    total,
+    burden: gross > 0 ? total / gross : 0,
   };
 }
 export function compareScore(peers, key, row, lower) {

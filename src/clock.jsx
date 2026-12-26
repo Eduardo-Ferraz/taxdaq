@@ -20,8 +20,8 @@ import {
 } from "lucide-react";
 import { Flag, Switch, Note } from "./common.jsx";
 import { clockAmounts, time } from "./model.js";
-import { Insights } from "./insights.jsx";
-import { Macro } from "./macro.jsx";
+import { scenario } from "./insights.js";
+import { gdpToDate } from "./current.js";
 import { rolling } from "./feed.js";
 export const tape = [
   "US",
@@ -376,28 +376,12 @@ function Board({ code, r, daily, ratio }) {
               );
             })}
           </div>
-          <Note>
-            {reported ? (
-              tr(
-                "Gross Treasury deposits in selected accounts, including some fees. The 24H view compares the latest two reporting days. Longer windows compare adjacent calendar periods. The sparkline shows up to 100 daily reports. These flows differ from net all-government taxes.",
-              )
-            ) : (
-              <>
-                {tr(
-                  "Windows scale both annual totals to the same duration. They cannot measure recent changes. Annual change compares",
-                )}{" "}
-                {r.year} {tr("with")} {r.year - 1}
-                {r.source === "tesouro"
-                  ? tr(
-                      ". Trends compare the two Treasury estimates. Components are rounded separately. Select a row for totals.",
-                    )
-                  : tr(
-                      ". Trends show available annual values since 2000. Rows may omit unallocated amounts. Select a row for totals.",
-                    )}{" "}
-              </>
-            )}{" "}
-            <a href={url("/sources")}>{tr("Method & sources")}</a>
-          </Note>
+          <a
+            className="board-method"
+            href={url("/sources?country=" + code + "#annual")}
+          >
+            {tr("Method & sources")} →
+          </a>
         </>
       ) : (
         <Note>
@@ -408,21 +392,10 @@ function Board({ code, r, daily, ratio }) {
     </section>
   );
 }
-export function Clock({
-  code,
-  clocks,
-  daily,
-  now,
-  opened,
-  profile,
-  gdp: forecasts,
-  impostometro,
-  updated,
-}) {
+export function Clock({ code, clocks, daily, now, opened, gdp: forecasts }) {
   const { tr, pt, num, money, sign, magnitude, names, url } = useLocale();
 
   const [period, P] = useState("today"),
-    [info, I] = useState(false),
     [reverse, R] = useState(false);
   let r = clocks[code];
   if (!r)
@@ -437,7 +410,6 @@ export function Clock({
         <a className="cta" href={url("/countries")}>
           {tr("Explore other countries")}
         </a>
-        <Insights code={code} profile={profile} />
       </div>
     );
   const periodData = clockAmounts(r, now, opened, code);
@@ -445,8 +417,9 @@ export function Clock({
   const cur = r.currency;
   const value = amounts[period];
   const readable = magnitude(value, cur);
-  const ratio = r.taxGDP > 0 ? num(r.taxGDP, 2) + "% " + tr("of GDP") : null;
-  const gdp = ratio ? magnitude((r.total * 100) / r.taxGDP, cur, 2) : null;
+  const row = forecasts?.[year];
+  const economy = row?.currency === cur && gdpToDate(row, periodData);
+  const sources = url("/sources?country=" + code + "#clock");
   let [big, small] = num(value, 2).split(pt ? "," : ".");
   const units =
     big.replaceAll(pt ? "." : ",", "").length * 0.59 +
@@ -458,7 +431,7 @@ export function Clock({
     today: tr("Taxes collected today"),
     year: tr("Taxes since January 1"),
     open: tr("Taxes since you arrived"),
-    capita: tr("Taxes per resident · YTD"),
+    capita: tr("Taxes per resident year-to-date"),
   };
   const sym = sign(cur);
   return (
@@ -481,14 +454,10 @@ export function Clock({
         <div className="heroin">
           <div className="topline">
             <h1>{titles[period]}</h1>
-            <button
-              className="live"
-              aria-expanded={info}
-              onClick={() => I(!info)}
-            >
+            <a className="live" href={sources} title={tr("Method & sources")}>
               <i />
-              {tr("Live estimate")} · {year} <Info size={14} />
-            </button>
+              {tr("Live estimate")} · {year}
+            </a>
           </div>
           <div
             className="digits"
@@ -523,17 +492,15 @@ export function Clock({
                 )}
             </div>
           </div>
-          <Macro
-            period={periodData}
-            cur={cur}
-            code={code}
-            gdp={forecasts}
-            impostometro={impostometro}
-            updated={updated}
-            now={now}
-            info={info}
-            toggle={() => I(!info)}
-          />
+          {economy?.total > 0 && (
+            <a href={sources} className="gdp" title={tr("Method & sources")}>
+              {pt ? "Tributos no ano" : "Taxes YTD"} ≈{" "}
+              {num((amounts.year / economy.total) * 100, row.proxy ? 1 : 2)}%{" "}
+              {pt ? "do PIB" : "of GDP"}
+              {row.proxy && (pt ? " · indireto" : " · indirect")}
+              <Info size={13} />
+            </a>
+          )}
           <Switch
             label={tr("Clock period")}
             value={period}
@@ -541,39 +508,12 @@ export function Clock({
             options={{
               today: tr("Today"),
               year: tr("This year"),
-              ...(amounts.capita !== null && { capita: tr("Per capita") }),
               open: tr("Since opening"),
+              ...(amounts.capita !== null && { capita: tr("Per capita") }),
             }}
           />
         </div>
       </div>
-      {info && (
-        <Note>
-          {basis(r, { tr, money })} {tr("We spread this amount evenly across")}{" "}
-          {days} {tr("days in")} {year}
-          {tr(". Actual payments vary.")}{" "}
-          {ratio && (
-            <>
-              {tr("Annual taxes equaled")} {ratio} ({r.year}).{" "}
-              {tr("Implied GDP")} ≈ {gdp}.{" "}
-              {tr("This ratio covers the whole economy.")}{" "}
-            </>
-          )}
-          {r.population
-            ? tr(
-                "Per capita divides estimated taxes since January 1 by the population of",
-              ) +
-              " " +
-              num(r.population) +
-              " " +
-              tr("residents in") +
-              " " +
-              r.popYear +
-              "."
-            : ""}{" "}
-          <a href={url("/sources")}>{tr("View sources")}</a>
-        </Note>
-      )}
       <div className="stats">
         {[
           [Activity, tr("Per second"), 1],
@@ -604,123 +544,85 @@ export function Clock({
         daily={daily}
         ratio={seconds / (days * 86400)}
       />
-      <Insights code={code} profile={profile} amounts={amounts} cur={cur} />
-      <section className="base">
-        <h2>
-          {tr("Annual basis for")} {names[code].name}
-        </h2>
-        <p>
-          {basis(r, { tr, money })}{" "}
-          {tr(
-            "The clock applies this annual pace to the current year. Actual receipts vary by filing date.",
-          )}
-        </p>
-        {ratio && (
-          <p>
-            {r.year} · {tr("Annual tax revenue")} ≈ {magnitude(r.total, cur)} ·{" "}
-            {tr("Implied GDP")} ≈ {gdp} · {ratio}
-          </p>
-        )}
-        {profile?.benchmarks && (
-          <section className="comparison">
-            <h3>{tr("How Brazil’s estimates compare")}</h3>
-            <div className="scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>{tr("Source")}</th>
-                    {profile.benchmarks.map((b) => (
-                      <th key={b.year}>{b.year}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    ["oecd", tr("OECD")],
-                    ["treasury", tr("National Treasury")],
-                    ["impostometro", "Impostômetro"],
-                  ].map(([key, title]) => (
-                    <tr key={key}>
-                      <td>{title}</td>
-                      {profile.benchmarks.map((b) => (
-                        <td key={b.year}>
-                          {b[key] ? magnitude(b[key], cur) : "—"}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p>
-              {tr(
-                "The clock uses the National Treasury estimate. Cross-country comparisons use the OECD series. Brazil’s Treasury excludes FGTS and Sistema S. The São Paulo Commercial Association’s Impostômetro includes fines, interest and monetary adjustments and estimates unpublished collections from past trends. Coverage and revisions differ.",
-              )}
-            </p>
-            <a href="https://impostometro.com.br/">Impostômetro ↗</a>
-            {" · "}
-            <a href="https://www.impostometro.com.br/home/metodologiaimpostometro">
-              {tr("Methodology")} ↗
-            </a>
-            {" · "}
-            <a href={url("/sources?country=BR")}>{tr("Research sources")}</a>
-          </section>
-        )}
-        {profile && (
-          <details>
-            <summary>
-              {tr("Country research ·")} {tr(profile.period)}
-            </summary>
-            <p>
-              {money(profile.total, cur)}. {tr(profile.taxNote)}
-            </p>
-            {profile.categories.map(([n, v]) => (
-              <div className="line" key={n}>
-                {tr(n)}
-                <b>{money(v, cur)}</b>
-              </div>
-            ))}
-            <a href={url("/sources?country=" + code)}>
-              {tr("Research sources")}
-            </a>
-          </details>
-        )}
-      </section>
+      <Leak code={code} amounts={amounts} cur={cur} rate={rate} />
     </>
   );
 }
-function basis(r, { tr, money }) {
-  if (r.source === "tesouro")
-    return (
-      tr(
-        "Brazil’s National Treasury estimates total tax receipts across all levels of government at",
-      ) +
-      " " +
-      money(r.total, r.currency) +
-      " " +
-      tr("in") +
-      " " +
-      r.year +
-      "."
-    );
+
+function Leak({ code, amounts, cur, rate }) {
+  const { tr, pt, money, url } = useLocale();
+  const [draft, setDraft] = useState("1");
+  const loss = scenario(draft);
+  const invalid = draft !== "" && loss === null;
   return (
-    (r.source === "oecd"
-      ? tr("OECD general government revenue including social contributions,") +
-        " " +
-        r.year +
-        " " +
-        tr("(recent figures may be provisional)")
-      : (r.source === "grd" ? "UNU-WIDER" : tr("World Bank")) +
-        " " +
-        tr("tax-to-GDP ratio × nominal GDP in") +
-        " " +
-        r.year +
-        " " +
-        tr("(derived USD estimate, government coverage varies)")) +
-    " · " +
-    money(r.total, r.currency) +
-    " " +
-    r.currency +
-    "."
+    <section className="leak">
+      <div className="line">
+        <div className="leak-title">
+          <picture>
+            <source
+              media="(prefers-reduced-motion: reduce)"
+              srcSet="/bucket.png"
+            />
+            <img src="/bucket.gif" width="56" height="64" alt="" />
+          </picture>
+          <div>
+            <h2>
+              leak{" "}
+              <span>· {pt ? "Perda hipotética" : "Hypothetical loss"}</span>
+            </h2>
+            <a href={url("/sources?country=" + code + "#leak")}>
+              {pt
+                ? "Simulação de corrupção. Perda real desconhecida."
+                : "Corruption scenario. Actual losses are unknown."}{" "}
+              <Info size={13} />
+            </a>
+          </div>
+        </div>
+        <label>
+          {pt ? "Parcela simulada" : "Assumed share"}{" "}
+          <span>
+            <input
+              aria-invalid={invalid}
+              type="text"
+              inputMode="decimal"
+              maxLength={7}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+            %
+          </span>
+        </label>
+      </div>
+      {invalid && (
+        <p role="alert">
+          {pt
+            ? "Digite um valor de 0 a 100."
+            : "Enter a percentage from 0 to 100."}
+        </p>
+      )}
+      <div className="stats">
+        {[
+          [Activity, tr("Per second"), rate],
+          [Clock3, tr("Today"), amounts.today],
+          [CalendarDays, tr("This year"), amounts.year],
+          [Timer, tr("Since opening"), amounts.open],
+        ].map(([Icon, label, amount]) => {
+          const v = amount * loss;
+          const amountText =
+            loss == null ? "—" : money(v, cur, v < 100000 ? 2 : 0);
+          return (
+            <div key={label}>
+              <div>
+                <Icon size={16} />
+                {label}
+              </div>
+              <strong style={{ "--fit": 154 / amountText.length + "cqi" }}>
+                {amountText}
+              </strong>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }

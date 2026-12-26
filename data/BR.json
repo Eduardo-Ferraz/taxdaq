@@ -45,7 +45,9 @@
     "label": "2026 · São Paulo, single",
     "income": 96000,
     "monthly": 3500,
+    "benchmark": {"year":2026,"rate":41.10,"income":15.16,"property":3.06,"consumption":22.88,"url":"https://ibpt.org.br/brasileiro-trabalha-150-dias-por-ano-apenas-para-pagar-impostos-aponta-estudo-do-ibpt/"},
     "deduction": 17640,
+    "offsets": [0,2185.92,4729.91,8105.85,10904.66],
     "brackets": [
       [0, 0],
       [29145.6, 0.075],
