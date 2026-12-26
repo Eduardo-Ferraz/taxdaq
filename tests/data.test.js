@@ -115,7 +115,7 @@ test("Clock GDP percentages match the same revenue series and year", () => {
 
 test("Brazil uses Receita annual offsets, relief limits and separate IBPT benchmark", () => {
   const p = read("BR").personal;
-  const at = (gross, other = 0) => calculate("BR", p, gross, 3500, 0.6, other);
+  const at = (gross) => calculate("BR", p, gross, 3500, 0.6);
   assert.equal(at(60000).income, 0);
   assert.equal(at(72000).federal.credit, 1548.33);
   assert.equal(at(88200).federal.credit, 0);
@@ -123,7 +123,9 @@ test("Brazil uses Receita annual offsets, relief limits and separate IBPT benchm
   assert.equal(at(96000).income, 10644.34);
   assert.equal(at(96000).federal.rate, 0.275);
   assert.equal(Math.round(at(96000).burden * 365), 100);
-  assert.equal(Math.round(at(96000, 2400).burden * 365), 109);
+  const result = at(96000);
+  assert.equal(result.federal.before, 78360 * 0.275 - 10904.66);
+  assert.equal(result.total, result.income + result.payroll + result.indirect);
   const { income, property, consumption, rate } = p.benchmark;
   assert.equal((income + property + consumption).toFixed(2), rate.toFixed(2));
   assert.equal(Math.round(rate * 3.65), 150);
@@ -153,4 +155,20 @@ test("Mexico uses fixed quotas and an inclusive monthly subsidy ceiling", () => 
   assert.equal(at(137911.92).federal.credit, 6428.36);
   assert.equal(at(137911.93).federal.credit, 0);
   assert.equal(at(5107703.93).income, 1601862.46);
+});
+
+test("Only show tax days when monthly expenses fit take-home pay", () => {
+  const personal = read("BR").personal;
+  const budget = calculate("BR", personal, 1000, 3500, 0.53);
+  assert.equal(budget.monthlyBudget, 77.08);
+  assert.equal(budget.burden, null);
+  assert.equal(calculate("BR", personal, 1000, 77.09, 0).burden, null);
+  assert.equal(calculate("BR", personal, 0, 0, 0).burden, null);
+  for (const code of ["BR", "US", "MX", "CA"]) {
+    const p = read(code).personal;
+    const over = calculate(code, p, p.income, p.income, 1);
+    assert.equal(over.burden, null);
+    const valid = calculate(code, p, p.income, over.monthlyBudget, 1);
+    assert.ok(valid.burden > 0 && valid.burden <= 1);
+  }
 });

@@ -188,7 +188,7 @@ export function incomeSchedule(code, p, gross) {
   };
 }
 
-export function calculate(code, p, gross, monthly, share, other = 0) {
+export function calculate(code, p, gross, monthly, share) {
   const schedule = incomeSchedule(code, p, gross);
   const payroll = p.payroll.reduce(
     (s, [base, cap, r]) =>
@@ -196,13 +196,20 @@ export function calculate(code, p, gross, monthly, share, other = 0) {
     0,
   );
   const indirect = (monthly * 12 * share * p.sales) / (1 + p.sales);
-  const total = schedule.income + payroll + indirect + other;
+  const total = schedule.income + payroll + indirect;
+  // Expenses already include sales tax. Round down to a spendable monthly cent.
+  const available = Math.max(0, gross - schedule.income - payroll);
+  const monthlyBudget = Math.floor((cents(available) * 100) / 12 + 1e-8) / 100;
   return {
     ...schedule,
     payroll,
     indirect,
     total,
-    burden: gross > 0 ? total / gross : 0,
+    monthlyBudget,
+    burden:
+      gross > 0 && monthly <= monthlyBudget && total <= gross
+        ? total / gross
+        : null,
   };
 }
 export function compareScore(peers, key, row, lower) {

@@ -60,7 +60,7 @@ A São Paulo private-sector employee earns twelve equal gross payments, with no 
 | R$72,000 | R$3,387.01 | R$7,698.17 | R$4,536 |
 | R$96,000 | R$10,644.34 | R$11,058.17 | R$4,536 |
 
-The [IBPT 2026 study](https://ibpt.org.br/brasileiro-trabalha-150-dias-por-ano-apenas-para-pagar-impostos-aponta-estudo-do-ibpt/) estimates 41.10% of annual income across income, property and consumption taxes, equivalent to 150 days out of 365. The personal calculator shows that study as an independent benchmark. The example uses IRPF, INSS and ICMS. Users can add annual IPTU, IPVA and other taxes outside those amounts. Adding the entire IBPT burden to the personal estimate would double count overlapping taxes.
+The [IBPT 2026 study](https://ibpt.org.br/brasileiro-trabalha-150-dias-por-ano-apenas-para-pagar-impostos-aponta-estudo-do-ibpt/) estimates 41.10% of annual income across income, property and consumption taxes, equivalent to 150 days out of 365. The personal calculator shows that study as an independent benchmark. The example uses IRPF, INSS and ICMS. It excludes IPTU and IPVA. Adding the entire IBPT burden to the personal estimate would double count overlapping taxes.
 
 ## Products
 

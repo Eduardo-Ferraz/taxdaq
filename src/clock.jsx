@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { Flag, Switch, Note } from "./common.jsx";
 import { clockAmounts, time } from "./model.js";
-import { scenario } from "./insights.js";
+import { historyFor, scenario } from "./insights.js";
 import { gdpToDate } from "./current.js";
 import { rolling } from "./feed.js";
 export const tape = [
@@ -544,14 +544,15 @@ export function Clock({ code, clocks, daily, now, opened, gdp: forecasts }) {
         daily={daily}
         ratio={seconds / (days * 86400)}
       />
-      <Leak code={code} amounts={amounts} cur={cur} rate={rate} />
+      <Leak key={code} code={code} amounts={amounts} cur={cur} rate={rate} />
     </>
   );
 }
 
 function Leak({ code, amounts, cur, rate }) {
   const { tr, pt, money, url } = useLocale();
-  const [draft, setDraft] = useState("1");
+  const [draft, setDraft] = useState("");
+  const [score] = useState(() => historyFor(code).scores.at(-1));
   const loss = scenario(draft);
   const invalid = draft !== "" && loss === null;
   return (
@@ -568,21 +569,37 @@ function Leak({ code, amounts, cur, rate }) {
           <div>
             <h2>
               leak{" "}
-              <span>· {pt ? "Perda hipotética" : "Hypothetical loss"}</span>
+              <span>· {pt ? "Perda por corrupção" : "Loss to corruption"}</span>
             </h2>
-            <a href={url("/sources?country=" + code + "#leak")}>
-              {pt
-                ? "Simulação de corrupção. Perda real desconhecida."
-                : "Corruption scenario. Actual losses are unknown."}{" "}
-              <Info size={13} />
-            </a>
+            <small>
+              {pt ? "Sem taxa de perda verificada." : "No verified loss rate."}
+            </small>
           </div>
         </div>
+        <a
+          className="leak-source"
+          href={url("/sources?country=" + code + "#leak")}
+        >
+          {score ? (
+            <>
+              {tr("Corruption Perceptions Index")} · {score.year}{" "}
+              <b>{score.value}/100</b>
+            </>
+          ) : pt ? (
+            "Fontes e método"
+          ) : (
+            "Sources and methodology"
+          )}
+          <Info size={14} />
+        </a>
         <label>
-          {pt ? "Parcela simulada" : "Assumed share"}{" "}
+          {pt
+            ? "Simular perda sobre a arrecadação"
+            : "Simulate loss as a share of taxes"}{" "}
           <span>
             <input
               aria-invalid={invalid}
+              placeholder="—"
               type="text"
               inputMode="decimal"
               maxLength={7}
@@ -600,29 +617,30 @@ function Leak({ code, amounts, cur, rate }) {
             : "Enter a percentage from 0 to 100."}
         </p>
       )}
-      <div className="stats">
-        {[
-          [Activity, tr("Per second"), rate],
-          [Clock3, tr("Today"), amounts.today],
-          [CalendarDays, tr("This year"), amounts.year],
-          [Timer, tr("Since opening"), amounts.open],
-        ].map(([Icon, label, amount]) => {
-          const v = amount * loss;
-          const amountText =
-            loss == null ? "—" : money(v, cur, v < 100000 ? 2 : 0);
-          return (
-            <div key={label}>
-              <div>
-                <Icon size={16} />
-                {label}
+      {loss != null && (
+        <div className="stats">
+          {[
+            [Activity, tr("Per second"), rate],
+            [Clock3, tr("Today"), amounts.today],
+            [CalendarDays, tr("This year"), amounts.year],
+            [Timer, tr("Since opening"), amounts.open],
+          ].map(([Icon, label, amount]) => {
+            const v = amount * loss;
+            const amountText = money(v, cur, v < 100000 ? 2 : 0);
+            return (
+              <div key={label}>
+                <div>
+                  <Icon size={16} />
+                  {label}
+                </div>
+                <strong style={{ "--fit": 154 / amountText.length + "cqi" }}>
+                  {amountText}
+                </strong>
               </div>
-              <strong style={{ "--fit": 154 / amountText.length + "cqi" }}>
-                {amountText}
-              </strong>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

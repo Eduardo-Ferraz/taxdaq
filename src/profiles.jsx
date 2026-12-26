@@ -1,6 +1,6 @@
 import { TaxDays, EfficiencyRatio, CorruptionIndicators } from "./insights.jsx";
 import { ClockSources } from "./macro.jsx";
-import { useLocale, parseReal } from "./locale.js";
+import { useLocale, parseReal, parseEnglishAmount } from "./locale.js";
 import React, { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import US from "../data/US.json";
@@ -22,41 +22,31 @@ export const profiles = { US, CA, MX, BR },
   supported = Object.keys(profiles),
   currencies = { US: "USD", BR: "BRL", MX: "MXN", CA: "CAD" };
 
-function RealInput({ value, set }) {
-  const [draft, edit] = useState(null);
-  return (
-    <input
-      type="text"
-      inputMode="decimal"
-      value={draft ?? String(value).replace(".", ",")}
-      onBlur={() => edit(null)}
-      onChange={(e) => {
-        const parsed = parseReal(e.target.value);
-        if (parsed !== null) {
-          edit(e.target.value);
-          set(parsed);
-        }
-      }}
-    />
-  );
-}
-function NumericField({ label, value: v, set }) {
+function NumericField({ label, value, set }) {
   const { pt } = useLocale();
+  const [draft, edit] = useState(null);
+  const parse = pt ? parseReal : parseEnglishAmount;
+  const invalid = draft !== null && parse(draft) === null;
   return (
     <label>
       {label}
-      {pt ? (
-        <RealInput value={v} set={set} />
-      ) : (
-        <input
-          type="number"
-          step="any"
-          min="0"
-          value={v}
-          onChange={(e) =>
-            set(e.target.value === "" ? "" : Math.max(0, +e.target.value))
-          }
-        />
+      <input
+        type="text"
+        inputMode="decimal"
+        aria-invalid={invalid}
+        value={draft ?? (pt ? String(value).replace(".", ",") : value)}
+        onBlur={() => edit(null)}
+        onChange={(e) => {
+          const raw = e.target.value;
+          const parsed = parse(raw);
+          edit(raw);
+          if (parsed !== null) set(parsed);
+        }}
+      />
+      {invalid && (
+        <small role="alert">
+          {pt ? "Use o formato 1.000,00." : "Use the format 1,000.00."}
+        </small>
       )}
     </label>
   );
@@ -76,19 +66,39 @@ export function Personal({ code, profile }) {
         <TaxDays code={code} />
       </>
     );
-  return <PersonalCalculator code={code} profile={profile} />;
+  return <PersonalCalculator key={code} code={code} profile={profile} />;
 }
 function PersonalCalculator({ code, profile }) {
   const { tr, num, money, url, pt } = useLocale();
 
   const p = profile.personal,
     [gross, G] = useState(p.income),
-    [monthly, M] = useState(p.monthly),
-    [other, setOther] = useState(0),
+    [fixed, setFixed] = useState(p.monthly),
+    [ratio, setRatio] = useState(p.monthly / p.income),
     [share, S] = useState(p.share * 100);
-  const calculation = calculate(code, p, +gross, +monthly, share / 100, +other);
+  // Keep the unrounded ratio through each keystroke, including an empty income.
+  const linked = ratio !== null;
+  const monthly = linked ? Math.round(+gross * ratio * 100) / 100 : fixed;
+  function setExpenses(value) {
+    if (linked && gross > 0) setRatio(+value / +gross);
+    else {
+      setRatio(null);
+      setFixed(value);
+    }
+  }
+  function toggleScaling() {
+    if (linked) {
+      setFixed(monthly);
+      setRatio(null);
+    } else {
+      setRatio(gross > 0 ? +monthly / +gross : p.monthly / p.income);
+    }
+  }
+  const calculation = calculate(code, p, +gross, +monthly, share / 100);
   const { income, payroll, indirect, burden, total } = calculation;
-  const days = Math.round(365 * burden);
+  const { monthlyBudget } = calculation;
+  const days = burden == null ? null : Math.round(365 * burden);
+  const fmt = (v) => money(v, currencies[code], 2);
   return (
     <>
       <div className="line">
@@ -111,8 +121,18 @@ function PersonalCalculator({ code, profile }) {
           <NumericField
             label={tr("Monthly expenses including tax")}
             value={monthly}
-            set={M}
+            set={setExpenses}
           />
+          <button
+            type="button"
+            className="scale-expenses"
+            role="switch"
+            aria-checked={linked}
+            onClick={toggleScaling}
+          >
+            {pt ? "Ajustar à renda" : "Scale with income"}
+            {linked && <span>{num(ratio * 1200, 2)}%</span>}
+          </button>
           <label>
             {tr("Taxable share of expenses ·")} {share}%
             <input
@@ -121,19 +141,6 @@ function PersonalCalculator({ code, profile }) {
               onChange={(e) => S(+e.target.value)}
             />
           </label>
-          <NumericField
-            label={
-              code === "BR"
-                ? pt
-                  ? "IPTU, IPVA e outros tributos anuais"
-                  : "Annual IPTU, IPVA & other taxes"
-                : pt
-                  ? "Outros tributos anuais"
-                  : "Other annual taxes"
-            }
-            value={other}
-            set={setOther}
-          />
           {[
             [
               code === "BR" ? "IRPF" : code === "MX" ? "ISR" : tr("Income tax"),
@@ -141,9 +148,6 @@ function PersonalCalculator({ code, profile }) {
             ],
             [code === "BR" ? "INSS" : tr("Employee contributions"), payroll],
             [code === "BR" ? "ICMS" : tr("Indirect taxes"), indirect],
-            ...(+other > 0
-              ? [[pt ? "Outros tributos" : "Other taxes", +other]]
-              : []),
             [pt ? "Total anual" : "Annual total", total],
           ].map(([l, v]) => (
             <div key={l} className="line cost">
@@ -154,7 +158,7 @@ function PersonalCalculator({ code, profile }) {
           <Brackets code={code} profile={profile} calculation={calculation} />
         </div>
         <div className="panel">
-          {gross > 0 ? (
+          {days !== null ? (
             <>
               <div className="headline">
                 {num(days)} {tr("days")}
@@ -207,16 +211,49 @@ function PersonalCalculator({ code, profile }) {
                     "Red days represent taxes over a 365-day year at a constant burden.",
                   )
                 )}{" "}
-                {days > 365 ? tr("The total exceeds one year.") : ""}
               </p>
-              {monthly * 12 > gross - income - payroll && (
-                <Note>
-                  {tr(
-                    "Expenses exceed estimated take-home pay. Check spending or account for savings and other income.",
-                  )}
-                </Note>
-              )}
             </>
+          ) : gross > 0 ? (
+            <div className="budget">
+              <div role="status">
+                <h2>
+                  {pt
+                    ? "Gastos acima da renda líquida"
+                    : "Expenses exceed take-home pay"}
+                </h2>
+                <p>
+                  {pt
+                    ? "Confira a renda anual ou reduza os gastos mensais para ver o calendário."
+                    : "Check your annual income or lower monthly expenses to see the calendar."}
+                </p>
+              </div>
+              <div className="line cost">
+                {pt ? "Renda bruta mensal" : "Monthly gross income"}
+                <b>{fmt(gross / 12)}</b>
+              </div>
+              <div className="line cost">
+                {pt
+                  ? "Imposto e contribuições"
+                  : "Income tax and contributions"}
+                <b>−{fmt((income + payroll) / 12)}</b>
+              </div>
+              <div className="line cost">
+                {pt ? "Renda líquida mensal" : "Monthly take-home pay"}
+                <b>{fmt(monthlyBudget)}</b>
+              </div>
+              <div className="line cost">
+                {pt ? "Gastos mensais" : "Monthly expenses"}
+                <b>{fmt(monthly)}</b>
+              </div>
+              <button
+                type="button"
+                className="cta"
+                onClick={() => setExpenses(monthlyBudget)}
+              >
+                {pt ? "Ajustar gastos para " : "Set expenses to "}
+                {fmt(monthlyBudget)}
+              </button>
+            </div>
           ) : (
             <p>{tr("Enter a positive annual income to see the calendar.")}</p>
           )}
@@ -225,11 +262,7 @@ function PersonalCalculator({ code, profile }) {
       <Note>
         {tr(p.note)} {tr("This estimate is for research only.")}
       </Note>
-      <TaxDays
-        code={code}
-        burden={gross > 0 ? burden : null}
-        benchmark={p.benchmark}
-      />
+      <TaxDays code={code} burden={burden} benchmark={p.benchmark} />
       <More code={code} profile={profile} />
     </>
   );
@@ -599,8 +632,8 @@ export function Sources(props) {
         <p>
           <a href={profile.personal.benchmark.url}>IBPT · 2026 ↗</a>{" "}
           {pt
-            ? "O estudo estima 150 dias com base em tributos sobre renda (15,16%), patrimônio (3,06%) e consumo (22,88%). O cálculo individual utiliza sua renda e suas despesas. Inclua apenas os tributos adicionais que ainda não entraram no cálculo."
-            : "The study estimates 150 days from taxes on income (15.16%), property (3.06%) and consumption (22.88%). Your estimate uses your own income and expenses. Only enter additional taxes that the calculator has not already counted."}
+            ? "O estudo estima 150 dias com base em tributos sobre renda (15,16%), patrimônio (3,06%) e consumo (22,88%). O cálculo individual utiliza sua renda e suas despesas."
+            : "The study estimates 150 days from taxes on income (15.16%), property (3.06%) and consumption (22.88%). Your estimate uses your own income and expenses."}
         </p>
       )}
       {profile && (
@@ -615,8 +648,8 @@ export function Sources(props) {
       {clocks[code] && (
         <p>
           {t(
-            "The leak scenario multiplies the tax clock by a percentage you choose. The initial 1% is an illustration. Neither survey results nor index scores enter this calculation.",
-            "A simulação de perda multiplica o relógio por uma porcentagem à sua escolha. O valor inicial de 1% é ilustrativo. As pesquisas e o índice não entram no cálculo.",
+            "To simulate a loss, enter a percentage of tax receipts. The clock applies your percentage to each period. No national loss rate is assumed.",
+            "Para simular uma perda, informe um percentual da arrecadação. O relógio aplica esse percentual a cada período. Não adotamos uma taxa de perda nacional.",
           )}
         </p>
       )}

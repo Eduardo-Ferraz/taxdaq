@@ -6,6 +6,7 @@ import {
   preferredLanguage,
   normalize,
   parseReal,
+  parseEnglishAmount,
 } from "../src/locale.js";
 import { departments, bureaus } from "../src/feed.js";
 import ptLabels from "../src/pt-BR.json" with { type: "json" };
@@ -71,4 +72,11 @@ test("Lowercase k abbreviates thousands in both languages without changing exact
   assert.equal(br.short(1500, "BRL"), "R$ 1,50k");
   assert.equal(en.money(1500, "USD"), "$1,500");
   assert.equal(en.magnitude(999999, "USD"), "$1.00 million");
+});
+test("English amounts support grouped income and cents", () => {
+  assert.equal(parseEnglishAmount("1,000"), 1000);
+  assert.equal(parseEnglishAmount("1,000,000.50"), 1000000.5);
+  assert.equal(parseEnglishAmount("77.08"), 77.08);
+  assert.equal(parseEnglishAmount("1,00"), null);
+  assert.equal(parseEnglishAmount("-1"), null);
 });

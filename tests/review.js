@@ -118,7 +118,7 @@ try {
   await p.waitForURL("**/countries/mexico");
   await shot("mexico");
   await go("/my-taxes/brazil");
-  await p.locator("input[type=number]").first().fill("72000");
+  await p.locator(".inputs input[inputmode=decimal]").first().fill("72000");
   assert.equal(await p.locator(".calendar i").count(), 365);
   await shot("taxes");
   await go("/hidden-tax/canada");

@@ -720,6 +720,53 @@ td {
   font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
+.scale-expenses {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #c1c6ce;
+  font-size: 13px;
+  margin: -16px 0 15px;
+  padding: 7px 0;
+  width: 100%;
+  text-align: left;
+}
+.scale-expenses::before {
+  content: "";
+  flex-shrink: 0;
+  width: 29px;
+  height: 17px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 8.5px 50%, #c1c6ce 5px, transparent 6px)
+    #373c45;
+}
+.scale-expenses[aria-checked="true"]::before {
+  background: radial-gradient(
+      circle at 20.5px 50%,
+      #17191c 5px,
+      transparent 6px
+    )
+    var(--gold);
+}
+.scale-expenses span {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+  overflow-wrap: anywhere;
+}
+.budget .cta {
+  margin-top: 24px;
+  color: var(--gold);
+  white-space: normal;
+}
+.budget .cost:last-of-type b,
+label [role="alert"] {
+  color: var(--red);
+}
+label [role="alert"] {
+  display: block;
+  margin: -14px 0 16px;
+}
 .headline {
   color: var(--gold);
   font-size: clamp(36px, 4.2vw, 66px);
@@ -2058,7 +2105,7 @@ header .picker span {
 .leak-title,
 .leak label,
 .leak label span,
-.leak-title a {
+.leak-source {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2076,19 +2123,31 @@ header .picker span {
   font-size: 21px;
   font-weight: 510;
 }
-.leak-title a,
+.leak-title small,
+.leak-source,
 .leak label {
   font-size: 13px;
   color: var(--dim);
 }
-.leak-title a {
-  margin-top: 6px;
+.leak-title small {
+  display: block;
+  margin-top: 5px;
+}
+.leak-source {
   gap: 6px;
 }
-.leak-title svg {
+.leak-source b {
+  color: var(--gold);
+  font-weight: 550;
+  white-space: nowrap;
+}
+.leak > .line {
+  row-gap: 18px;
+}
+.leak-source svg {
   flex-shrink: 0;
 }
-.leak-title a:hover {
+.leak-source:hover {
   color: var(--gold);
 }
 .leak label span {
@@ -2169,7 +2228,9 @@ header .picker span {
   .leak-title h2 span {
     font-size: 17px;
   }
-  .leak-title a {
+  .leak-title small,
+  .leak label,
+  .leak-source {
     font-size: 12px;
     line-height: 1.45;
   }

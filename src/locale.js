@@ -130,3 +130,10 @@ export function parseReal(raw) {
   const n = Number((grouped ? raw.replaceAll(".", "") : raw).replace(",", "."));
   return Number.isFinite(n) ? n : null;
 }
+
+export function parseEnglishAmount(raw) {
+  if (raw === "") return "";
+  if (!/^(?:\d{1,3}(?:,\d{3})+|\d*)(?:\.\d*)?$/.test(raw)) return null;
+  const amount = Number(raw.replaceAll(",", ""));
+  return Number.isFinite(amount) ? amount : null;
+}

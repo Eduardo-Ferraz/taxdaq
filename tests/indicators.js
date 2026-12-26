@@ -44,6 +44,19 @@ try {
       0,
     );
     await shot(k, ".leak");
+    const input = p.locator(".leak input");
+    assert.equal(await input.inputValue(), "");
+    assert.equal(await p.locator(".leak .stats").count(), 0);
+    assert.match(
+      await p.locator(".leak h2").innerText(),
+      /Loss to corruption|Perda por corrupção/,
+    );
+    if (k === "br" || k === "pt")
+      assert.match(
+        await p.locator(".leak-source").innerText(),
+        /2025\s*35\/100/,
+      );
+    await input.fill("1,5");
     const v = p.locator(".leak strong").last();
     const before = await v.innerText();
     await p.waitForFunction(
@@ -70,12 +83,13 @@ try {
       await p.locator(".hero .switch button").nth(3).click();
       assert.match(await p.locator(".identity strong").innerText(), /k$/);
       await shot(k + "capita", ".hero");
-      const input = p.locator(".leak input");
       await input.fill("-3");
-      assert.equal(await v.innerText(), "—");
+      assert.equal(await v.count(), 0);
       await input.fill("1,5");
       assert.match(await v.innerText(), /R\$/);
       await shot(k + "leak", ".leak");
+      await input.fill("");
+      assert.equal(await v.count(), 0);
       await p.locator(".gdp").click();
       assert.match(await p.locator(".macro-info").innerText(), /IBGE/);
       assert.equal(new URL(p.url()).searchParams.get("country"), "BR");
@@ -95,10 +109,47 @@ try {
       assert.match(await personal.innerText(), /100 /);
       assert.match(await p.locator(".days-line b").nth(1).innerText(), /150 /);
       const inputs = p.locator(".inputs input");
-      await inputs.nth(0).fill("72000");
+      await inputs.first().fill(k === "pt" ? "1.000" : "1,000");
+      for (let i = 0; i < 7; i++) await inputs.nth(2).press("ArrowLeft");
+      assert.equal(await inputs.nth(2).inputValue(), "53");
+      const toggle = p.locator(".scale-expenses");
+      assert.equal(await toggle.getAttribute("aria-checked"), "true");
+      assert.match(await toggle.innerText(), /43[.,]75%/);
+      assert.equal(
+        await inputs.nth(1).inputValue(),
+        k === "pt" ? "36,46" : "36.46",
+      );
+      assert.equal(await p.locator(".calendar .paid").count(), 43);
+      assert.match(await personal.innerText(), /43 /);
+      await shot(k + "scaled", k === "pt" ? ".inputs" : "header");
+      await inputs.first().fill("");
+      await inputs.first().fill("96000");
+      assert.equal(await inputs.nth(1).inputValue(), "3500");
+      await toggle.click();
+      await inputs.first().fill("1000");
+      assert.equal(await inputs.nth(1).inputValue(), "3500");
+      assert.equal(await p.locator(".calendar,.headline").count(), 0);
+      assert.equal(await p.locator(".days-line").count(), 2);
+      assert.match(await p.locator(".budget").innerText(), /77[.,]08/);
+      await shot(k + "budget", k === "pt" ? ".budget" : "header");
+      await p.locator(".budget button").click();
+      assert.equal(
+        await inputs.nth(1).inputValue(),
+        k === "pt" ? "77,08" : "77.08",
+      );
+      assert.equal(await p.locator(".calendar .paid").count(), 60);
+      await shot(k + "adjusted", ".inputs");
+      await inputs.first().fill("72000");
+      await inputs.nth(1).fill("3500");
+      for (let i = 0; i < 7; i++) await inputs.nth(2).press("ArrowRight");
       assert.match(await personal.innerText(), /79 /);
-      await inputs.nth(3).fill("2400");
-      assert.match(await personal.innerText(), /91 /);
+      assert.equal(await inputs.count(), 3);
+      await toggle.click();
+      await inputs.nth(1).fill("2500");
+      await inputs.first().fill("36000");
+      assert.equal(await inputs.nth(1).inputValue(), "1250");
+      await inputs.first().fill("72000");
+      assert.equal(await inputs.nth(1).inputValue(), "2500");
       await p.locator(".brackets summary").click();
       await shot(k + "brackets", ".brackets");
       await p.locator(".tax-days .switch button").last().click();
@@ -129,6 +180,14 @@ try {
   await shot("canadaSources");
   for (const name of ["mexico", "canada", "united-states"]) {
     await p.goto(host + "/my-taxes/" + name);
+    const inputs = p.locator(".inputs input");
+    assert.equal(await inputs.count(), 3);
+    const annual = Number(await inputs.first().inputValue());
+    const monthly = Number(await inputs.nth(1).inputValue());
+    await inputs.first().fill(String(annual / 2));
+    assert.equal(Number(await inputs.nth(1).inputValue()), monthly / 2);
+    await inputs.first().fill(String(annual));
+    assert.equal(Number(await inputs.nth(1).inputValue()), monthly);
     await p.locator(".brackets summary").click();
     await shot(name + "brackets", ".brackets");
   }
