@@ -1,6 +1,6 @@
 import { names, time } from "./model.js";
 
-import { supplements } from "./supplements.js";
+import { supplements, previousGDP } from "./supplements.js";
 const imf = "https://api.imf.org/external/sdmx/3.0/data/dataflow/";
 export const macroSources = {
   annual: imf + "IMF.RES/WEO/+/*.NGDP+NGDPD.A",
@@ -30,7 +30,7 @@ export function forecasts(annual, quarterly, ibge, clocks, year) {
     const usd = clock.currency === "USD" && clock.source !== "oecd";
     const f = totals[id + (usd ? ".NGDPD.A" : ".NGDP.A")];
     const q = quarters[id + ".B1GQ.V.NSA." + (usd ? "USD" : "XDC") + ".Q"];
-    for (let y = year; y <= year + 2; y++) {
+    for (let y = year - 1; y <= year + 2; y++) {
       const forecast = f?.[y];
       if (!forecast) continue;
       const observed = [];
@@ -59,13 +59,18 @@ export function forecasts(annual, quarterly, ibge, clocks, year) {
       };
     }
   }
-  if (year === 2026)
-    for (const [code, row] of Object.entries(supplements)) {
-      if (clocks[code]?.currency === row.currency && !out[code]?.[year])
-        (out[code] ??= {})[year] = row;
+  for (const [y, extra] of [
+    [2025, previousGDP],
+    [2026, supplements],
+  ]) {
+    if (y < year - 1 || y > year + 2) continue;
+    for (const [code, row] of Object.entries(extra)) {
+      if (clocks[code]?.currency === row.currency && !out[code]?.[y])
+        (out[code] ??= {})[y] = row;
     }
+  }
   if (
-    Object.keys(out).length < 165 ||
+    Object.values(out).filter((rows) => rows[year]).length < 165 ||
     ["BR", "US", "MX", "CA"].some((code) => !out[code]?.[year])
   )
     throw Error("Incomplete IMF forecast");

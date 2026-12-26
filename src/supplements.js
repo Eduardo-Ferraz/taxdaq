@@ -65,3 +65,28 @@ export const supplements = {
     forecast: (20301000000 * 79 + 23080000000 * 286) / 365,
   },
 };
+
+export const previousGDP = {
+  CK: {
+    source: "CISO",
+    currency: "NZD",
+    observed: [],
+    forecast: 715400000,
+    url: "https://stats.gov.ck/national-accounts-annual-2025/",
+  },
+  NU: {
+    source: "ADB",
+    currency: "NZD",
+    observed: [],
+    forecast: 54240000,
+    url: supplements.NU.baseUrl,
+  },
+  CU: {
+    source: "CEEC · MFP",
+    currency: "CUP",
+    observed: [],
+    forecast: 67642000000 / 0.054,
+    proxy: true,
+    url: supplements.CU.url.replace("page=45", "page=44"),
+  },
+};

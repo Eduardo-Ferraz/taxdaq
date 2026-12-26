@@ -1,3 +1,5 @@
+import procurement from "../data/procurement.json" with { type: "json" };
+import { names } from "./model.js";
 import gov from "../data/governance.json" with { type: "json" };
 import { indicator } from "./insights.js";
 
@@ -63,4 +65,19 @@ export function revenueGap(code) {
   };
   models.set(code, model);
   return model;
+}
+
+export function procurementScenario(code) {
+  const observed = procurement[names[code].iso3];
+  const group = gov.countries[code]?.group;
+  const peer = { HIC: 14, UMC: 13.2, LMC: 13.2, LIC: 13 }[group];
+  const share = (observed?.[1] ?? peer ?? 12) / 100;
+  const rate = 0.018;
+  return {
+    share,
+    rate,
+    fraction: share * rate,
+    year: observed?.[0] ?? 2018,
+    source: observed ? "OECD" : peer ? "group" : "world",
+  };
 }

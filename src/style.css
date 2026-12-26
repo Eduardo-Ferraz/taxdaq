@@ -201,6 +201,11 @@ nav .active:after {
 .marquee a:hover {
   background: #ffffff08;
 }
+.marquee small {
+  color: var(--dim);
+  font: 500 10px Inter;
+  margin-right: -5px;
+}
 .marquee b {
   font: 600 12px Inter;
   letter-spacing: 0.03em;
@@ -1845,6 +1850,10 @@ header .picker span {
   margin-top: 8px;
   font-variant-numeric: tabular-nums;
 }
+.ticker-tip .ticker-math {
+  font: 12px var(--mono);
+  margin-top: 5px;
+}
 .ticker-tip p + .line {
   border-top: 1px solid #33373b;
   padding-top: 12px;
@@ -2100,21 +2109,35 @@ header .picker span {
 .leak {
   margin-top: 32px;
 }
-.leak h2 {
-  color: var(--gold);
+.leak h2,
+.leak h2 img {
+  display: block;
+  margin: 0;
 }
-.leak h2 span {
-  color: var(--fg);
+.leak button.quote {
+  height: auto;
+  min-height: 70px;
+  padding-block: 10px;
+}
+.leak button.quote > span:first-child small {
+  display: block;
+  font-size: 0.82em;
+  color: var(--dim);
+  margin-top: 3px;
+  font-weight: 400;
+}
+.loss-details .line {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.loss-details .line > span:first-child {
+  flex: 1 1 270px;
 }
 .leak .quotes {
   margin-top: 7px;
 }
 .leak .quote.labels {
   border-bottom: 1px solid var(--rule);
-}
-.leak .quote picture,
-.leak .quote img {
-  display: block;
 }
 .leak .quote:not(.labels) > span:first-child {
   line-height: 1.25;
@@ -2226,9 +2249,9 @@ header .picker span {
     background: none;
     border: none;
   }
-  .leak .quote img {
-    width: 21px;
-    height: 24px;
+  .leak h2 img {
+    width: 39px;
+    height: 44px;
   }
   .leak .quote > span:first-child {
     gap: 5px;
@@ -2247,5 +2270,18 @@ header .picker span {
     .topline
     h1 {
     font-size: clamp(17px, 5vw, 22px);
+  }
+}
+
+@media (max-width: 740px) {
+  html .leak .quote,
+  html:lang(pt) .leak .quote {
+    grid-template-columns: minmax(0, 1.58fr) minmax(0, 1.28fr) minmax(0, 0.92fr);
+  }
+  .leak button.quote > span:first-child small {
+    font-size: 10px;
+  }
+  .leak button.quote > span:first-child {
+    hyphens: auto;
   }
 }

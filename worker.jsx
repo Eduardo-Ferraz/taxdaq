@@ -16,7 +16,8 @@ import {
 import { profiles } from "./src/profiles.jsx";
 import { brazilClock } from "./src/brazil.js";
 import { tape } from "./src/clock.jsx";
-import { names } from "./src/model.js";
+import { projectClock } from "./src/projection.js";
+import { names, time } from "./src/model.js";
 import { refresh, currencyFor } from "./src/feed.js";
 import clocks from "./data/clocks.json";
 import daily from "./data/daily.json";
@@ -60,6 +61,7 @@ async function read(env) {
   // D1 releases before taxGDP was added can use an identical bundled observation.
   for (const [code, row] of Object.entries(data.clocks)) {
     const seed = clocks[code];
+    data.gdp[code] = { ...gdp[code], ...data.gdp[code] };
     row.currency = currencyFor(code, row.currency);
     for (const entry of Object.values(data.gdp[code] || {}))
       entry.currency = currencyFor(code, entry.currency);
@@ -79,9 +81,18 @@ async function feeds(env, code) {
   const data = await read(env);
   return {
     clocks: Object.fromEntries(
-      [...tape, code]
+      [...new Set([...tape, code])]
         .filter((k) => data.clocks[k])
-        .map((k) => [k, k === "BR" ? brazilClock : data.clocks[k]]),
+        .map((k) => [
+          k,
+          projectClock(
+            k,
+            k === "BR" ? brazilClock : data.clocks[k],
+            data.gdp[k],
+            +time(Date.now(), k).year,
+          ),
+        ])
+        .filter(([, record]) => record),
     ),
     daily: code === "US" ? data.daily : [],
     gdp: data.gdp[code] || {},
@@ -106,6 +117,7 @@ export async function publish(env, key) {
     Object.entries(old).some(
       ([k, r]) =>
         !next[k] ||
+        !(next[k].taxGDP > 0) ||
         r.year > next[k].year ||
         r.total / next[k].total > 10 ||
         next[k].total / r.total > 10,

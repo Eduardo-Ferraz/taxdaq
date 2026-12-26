@@ -2,6 +2,8 @@ import { useLocale } from "./locale.js";
 import React, { useState, useEffect } from "react";
 import {
   Activity,
+  ReceiptText,
+  HandCoins,
   Landmark,
   Pause,
   Play,
@@ -19,8 +21,8 @@ import {
   Globe2,
 } from "lucide-react";
 import { Flag, Switch, Note } from "./common.jsx";
-import { clockAmounts, time } from "./model.js";
-import { revenueGap } from "./gap.js";
+import { clockAmounts, time, yearFractions, ytdComparison } from "./model.js";
+import { revenueGap, procurementScenario } from "./gap.js";
 import { scenario } from "./insights.js";
 import { gdpToDate } from "./current.js";
 import { rolling } from "./feed.js";
@@ -43,7 +45,7 @@ export const tape = [
 function Change({ a, b }) {
   const { num } = useLocale();
 
-  if (!b || a == null) return <span>—</span>;
+  if (!(b > 0) || a == null) return <span>—</span>;
   const v = 100 * (a / b - 1);
   return (
     <span className={v >= 0 ? "up" : "down"}>
@@ -52,11 +54,19 @@ function Change({ a, b }) {
   );
 }
 export function Ticker({ clocks, now }) {
-  const { tr, names, short, link } = useLocale();
+  const { tr, names, short, link, pt, num } = useLocale();
   const [paused, P] = useState(false),
     [tip, show] = useState(null);
   const close = () => show(null);
   const active = tip && clocks[tip.code];
+  const local = active && time(now, tip.code);
+  const matched = active && ytdComparison(active, local);
+  const cutoff =
+    active &&
+    new Date(Date.UTC(+local.year, 0, 1 + local.elapsed)).toLocaleDateString(
+      pt ? "pt-BR" : "en-US",
+      { timeZone: "UTC", day: "numeric", month: "short" },
+    );
   useEffect(() => {
     if (!active) return;
     const dismiss = (e) => {
@@ -76,7 +86,7 @@ export function Ticker({ clocks, now }) {
   const quotes = tape.map((code) => {
     const r = clocks[code];
     if (!r) return null;
-    const { seconds, days } = time(now, code);
+    const { amount, prior } = ytdComparison(r, time(now, code));
     return (
       <a
         key={code}
@@ -88,8 +98,9 @@ export function Ticker({ clocks, now }) {
       >
         <Flag code={code} />
         <b>{names[code].iso3}</b>
-        {short((r.total * seconds) / (86400 * days), r.currency)}
-        <Change a={r.total} b={r.prior} />
+        <small>{pt ? "No ano" : "YTD"}</small>
+        {short(amount, r.currency)}
+        <Change a={amount} b={prior} />
       </a>
     );
   });
@@ -97,7 +108,11 @@ export function Ticker({ clocks, now }) {
     <div className="ticker-wrap" onMouseLeave={close}>
       <div
         className="ticker"
-        aria-label={tr("Estimated taxes today and change in annual tax totals")}
+        aria-label={
+          pt
+            ? "Tributos no ano e variação desde o mesmo período do ano anterior"
+            : "Estimated year-to-date tax collections and change from the same period last year"
+        }
       >
         <div className={"marquee " + (paused || active ? "paused" : "")}>
           <div>{quotes}</div>
@@ -126,21 +141,57 @@ export function Ticker({ clocks, now }) {
             <Flag code={tip.code} />
             {names[tip.code].name} · {active.currency}
           </strong>
-          <p>{tr("The ticker amount is today’s estimate so far.")}</p>
+          <p>
+            {pt ? "1º jan." : "Jan 1"} – {cutoff} · {local.stamp.slice(0, 5)}{" "}
+            {pt ? "hora local" : "local"}
+          </p>
           {active.prior > 0 ? (
             <>
               <div className="line">
-                <b>{tr("Annual tax revenue")}</b>
-                <Change a={active.total} b={active.prior} />
+                <b>{pt ? "Tributos no ano" : "Taxes year to date"}</b>
+                <Change a={matched.amount} b={matched.prior} />
               </div>
               <div className="line">
-                {active.year}
-                <span>{short(active.total, active.currency)}</span>
+                <span>
+                  {active.year}
+                  {active.basis ? " · est." : ""}
+                </span>
+                <span>{short(matched.amount, active.currency)}</span>
               </div>
               <div className="line">
-                {active.year - 1}
-                <span>{short(active.prior, active.currency)}</span>
+                <span>
+                  {active.year - 1}
+                  {active.priorEstimated || active.source !== "oecd"
+                    ? " · est."
+                    : pt
+                      ? " · proporcional"
+                      : " · prorated"}
+                </span>
+                <span>{short(matched.prior, active.currency)}</span>
               </div>
+              <div className="line">
+                <span>{pt ? "Diferença" : "Difference"}</span>
+                <span>
+                  {matched.amount > matched.prior ? "+" : ""}
+                  {short(matched.amount - matched.prior, active.currency)}
+                </span>
+              </div>
+              <p className="ticker-math">
+                {short(active.total, active.currency)} ×{" "}
+                {num(yearFractions(local).current * 100, 2)}% ≈{" "}
+                {short(matched.amount, active.currency)}
+              </p>
+              {active.basis && (
+                <p>
+                  {active.signal
+                    ? pt
+                      ? "Projeção com dados federais e PIB nominal."
+                      : "Projected from federal figures and nominal GDP."
+                    : pt
+                      ? "Projeção pelo crescimento do PIB nominal."
+                      : "Projected using nominal GDP growth."}
+                </p>
+              )}
             </>
           ) : (
             <p>{tr("Annual comparison unavailable.")}</p>
@@ -210,8 +261,8 @@ function Amount({ v, cur }) {
     </span>
   );
 }
-function Board({ code, r, daily, ratio }) {
-  const { tr, date, money, num, url } = useLocale();
+function Board({ code, r, daily, ratio, fractions }) {
+  const { tr, date, money, num, url, pt } = useLocale();
 
   const [view, V] = useState("categories"),
     [range, R] = useState("24"),
@@ -272,7 +323,8 @@ function Board({ code, r, daily, ratio }) {
         ) : rows.length ? (
           <>
             <span>
-              {r.year} {tr("annual pace vs.")} {r.year - 1} {tr("· estimates")}
+              {pt ? "No ano" : "YTD"} · {r.year}
+              {r.prior != null && " vs. " + (r.year - 1)} {tr("· estimates")}
             </span>
             <Switch
               label={tr("Estimated time window")}
@@ -318,10 +370,14 @@ function Board({ code, r, daily, ratio }) {
               </span>
               <span>{tr("Share")}</span>
               <span>{reported ? tr("Daily trend") : tr("Annual trend")}</span>
-              <span>{reported ? tr("Change") : tr("YoY change")}</span>
+              <span>
+                {reported ? tr("Change") : pt ? "Var. no ano" : "YTD change"}
+              </span>
             </div>
             {rows.map(([name, v, b, series]) => {
               let Icon = icon(name);
+              const a = reported ? v : v * fractions.current;
+              const prior = reported || b == null ? b : b * fractions.previous;
               return (
                 <React.Fragment key={name}>
                   <button
@@ -333,7 +389,15 @@ function Board({ code, r, daily, ratio }) {
                       <i>
                         <Icon size={17} />
                       </i>
-                      {tr(name)}
+                      {name === "Unallocated"
+                        ? pt
+                          ? "Não atribuído"
+                          : name
+                        : name === "Net adjustment"
+                          ? pt
+                            ? "Ajuste líquido"
+                            : name
+                          : tr(name)}
                     </span>
                     <span>
                       {<Amount v={reported ? v : v * scale} cur={cur} />}
@@ -358,17 +422,20 @@ function Board({ code, r, daily, ratio }) {
                     <span>
                       <Spark series={series} up={!b || v >= b} />
                     </span>
-                    <Change a={v} b={b} />
+                    <Change a={a} b={prior} />
                   </button>
                   {focus === name && (
                     <div className="expand">
-                      {reported ? window : r.year} · {money(v, cur)} &nbsp; /
-                      &nbsp; {prev} · {money(b, cur)}{" "}
+                      {reported
+                        ? window
+                        : r.year + " " + (pt ? "no ano" : "YTD")}{" "}
+                      · {money(a, cur)} &nbsp; / &nbsp; {prev} ·{" "}
+                      {money(prior, cur)}{" "}
                       {b != null && (
                         <>
                           {" "}
                           &nbsp; / &nbsp; {tr("Difference ·")}{" "}
-                          {money(v - b, cur)}
+                          {money(a - prior, cur)}
                         </>
                       )}
                     </div>
@@ -415,6 +482,7 @@ export function Clock({ code, clocks, daily, now, opened, gdp: forecasts }) {
     );
   const periodData = clockAmounts(r, now, opened, code);
   const { year, days, seconds, stamp, rate, amounts } = periodData;
+  const fractions = yearFractions(periodData);
   const cur = r.currency;
   const value = amounts[period];
   const readable = magnitude(value, cur);
@@ -544,50 +612,33 @@ export function Clock({ code, clocks, daily, now, opened, gdp: forecasts }) {
         r={{ ...r, days }}
         daily={daily}
         ratio={seconds / (days * 86400)}
+        fractions={fractions}
       />
-      <Leak
-        forecast={economy?.forecast}
-        total={r.total}
-        key={code}
-        code={code}
-        amounts={amounts}
-        cur={cur}
-        rate={rate}
-      />
+      <Leak key={code} {...{ r, code, amounts, cur, rate, fractions }} />
     </>
   );
 }
 
-function Leak({ code, amounts, cur, rate, forecast, total }) {
-  const { tr, pt, num, money, url } = useLocale();
+function Leak(props) {
+  const { code, r } = props;
+  const { tr, pt, url } = useLocale();
   const t = (en, br) => (pt ? br : en);
-  const [draft, setDraft] = useState("");
-  const [expanded, setExpanded] = useState(false);
-  const model = revenueGap(code);
-  const custom = draft !== "";
-  const share = custom
-    ? scenario(draft)
-    : model && forecast > 0
-      ? (model.fraction * forecast) / total
-      : null;
-  const invalid = custom && share === null;
-  const trend = !custom && share != null ? model.trend : [];
-  const previous = trend.at(-2);
-  const annualChange =
-    previous > 0 ? (trend.at(-1) / previous - 1) * 100 : null;
-  const period = model && model.year + " vs. " + (model.year - 1);
-  const status = custom
-    ? t("Your scenario", "Sua simulação")
-    : share == null
-      ? t("Insufficient data", "Dados insuficientes")
-      : share === 0
-        ? t("At or above benchmark", "Na referência ou acima")
-        : t("Revenue gap scenario", "Receita perdida · cenário");
   return (
     <section className="leak">
       <div className="line">
         <h2>
-          leak <span>· {t("Loss to corruption", "Perda por corrupção")}</span>
+          <picture>
+            <source
+              media="(prefers-reduced-motion: reduce)"
+              srcSet="/bucket.png"
+            />
+            <img
+              src="/bucket.gif"
+              width="46"
+              height="52"
+              alt={t("Leak", "Vazamento")}
+            />
+          </picture>
         </h2>
         <a
           className="leak-source"
@@ -599,94 +650,116 @@ function Leak({ code, amounts, cur, rate, forecast, total }) {
       <div className="quotes">
         <div className="quote labels">
           <span>
-            {t("Model", "Modelo")}
-            {model && !custom ? " · " + model.year : ""}
+            {r.year}
+            {r.priorGDP && " vs. " + (r.year - 1)}
           </span>
           <span>
             {tr("Today")} {tr("· Est.")}
           </span>
           <span>{tr("Per second")}</span>
           <span>{t("% of taxes", "% dos tributos")}</span>
-          <span>{t("Gap / GDP", "Lacuna / PIB")}</span>
-          <span>{tr("YoY change")}</span>
+          <span>{pt ? "No ano" : "YTD trend"}</span>
+          <span>{pt ? "Var. no ano" : "YTD change"}</span>
         </div>
-        <button
-          className="quote"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-        >
-          <span>
-            <i>
-              <picture>
-                <source
-                  media="(prefers-reduced-motion: reduce)"
-                  srcSet="/bucket.png"
-                />
-                <img src="/bucket.gif" width="25" height="28" alt="" />
-              </picture>
-            </i>
-            {status}
-          </span>
-          <span>
-            <Amount
-              v={share == null ? null : amounts.today * share}
-              cur={cur}
-            />
-          </span>
-          <span>
-            <Amount v={share == null ? null : rate * share} cur={cur} />
-          </span>
-          <span>{share == null ? "—" : num(share * 100, 1) + "%"}</span>
-          <span
-            title={
-              trend.length
-                ? t(
-                    "Revenue gap as a share of GDP",
-                    "Lacuna de receita em relação ao PIB",
-                  ) +
-                  " · " +
-                  (model.year - trend.length + 1) +
-                  "–" +
-                  model.year
-                : undefined
-            }
-          >
-            <Spark series={trend} up={trend.at(-1) >= previous} />
-          </span>
-          <span
-            title={
-              annualChange == null
-                ? undefined
-                : period +
-                  " · " +
-                  t(
-                    "change in modeled gap / GDP",
-                    "variação da lacuna estimada / PIB",
-                  )
-            }
-            className={annualChange ? (annualChange > 0 ? "up" : "down") : ""}
-          >
-            {annualChange == null
-              ? "—"
-              : (annualChange > 0 ? "▲ " : annualChange < 0 ? "▼ " : "") +
-                num(Math.abs(annualChange), 2) +
-                "%"}
-          </span>
-        </button>
+        <LossRow
+          {...props}
+          Icon={ReceiptText}
+          model={revenueGap(code)}
+          label={t("Tax evasion", "Sonegação fiscal")}
+          detail={t("Revenue gap scenario", "Cenário de arrecadação")}
+          description={t(
+            "This broader revenue gap cannot isolate deliberate evasion.",
+            "A lacuna de arrecadação inclui outros fatores além da sonegação.",
+          )}
+        />
+        <LossRow
+          {...props}
+          Icon={HandCoins}
+          model={procurementScenario(code)}
+          label={t("Stolen public money", "Dinheiro público desviado")}
+          detail={t("Kickback scenario", "Cenário de propinas")}
+          description={t(
+            "Assumes contractors pass all kickbacks to taxpayers through higher prices. Actual losses are unknown.",
+            "Supõe repasse integral das propinas aos preços dos contratos públicos. As perdas reais são desconhecidas.",
+          )}
+        />
       </div>
+    </section>
+  );
+}
+
+function LossRow({
+  r,
+  amounts,
+  cur,
+  rate,
+  model,
+  label,
+  detail,
+  description,
+  Icon,
+  fractions,
+}) {
+  const { tr, pt, num, money } = useLocale();
+  const t = (en, br) => (pt ? br : en);
+  const [draft, setDraft] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const custom = draft !== "";
+  const share = custom
+    ? scenario(draft)
+    : model && r.forecast > 0
+      ? (model.fraction * r.forecast) / r.total
+      : null;
+  const invalid = custom && share === null;
+  const ytd = share == null ? null : share * r.total * fractions.current;
+  const previous =
+    !custom && model && r.priorGDP
+      ? r.priorGDP * model.fraction * fractions.previous
+      : null;
+  const series = previous == null ? [] : [previous, ytd];
+  return (
+    <>
+      <button
+        className="quote"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        <span>
+          <i>
+            <Icon size={17} />
+          </i>
+          <span>
+            {label}
+            <small>
+              {custom
+                ? t("Your scenario", "Sua simulação")
+                : share == null
+                  ? t("Insufficient data", "Dados insuficientes")
+                  : detail}
+            </small>
+          </span>
+        </span>
+        <span>
+          <Amount v={share == null ? null : amounts.today * share} cur={cur} />
+        </span>
+        <span>
+          <Amount v={share == null ? null : rate * share} cur={cur} />
+        </span>
+        <span>{share == null ? "—" : num(share * 100, 2) + "%"}</span>
+        <span>
+          <Spark series={series} up={ytd >= previous} />
+        </span>
+        <Change a={ytd} b={previous} />
+      </button>
       {expanded && (
         <div className="loss-details">
           <div className="line">
-            <span>
-              {t(
-                "Estimated uncollected revenue. Actual theft is unknown.",
-                "Estimativa de receita não arrecadada. O desvio real é desconhecido.",
-              )}
-            </span>
+            <span>{description}</span>
             <label>
               {t("Simulate % of taxes", "Simular % dos tributos")}
               <span>
                 <input
+                  aria-label={label + " (%)"}
                   aria-invalid={invalid}
                   type="text"
                   inputMode="decimal"
@@ -719,18 +792,21 @@ function Leak({ code, amounts, cur, rate, forecast, total }) {
                 <b>{num(share * 100, 2)}%</b>
               </span>
               {[
-                [tr("Per second"), rate],
-                [tr("This year"), amounts.year],
-                [tr("Since opening"), amounts.open],
+                [r.year + (pt ? " no ano" : " YTD"), ytd],
+                ...(previous == null
+                  ? []
+                  : [[r.year - 1 + (pt ? " no ano" : " YTD"), previous]]),
+                [tr("Per second"), rate * share],
+                [tr("Since opening"), amounts.open * share],
               ].map(([label, v]) => (
                 <span key={label}>
-                  {label} <b>{money(v * share, cur, 2)}</b>
+                  {label} <b>{money(v, cur, 2)}</b>
                 </span>
               ))}
             </div>
           )}
         </div>
       )}
-    </section>
+    </>
   );
 }

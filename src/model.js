@@ -80,6 +80,27 @@ export function time(t, code) {
     stamp: hour + ":" + minute + ":" + second,
   };
 }
+// Calendar-aligned proration. Feb 29 has no counterpart in a non-leap
+// comparison year, so hold the comparator at the end of February.
+export function yearFractions({ year, days, seconds, elapsed }) {
+  const y = Number(year);
+  const priorDays = (Date.UTC(y, 0, 1) - Date.UTC(y - 1, 0, 1)) / 864e5;
+  const partial = seconds / 86400;
+  const current = (elapsed + partial) / days;
+  const previous =
+    days === 366 && elapsed === 59
+      ? 59 / priorDays
+      : (elapsed + partial + (elapsed >= 59 ? priorDays - days : 0)) /
+        priorDays;
+  return { current, previous };
+}
+export function ytdComparison(record, period) {
+  const { current, previous } = yearFractions(period);
+  return {
+    amount: record.total * current,
+    prior: record.prior == null ? null : record.prior * previous,
+  };
+}
 export function clockAmounts(record, now, opened, code) {
   const { year, days, seconds, elapsed, stamp } = time(now, code);
   const rate = record.total / (days * 86400);

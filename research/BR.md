@@ -56,11 +56,11 @@ A São Paulo private-sector employee earns twelve equal gross payments, with no 
 - Apply the [INSS employee brackets](https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal/tabela-de-contribuicao-mensal) separately to gross wages. Multiplying the monthly bands by twelve assumes level pay. No employer contributions, contribution top-ups, separate vacation payments or tax-minimum calculations on nonwage income are included.
 - For the selected expense share, the São Paulo scenario uses only ordinary ICMS. [State law 6,374](https://www.al.sp.gov.br/repositorio/legislacao/lei/1989/alteracao-lei-6374-01.03.1989.html), articles 33 and 34, and the [state’s tax-base ruling](https://legislacao.fazenda.sp.gov.br/Paginas/RC5141_2015.aspx) establish the inclusive convention. A rate of 18% on final price becomes 18/82 in a tax-exclusive calculator. The initial 60% share is adjustable and makes no claim about typical consumption.
 
-| Annual gross | IRPF after reduction | INSS before monthly rounding | ICMS at R$3,500 monthly and 60% |
+| Annual gross | IRPF after reduction | INSS before monthly rounding | ICMS at 62.5% of gross spent and 60% taxable |
 |---|---:|---:|---:|
-| R$60,000 | R$0 | R$6,018.17 | R$4,536 |
-| R$72,000 | R$3,387.01 | R$7,698.17 | R$4,536 |
-| R$96,000 | R$10,644.34 | R$11,058.17 | R$4,536 |
+| R$60,000 | R$0 | R$6,018.17 | R$4,050 |
+| R$72,000 | R$3,387.01 | R$7,698.17 | R$4,860 |
+| R$96,000 | R$10,644.34 | R$11,058.17 | R$6,480 |
 
 The [IBPT 2026 study](https://ibpt.org.br/brasileiro-trabalha-150-dias-por-ano-apenas-para-pagar-impostos-aponta-estudo-do-ibpt/) estimates 41.10% of annual income across income, property and consumption taxes, equivalent to 150 days out of 365. The personal calculator shows that study as an independent benchmark. The example uses IRPF, INSS and ICMS. It excludes IPTU and IPVA. Adding the entire IBPT burden to the personal estimate would double count overlapping taxes.
 

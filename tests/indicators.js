@@ -44,16 +44,31 @@ try {
       0,
     );
     await shot(k, ".leak");
-    const line = p.locator(".leak button.quote");
-    assert.equal(await p.locator(".leak .stats").count(), 0);
+    const rows = p.locator(".leak button.quote");
+    assert.equal(await rows.count(), 2);
+    assert.equal(await p.locator(".leak h2 img").count(), 1);
+    assert.equal(await rows.locator("i svg").count(), 2);
     assert.match(
-      await p.locator(".leak h2").innerText(),
-      /Loss to corruption|Perda por corrupção/,
+      await rows.first().innerText(),
+      /Tax evasion|Sonegação fiscal/,
     );
+    const line = rows.last();
+    assert.match(
+      await line.innerText(),
+      /Stolen public money|Dinheiro público desviado/,
+    );
+    assert.match(await p.locator(".leak .labels").innerText(), /2026 vs. 2025/);
     const v = line.locator(":scope > span").nth(1);
-    const defaultAmount = await v.innerText();
-    if (k === "niue") assert.equal(defaultAmount, "—");
-    else assert.notEqual(defaultAmount, "—");
+    assert.notEqual(await v.innerText(), "—");
+    if (k === "niue")
+      assert.equal(
+        await rows.first().locator(":scope > span").nth(1).innerText(),
+        "—",
+      );
+    await rows.first().click();
+    await p.locator(".leak input").fill("3");
+    await p.locator(".loss-details button").click();
+    await rows.first().click();
     await line.click();
     const input = p.locator(".leak input");
     assert.equal(await input.inputValue(), "");
@@ -107,28 +122,42 @@ try {
       await shot(k + "personal");
       await shot(k + "days", ".tax-days");
       const personal = p.locator(".days-line b").first();
-      assert.match(await personal.innerText(), /100 /);
+      assert.match(await personal.innerText(), /107 /);
       assert.match(await p.locator(".days-line b").nth(1).innerText(), /150 /);
       const inputs = p.locator(".inputs input");
+      assert.equal(
+        await inputs.first().inputValue(),
+        k === "pt" ? "96.000" : "96,000",
+      );
+      assert.equal(
+        await inputs.nth(1).inputValue(),
+        k === "pt" ? "5.000" : "5,000",
+      );
       await inputs.first().fill(k === "pt" ? "1.000" : "1,000");
       for (let i = 0; i < 7; i++) await inputs.nth(2).press("ArrowLeft");
       assert.equal(await inputs.nth(2).inputValue(), "53");
       const toggle = p.locator(".scale-expenses");
       assert.equal(await toggle.getAttribute("aria-checked"), "true");
-      assert.match(await toggle.innerText(), /43[.,]75%/);
+      assert.match(await toggle.innerText(), /62[.,]50%/);
       assert.equal(
         await inputs.nth(1).inputValue(),
-        k === "pt" ? "36,46" : "36.46",
+        k === "pt" ? "52,08" : "52.08",
       );
-      assert.equal(await p.locator(".calendar .paid").count(), 43);
-      assert.match(await personal.innerText(), /43 /);
+      assert.equal(await p.locator(".calendar .paid").count(), 49);
+      assert.match(await personal.innerText(), /49 /);
       await shot(k + "scaled", k === "pt" ? ".inputs" : "header");
       await inputs.first().fill("");
       await inputs.first().fill("96000");
-      assert.equal(await inputs.nth(1).inputValue(), "3500");
+      assert.equal(
+        await inputs.nth(1).inputValue(),
+        k === "pt" ? "5.000" : "5,000",
+      );
       await toggle.click();
       await inputs.first().fill("1000");
-      assert.equal(await inputs.nth(1).inputValue(), "3500");
+      assert.equal(
+        await inputs.nth(1).inputValue(),
+        k === "pt" ? "5.000" : "5,000",
+      );
       assert.equal(await p.locator(".calendar,.headline").count(), 0);
       assert.equal(await p.locator(".days-line").count(), 2);
       assert.match(await p.locator(".budget").innerText(), /77[.,]08/);
@@ -148,9 +177,15 @@ try {
       await toggle.click();
       await inputs.nth(1).fill("2500");
       await inputs.first().fill("36000");
-      assert.equal(await inputs.nth(1).inputValue(), "1250");
+      assert.equal(
+        await inputs.nth(1).inputValue(),
+        k === "pt" ? "1.250" : "1,250",
+      );
       await inputs.first().fill("72000");
-      assert.equal(await inputs.nth(1).inputValue(), "2500");
+      assert.equal(
+        await inputs.nth(1).inputValue(),
+        k === "pt" ? "2.500" : "2,500",
+      );
       await p.locator(".brackets summary").click();
       await shot(k + "brackets", ".brackets");
       await p.locator(".tax-days .switch button").last().click();
@@ -174,6 +209,20 @@ try {
     }
   }
   await p.setViewportSize({ width: 1320, height: 1000 });
+  await p.goto(host + "/countries/germany");
+  await p.waitForTimeout(300);
+  const quotes = p.locator(".marquee > div:first-child a");
+  assert.equal(await quotes.count(), 14);
+  for (const anchor of await quotes.all()) {
+    await anchor.focus();
+    await p.waitForSelector("#ticker-comparison");
+    const tip = await p.locator("#ticker-comparison").innerText();
+    assert.match(tip, /2026 · est./);
+    assert.match(tip, /2025/);
+    assert.doesNotMatch(tip, /2024/);
+    if (/KOR|DEU/.test(await anchor.innerText()))
+      await shot((await anchor.locator("b").innerText()) + "tip");
+  }
   await p.goto(host + "/sources?country=BR");
   await p.locator("header .picker").click();
   await p.locator("dialog[open] input").fill("canada");
@@ -189,12 +238,22 @@ try {
     await p.goto(host + "/my-taxes/" + name);
     const inputs = p.locator(".inputs input");
     assert.equal(await inputs.count(), 3);
-    const annual = Number(await inputs.first().inputValue());
-    const monthly = Number(await inputs.nth(1).inputValue());
+    const annual = Number(
+      (await inputs.first().inputValue()).replaceAll(",", ""),
+    );
+    const monthly = Number(
+      (await inputs.nth(1).inputValue()).replaceAll(",", ""),
+    );
     await inputs.first().fill(String(annual / 2));
-    assert.equal(Number(await inputs.nth(1).inputValue()), monthly / 2);
+    assert.equal(
+      Number((await inputs.nth(1).inputValue()).replaceAll(",", "")),
+      monthly / 2,
+    );
     await inputs.first().fill(String(annual));
-    assert.equal(Number(await inputs.nth(1).inputValue()), monthly);
+    assert.equal(
+      Number((await inputs.nth(1).inputValue()).replaceAll(",", "")),
+      monthly,
+    );
     await p.locator(".brackets summary").click();
     await shot(name + "brackets", ".brackets");
   }

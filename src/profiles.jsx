@@ -7,7 +7,7 @@ import US from "../data/US.json";
 import CA from "../data/CA.json";
 import MX from "../data/MX.json";
 import BR from "../data/BR.json";
-import { revenueGap } from "./gap.js";
+import { revenueGap, procurementScenario } from "./gap.js";
 import { calculate, time } from "./model.js";
 import {
   Picker,
@@ -23,7 +23,7 @@ export const profiles = { US, CA, MX, BR },
   supported = Object.keys(profiles),
   currencies = { US: "USD", BR: "BRL", MX: "MXN", CA: "CAD" };
 
-function NumericField({ label, value, set }) {
+function NumericField({ label, value, set, currency }) {
   const { pt } = useLocale();
   const [draft, edit] = useState(null);
   const parse = pt ? parseReal : parseEnglishAmount;
@@ -31,11 +31,17 @@ function NumericField({ label, value, set }) {
   return (
     <label>
       {label}
+      {currency && " · " + currency}
       <input
         type="text"
         inputMode="decimal"
         aria-invalid={invalid}
-        value={draft ?? (pt ? String(value).replace(".", ",") : value)}
+        value={
+          draft ??
+          new Intl.NumberFormat(pt ? "pt-BR" : "en-US", {
+            maximumFractionDigits: 2,
+          }).format(value)
+        }
         onBlur={() => edit(null)}
         onChange={(e) => {
           const raw = e.target.value;
@@ -115,11 +121,13 @@ function PersonalCalculator({ code, profile }) {
       <div className="split">
         <div className="panel inputs">
           <NumericField
+            currency={currencies[code]}
             label={tr("Annual gross income")}
             value={gross}
             set={G}
           />
           <NumericField
+            currency={currencies[code]}
             label={tr("Monthly expenses including tax")}
             value={monthly}
             set={setExpenses}
@@ -663,12 +671,15 @@ function GapMethod({ code, clocks, now, gdp }) {
     <>
       <h2>
         {names[code].name} ·{" "}
-        {t("Modeled revenue gap", "Lacuna de receita estimada")}
+        {t(
+          "Tax evasion · revenue gap scenario",
+          "Sonegação fiscal · cenário de arrecadação",
+        )}
       </h2>
       <p>
         {t(
-          "This scenario asks how much more revenue a government might collect if its corruption indicators matched stronger peers. Actual theft is unknown. A zero gap means the country meets the benchmark.",
-          "A simulação estima quanto o governo poderia arrecadar a mais se seus indicadores de corrupção alcançassem os dos pares mais bem avaliados. O desvio real é desconhecido. Uma lacuna zero indica que o país já atingiu a referência.",
+          "This scenario asks how much more revenue a government might collect if its corruption indicators matched stronger peers. Many factors affect revenue. This comparison cannot isolate intentional evasion. A zero gap means the country meets the benchmark.",
+          "A simulação estima quanto o governo poderia arrecadar a mais se seus indicadores de corrupção alcançassem os dos pares mais bem avaliados. Outros fatores afetam a arrecadação e o modelo não isola a sonegação intencional. Uma lacuna zero indica que o país já atingiu a referência.",
         )}
       </p>
       <p>
@@ -720,8 +731,74 @@ function GapMethod({ code, clocks, now, gdp }) {
         · {pct((forecast * model.fraction) / clock.total)}{" "}
         {t("of the annual tax clock", "da arrecadação anual estimada")}.{" "}
         {t(
-          "The clock spreads the annual gap evenly over the year. The trend and year-over-year change refer to the modeled gap as a share of GDP. A custom percentage replaces the model.",
-          "O relógio distribui a lacuna anual uniformemente pelo ano. A tendência e a variação anual usam a lacuna como proporção do PIB. Uma porcentagem personalizada substitui o modelo.",
+          "The clock spreads the annual gap evenly over the year. Both scenarios hold the model shares fixed and compare nominal year-to-date amounts. Changes reflect GDP growth. A custom percentage replaces the model.",
+          "O relógio distribui a lacuna anual uniformemente pelo ano. Os dois cenários mantêm as proporções fixas e comparam valores nominais acumulados até a mesma data. As variações refletem o crescimento do PIB. Uma porcentagem personalizada substitui o modelo.",
+        )}
+      </p>
+    </>
+  );
+}
+
+function ProcurementMethod({ code, clocks }) {
+  const { pt, num, money } = useLocale();
+  const t = (en, br) => (pt ? br : en);
+  const r = clocks[code];
+  if (!r.forecast) return null;
+  const p = procurementScenario(code);
+  const local = p.source === "OECD";
+  return (
+    <>
+      <h2>
+        {t(
+          "Stolen public money · kickback scenario",
+          "Dinheiro público desviado · cenário de propinas",
+        )}
+      </h2>
+      <p>
+        {r.year} · {money(r.forecast, r.currency)} × {num(p.share * 100, 3)}% ×{" "}
+        {num(p.rate * 100, 1)}% ≈ {money(r.forecast * p.fraction, r.currency)}
+      </p>
+      <p>
+        <a
+          href={
+            local
+              ? "https://sdmx.oecd.org/public/rest/data/OECD.GOV.GIP,DSD_GOV@DF_GOV_PPROC_YU,1.0/A..GPROC....?startPeriod=2007&format=csvfilewithlabels"
+              : "https://blogs.worldbank.org/en/developmenttalk/how-large-public-procurement"
+          }
+        >
+          {local
+            ? t(
+                "OECD · procurement as a share of GDP",
+                "OCDE · compras públicas em relação ao PIB",
+              )
+            : p.source === "group"
+              ? t(
+                  "World Bank · income group average",
+                  "Banco Mundial · média do grupo de renda",
+                )
+              : t(
+                  "World Bank · global share",
+                  "Banco Mundial · proporção mundial",
+                )}{" "}
+          · {p.year} ↗
+        </a>{" "}
+        {local
+          ? t(
+              "We apply this country’s procurement share to projected nominal GDP.",
+              "Aplicamos a parcela de compras públicas do país ao PIB nominal projetado.",
+            )
+          : t(
+              "Without a country observation we use a proxy. National spending may differ significantly.",
+              "Sem observação nacional, usamos uma aproximação. Os gastos do país podem ser muito diferentes.",
+            )}
+      </p>
+      <p>
+        <a href="https://documents1.worldbank.org/curated/en/850151531856335222/pdf/128558-REVISED-WB-CPIA-Report-July2018-ENG-final-web.pdf#page=49">
+          {t("World Bank · table D.1", "Banco Mundial · tabela D.1")} ↗
+        </a>{" "}
+        {t(
+          "The 2018 report lists expected gifts to secure public contracts at 1.8% of contract value across surveyed countries. We apply that historical benchmark to procurement and assume contractors recover the full cost through higher bids. Actual pass-through and theft are unknown. This scenario excludes other forms of diversion. Keep the two rows separate.",
+          "O relatório de 2018 indica que os presentes esperados para obter contratos públicos equivaliam a 1,8% do valor contratado nos países pesquisados. Aplicamos essa referência histórica às compras públicas e supomos repasse integral aos preços das propostas. O repasse e o desvio reais são desconhecidos. O cenário exclui outras formas de desvio. Não some as duas linhas.",
         )}
       </p>
     </>
@@ -753,17 +830,23 @@ export function Sources(props) {
         </details>
       )}
       <CorruptionIndicators code={code} />
-      {clocks[code] && <GapMethod {...props} />}
+      {clocks[code] && (
+        <>
+          <GapMethod {...props} />
+          <ProcurementMethod {...props} />
+        </>
+      )}
       <h2>{tr("Clock estimates")}</h2>
       <p>
-        {tr(
-          "We give each day of the current year an equal share of annual revenue. The clock uses the elapsed fraction of the day in the displayed time zone, including on daylight-saving transitions. National payment schedules are uneven. The ticker shows estimated collections since midnight and the annual percentage change in nominal receipts, without adjusting for inflation or currency movements.",
+        {t(
+          "The ticker compares estimated taxes since January 1 with the same local date and time a year earlier. Each amount equals annual revenue × elapsed days (including today’s fraction) ÷ days in that year. The percentage is the difference divided by the prior amount. We prorate published totals because receipts vary by filing date and comparable daily data are limited.",
+          "A faixa compara os tributos desde 1º de janeiro com a mesma data e hora local do ano anterior. Multiplicamos a receita anual pelos dias decorridos, incluindo a fração de hoje, e dividimos pelos dias do ano. A variação é a diferença dividida pelo valor anterior. Rateamos os totais anuais porque a arrecadação varia conforme os vencimentos e faltam dados diários comparáveis.",
         )}
       </p>
       <p>
         {t(
-          "The ticker compares annual totals. National accounts supply completed quarters of nominal GDP where available. We spread the remaining forecast over unreported days. The year-to-date share compares taxes and GDP over the same period.",
-          "A faixa de cotações compara totais anuais. Usamos as contas nacionais para os trimestres disponíveis do PIB nominal. Distribuímos o saldo da projeção pelos dias sem dados publicados. A proporção acumulada compara tributos e PIB no mesmo período.",
+          "With equal year lengths, this model gives the same growth rate as the annual comparison. It cannot track daily changes in collections. National accounts supply completed quarters of nominal GDP where available. We spread the remaining forecast over unreported days. The year-to-date share compares taxes and GDP over the same period.",
+          "Em anos com a mesma duração, a variação corresponde à dos totais anuais. O modelo não capta oscilações diárias na arrecadação. Usamos as contas nacionais para os trimestres disponíveis do PIB nominal. Distribuímos o saldo da projeção pelos dias sem dados publicados. A proporção acumulada compara tributos e PIB no mesmo período.",
         )}
       </p>
       <h2>{tr("What updates automatically?")}</h2>

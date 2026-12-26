@@ -1,3 +1,4 @@
+import { signals } from "./projection.js";
 import React from "react";
 import { useLocale } from "./locale.js";
 import { counterAt, gdpToDate } from "./current.js";
@@ -24,14 +25,20 @@ export function ClockSources({
       </p>
     );
   const { currency: cur } = r;
+  const base = { ...r, ...r.basis };
+  const signal = signals[r.signal];
+  const prev = gdp?.[r.year - 1];
   const period = clockAmounts(r, now, now, code);
   const { year, amounts } = period;
   const row = gdp?.[year];
   const economy = row?.currency === cur && gdpToDate(row, period);
   const comparator = code === "BR" ? counterAt(impostometro, now) : null;
   const fmt = (v) => magnitude(v, cur, 2) || money(v, cur);
-  const ratio = r.taxGDP > 0 ? num(r.taxGDP, 2) + "% " + tr("of GDP") : null;
-  const implied = ratio ? magnitude((r.total * 100) / r.taxGDP, cur, 2) : null;
+  const ratio =
+    base.taxGDP > 0 ? num(base.taxGDP, 2) + "% " + tr("of GDP") : null;
+  const implied = ratio
+    ? magnitude((base.total * 100) / base.taxGDP, cur, 2)
+    : null;
   return (
     <>
       <section id="clock" className="macro-info">
@@ -161,16 +168,63 @@ export function ClockSources({
         <h2>
           {tr("Annual basis for")} {names[code].name}
         </h2>
-        <p>
-          {basis(r, { tr, money })}{" "}
-          {tr(
-            "The clock applies this annual pace to the current year. Actual receipts vary by filing date.",
-          )}
-        </p>
+        {r.basis && (
+          <>
+            <p>
+              {year} · {pt ? "Projeção anual" : "Annual projection"} ≈{" "}
+              {money(r.total, cur)}
+              {" · "}
+              {r.year - 1}
+              {r.priorEstimated ? " · est." : ""} ≈ {money(r.prior, cur)}
+            </p>
+            <p>
+              {r.rolled
+                ? pt
+                  ? "Atualizamos a projeção anterior pelo crescimento do PIB nominal."
+                  : "We scale the previous projection by nominal GDP growth."
+                : r.priorEstimated
+                  ? pt
+                    ? "Aplicamos a última proporção de tributos no PIB aos dois anos."
+                    : "We apply the last available tax-to-GDP share to both years."
+                  : pt
+                    ? "Projetamos a arrecadação do ano anterior pelo crescimento do PIB nominal."
+                    : "We scale the previous year’s receipts by nominal GDP growth."}{" "}
+              {r.priorGDP && (
+                <>
+                  {pt ? "PIB" : "GDP"} · {r.year - 1} {fmt(r.priorGDP)} →{" "}
+                  {r.year} {fmt(r.forecast)}.{" "}
+                  <a
+                    href={
+                      prev?.url ||
+                      "https://www.imf.org/en/publications/weo/weo-database"
+                    }
+                  >
+                    {prev?.source} ↗
+                  </a>
+                </>
+              )}
+            </p>
+            {signal && (
+              <p>
+                <a href={signal.url}>{signal.source} ↗</a>
+                {" · "}
+                {pt
+                  ? "Usamos a variação federal como aproximação para o governo central e o crescimento nominal do PIB para as demais esferas. Nos EUA usamos também o crescimento das contribuições para os fundos sociais. Os pesos das categorias disponíveis refletem os dados federais. Ajustamos a soma ao total projetado. Os períodos fiscais podem variar."
+                  : "Federal growth approximates central government growth. Other levels follow nominal GDP, except US social funds, which follow social insurance receipts. Available federal categories guide relative weights, rescaled to the projected total. Reporting periods differ."}
+                {code === "CA" &&
+                  (pt
+                    ? " O orçamento apresenta projeções."
+                    : " Budget figures are forecasts.")}
+              </p>
+            )}
+          </>
+        )}
+        <p>{basis(base, { tr, money })}</p>
         {ratio && (
           <p>
-            {r.year} · {tr("Annual tax revenue")} ≈ {magnitude(r.total, cur)} ·{" "}
-            {tr("Implied GDP")} ≈ {implied} · {ratio}
+            {base.year} · {tr("Annual tax revenue")} ≈{" "}
+            {magnitude(base.total, cur)} · {tr("Implied GDP")} ≈ {implied} ·{" "}
+            {ratio}
           </p>
         )}
         {r.population > 0 && (
@@ -178,22 +232,23 @@ export function ClockSources({
             {tr(
               "Per capita divides estimated taxes since January 1 by the population of",
             )}{" "}
-            {num(r.population)} {tr("residents in")} {r.popYear}.
+            {num(r.population)} {tr("residents in")} {r.popYear}.{" "}
+            {r.popSource && (
+              <a href={r.popSource}>
+                {pt ? "População residente" : "Resident population"} ↗
+              </a>
+            )}
           </p>
         )}
         {r.categories.length > 0 && (
           <p>
-            {tr(
-              "Windows scale both annual totals to the same duration. They cannot measure recent changes. Annual change compares",
-            )}{" "}
-            {r.year} {tr("with")} {r.year - 1}
-            {r.source === "tesouro"
-              ? tr(
-                  ". Trends compare the two Treasury estimates. Components are rounded separately. Select a row for totals.",
-                )
-              : tr(
-                  ". Trends show available annual values since 2000. Rows may omit unallocated amounts. Select a row for totals.",
-                )}
+            {pt
+              ? "As janelas usam médias diárias. A variação compara os acumulados até a mesma data em"
+              : "The windows use average daily rates. Growth compares the same year-to-date period in"}{" "}
+            {r.year} {tr("with")} {r.year - 1}.{" "}
+            {pt
+              ? "Os gráficos incluem estimativas. Diferenças entre as parcelas disponíveis e o total aparecem como valores não atribuídos ou ajustes líquidos."
+              : "Trends include projections. Unallocated amounts and net adjustments reconcile the available components with the total."}
           </p>
         )}
         {code === "US" && (

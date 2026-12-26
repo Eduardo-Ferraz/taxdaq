@@ -105,9 +105,9 @@ try {
   const income = p.locator(".inputs input").first();
   await income.fill("105.000,25");
   await income.blur();
-  assert.equal(await income.inputValue(), "105000,25");
+  assert.equal(await income.inputValue(), "105.000,25");
   await lang("en");
-  assert.equal(await income.inputValue(), "105000.25");
+  assert.equal(await income.inputValue(), "105,000.25");
   await lang("pt-BR");
   await shot("personal");
   await go("/pt-br/hidden-tax/brazil");

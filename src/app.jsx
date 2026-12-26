@@ -8,7 +8,7 @@ import {
 import React, { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Clock, Ticker } from "./clock.jsx";
-import { codes, link, slug } from "./model.js";
+import { codes, link, slug, time } from "./model.js";
 import { Picker, Flag, Select } from "./common.jsx";
 import {
   profiles,
@@ -148,16 +148,41 @@ function Shell({
       },
       section === "/" ? 80 : 1500,
     );
-    let update = setInterval(async () => {
-      if (document.hidden) return;
+    let observed = clocks,
+      refreshed = Date.now(),
+      busy = false;
+    async function updateFeeds() {
+      if (document.hidden || busy) return;
+      const at = Date.now();
+      if (
+        at - refreshed < 900000 &&
+        !Object.keys(observed).some(
+          (k) => +time(at, k).year !== observed[k].year,
+        )
+      )
+        return;
+      busy = true;
       try {
-        let r = await fetch("/api/feeds?country=" + code);
-        if (r.ok) D(await r.json());
-      } catch {}
-    }, 900000);
+        const response = await fetch("/api/feeds?country=" + code, {
+          cache: "no-store",
+        });
+        if (response.ok) {
+          const next = await response.json();
+          observed = next.clocks;
+          refreshed = at;
+          D(next);
+        }
+      } catch {
+      } finally {
+        busy = false;
+      }
+    }
+    const update = setInterval(updateFeeds, 15000);
+    document.addEventListener("visibilitychange", updateFeeds);
     return () => {
       clearInterval(timer);
       clearInterval(update);
+      document.removeEventListener("visibilitychange", updateFeeds);
     };
   }, []);
   const href = (p) => url(route(p, code));
