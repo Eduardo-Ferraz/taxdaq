@@ -26,7 +26,7 @@ import impostometro from "./data/impostometro.json";
 import { fetchGDP, fetchCounter } from "./src/current.js";
 import manifest from "./dist/.vite/manifest.json";
 const client = manifest["src/client.jsx"];
-const host = "https://taxdaq.tokens4humanity.com";
+const host = "https://taxdaq.org";
 const fallback = { clocks, daily, gdp, impostometro },
   paths = [
     ...Object.keys(routeNames),

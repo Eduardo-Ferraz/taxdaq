@@ -4,6 +4,9 @@ import { writeFileSync } from "node:fs";
 import { procurementScenario, revenueGap } from "../src/gap.js";
 const report = new Map();
 const host = process.env.HOST || "http://localhost:19348";
+const origin = "https://taxdaq.org";
+const robots = await (await fetch(host + "/robots.txt")).text();
+assert.ok(robots.includes("Sitemap: " + origin + "/sitemap.xml"));
 const xml = await (await fetch(host + "/sitemap.xml")).text();
 const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
 assert.ok(urls.length >= 432);
@@ -16,10 +19,29 @@ async function check() {
     const canonical = queue.shift(),
       pathname = new URL(canonical).pathname;
     try {
+      assert.equal(new URL(canonical).origin, origin);
       const r = await fetch(host + pathname);
       const body = await r.text();
       assert.equal(r.status, 200);
+      assert.ok(body.includes('property="og:url" content="' + canonical + '"'));
+      assert.ok(
+        body.includes(
+          'property="og:image" content="' + origin + '/tributum.webp"',
+        ),
+      );
+      for (const [, href] of body.matchAll(
+        /<link rel="alternate" [^>]*href="([^"]+)"/g,
+      ))
+        assert.equal(new URL(href).origin, origin);
+      const metadata = JSON.parse(
+        body.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1],
+      );
+      assert.equal(metadata.url, canonical);
       const lang = pathname.startsWith("/pt-br") ? "pt-BR" : "en";
+      const footer = body.match(/<footer[^>]*>(.*?)<\/footer>/s)?.[1];
+      assert.ok(footer?.includes('href="https://tokens4humanity.com/"'));
+      assert.ok(footer.includes(lang === "pt-BR" ? "Criado por" : "Created by"));
+      assert.ok(footer.includes('aria-label="TOKENS4HUMANITY"'));
       assert.equal(r.headers.get("content-language"), lang);
       assert.ok(body.includes('<html lang="' + lang + '">'));
       for (const alt of ["en", "pt-BR"])

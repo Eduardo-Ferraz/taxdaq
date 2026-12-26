@@ -144,7 +144,7 @@ async function json(url) {
   const res = await fetch(url, {
     headers: {
       Accept: "application/json",
-      "User-Agent": "TAXDAQ/1.0 (+https://taxdaq.tokens4humanity.com/sources)",
+      "User-Agent": "TAXDAQ/1.0 (+https://taxdaq.org/sources)",
       ...(url.includes("impostometro")
         ? { "X-Requested-With": "XMLHttpRequest" }
         : {}),

@@ -578,7 +578,7 @@ footer {
 footer.wrap {
   margin-top: 65px;
 }
-footer div {
+footer > div:first-child {
   margin-right: auto;
   color: #9398a1;
 }
@@ -587,6 +587,38 @@ footer b {
 }
 footer a {
   color: var(--dim);
+}
+.footer-links {
+  display: flex;
+  gap: inherit;
+}
+.creator {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 0;
+}
+.creator .tokens {
+  width: 130px;
+  height: 13px;
+  background: url("/tokens.webp") center / 114% no-repeat;
+  filter: invert(1) hue-rotate(180deg) contrast(1.3) brightness(1.15);
+}
+@media (max-width: 980px) {
+  footer {
+    flex-direction: column;
+    gap: 16px;
+  }
+  footer > div:first-child {
+    margin-right: 0;
+  }
+}
+@media (max-width: 500px) {
+  .footer-links {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    text-align: center;
+  }
 }
 dialog {
   background: var(--card);
@@ -1338,13 +1370,6 @@ td .flag {
   }
   h2 {
     font-size: 21px;
-  }
-  footer {
-    font-size: 12px;
-    gap: 16px;
-  }
-  footer div {
-    width: 100%;
   }
   .page p,
   .story > div {

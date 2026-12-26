@@ -7,10 +7,7 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({
   channel: "chrome",
   args: process.env.TAXDAQ_IP
-    ? [
-        "--host-resolver-rules=MAP taxdaq.tokens4humanity.com " +
-          process.env.TAXDAQ_IP,
-      ]
+    ? ["--host-resolver-rules=MAP taxdaq.org " + process.env.TAXDAQ_IP]
     : [],
 });
 const p = await browser.newPage({
@@ -67,7 +64,7 @@ const lang = async (l) => {
   await p.waitForSelector('html[lang="' + l + '"]');
   assert.equal(
     await p.locator("link[rel=canonical]").getAttribute("href"),
-    "https://taxdaq.tokens4humanity.com" + new URL(p.url()).pathname,
+    "https://taxdaq.org" + new URL(p.url()).pathname,
   );
 };
 try {

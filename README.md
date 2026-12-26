@@ -1,10 +1,10 @@
 # TAXDAQ
 
-[Follow the money.](https://taxdaq.tokens4humanity.com) An independent Tokens4Humanity project researching how governments collect taxes, how they spend them, and what citizens receive in return.
+[Follow the money.](https://taxdaq.org) An independent Tokens4Humanity project researching how governments collect taxes, how they spend them, and what citizens receive in return.
 
-[![TAXDAQ dashboard showing the live US tax estimate, collection rates and tax categories](docs/taxdaq-desktop.png)](https://taxdaq.tokens4humanity.com)
+[![TAXDAQ dashboard showing the live US tax estimate, collection rates and tax categories](docs/taxdaq-desktop.png)](https://taxdaq.org)
 
-[Português (Brasil)](https://taxdaq.tokens4humanity.com/pt-br) · [Brasil](https://taxdaq.tokens4humanity.com/pt-br/countries/brazil)
+[Português (Brasil)](https://taxdaq.org/pt-br) · [Brasil](https://taxdaq.org/pt-br/countries/brazil)
 
 The browser’s language preferences select English or Brazilian Portuguese on the first visit. The language switch remembers a choice for one year. Cloudflare’s country code selects the initial clock independently, with the US as the fallback. Visitors can change either setting.
 
@@ -12,19 +12,19 @@ The browser’s language preferences select English or Brazilian Portuguese on t
 
 The ticker compares estimated taxes since January 1 with the same local date and time a year earlier. We prorate each annual total by its own calendar length. For 2026, 76 prior totals come directly from OECD annual data. Brazil uses its Treasury estimate and Albania uses a published ratio with GDP. The remaining 111 use the last compatible tax share and each year’s GDP. The baseline audit covers all 189 clocks. The clock estimates a uniform daily pace. Actual receipts vary by filing date. OECD series include compulsory social contributions. The fallback uses same-year nominal GDP and the UNU-WIDER or World Bank tax ratio in current USD. Coverage and vintages vary. The US Treasury panel compares gross cash deposits in reported periods and includes separately labeled department accounts. It cannot be added to the clock.
 
-[Brazil’s dashboard](https://taxdaq.tokens4humanity.com/countries/brazil) uses the Treasury’s 2025 estimate as the base for its 2026 projection. For Brazil, Canada, Mexico and the US, [federal reports](src/projection.js) inform the federal component. The other clocks use nominal GDP growth. The [Brazil Sources page](https://taxdaq.tokens4humanity.com/sources?country=BR#clock) shows the São Paulo Commercial Association’s Impostômetro as a live cross-check. International tax comparisons for Brazil use OECD observations. The header compares year-to-date estimates of nominal GDP and taxes over the same local period.
+[Brazil’s dashboard](https://taxdaq.org/countries/brazil) uses the Treasury’s 2025 estimate as the base for its 2026 projection. For Brazil, Canada, Mexico and the US, [federal reports](src/projection.js) inform the federal component. The other clocks use nominal GDP growth. The [Brazil Sources page](https://taxdaq.org/sources?country=BR#clock) shows the São Paulo Commercial Association’s Impostômetro as a live cross-check. International tax comparisons for Brazil use OECD observations. The header compares year-to-date estimates of nominal GDP and taxes over the same local period.
 
 For the 2026 release, 182 clocks have IMF nominal GDP forecasts. Seven additional clocks use [reviewed supplements](src/supplements.js). The indirect estimates for Cuba and Niue carry substantial uncertainty. Cuba uses the deficit and approximate GDP share from one CEEC projection. Niue uses the Asian Development Bank’s 2025 current-price estimate with projected real growth and consumer inflation as a proxy for the GDP deflator. Completed quarters take precedence, with the remaining annual forecast spread across unreported days. The country’s Sources page shows the calculation and any exceptions. GDP series and currencies have different revision schedules.
 
-[Compare countries](https://taxdaq.tokens4humanity.com/countries?indicator=workerDays&year=2025) using the net personal tax rate at the OECD average wage or the economy-wide tax share. Each rate is expressed in calendar days out of 365. The tax-to-HDI ratio pairs observations by year and source. The [two loss scenarios](https://taxdaq.tokens4humanity.com/sources?country=BR#leak) model a broad revenue gap and possible kickbacks in public contracts. Neither measures observed crime. Each permits a custom percentage.
+[Compare countries](https://taxdaq.org/countries?indicator=workerDays&year=2025) using the net personal tax rate at the OECD average wage or the economy-wide tax share. Each rate is expressed in calendar days out of 365. The tax-to-HDI ratio pairs observations by year and source. The [two loss scenarios](https://taxdaq.org/sources?country=BR#leak) model a broad revenue gap and possible kickbacks in public contracts. Neither measures observed crime. Each permits a custom percentage.
 
-[My Taxes](https://taxdaq.tokens4humanity.com/my-taxes/brazil) shows the selected 2026 tax bands and a personal calendar. Monthly spending scales with gross income using each example’s starting ratio. Brazil starts at R$96,000 a year and R$5,000 a month (62.5%). Editing spending updates that ratio. Turn off scaling for a fixed monthly budget. If spending exceeds take-home pay, the calendar pauses until the figures fit. The IBPT benchmark covers an additional set of Brazilian consumption and property taxes. [Spending](https://taxdaq.tokens4humanity.com/spending/brazil) shows the tax-to-HDI trend. The full calculators and spending studies cover the US, Brazil, Canada and Mexico. Other countries retain available benchmarks and ratios.
+[My Taxes](https://taxdaq.org/my-taxes/brazil) shows the selected 2026 tax bands and a personal calendar. Monthly spending scales with gross income using each example’s starting ratio. Brazil starts at R$96,000 a year and R$5,000 a month (62.5%). Editing spending updates that ratio. Turn off scaling for a fixed monthly budget. If spending exceeds take-home pay, the calendar pauses until the figures fit. The IBPT benchmark covers an additional set of Brazilian consumption and property taxes. [Spending](https://taxdaq.org/spending/brazil) shows the tax-to-HDI trend. The full calculators and spending studies cover the US, Brazil, Canada and Mexico. Other countries retain available benchmarks and ratios.
 
 The initial extract covers 189 clocks. 141 have OECD category detail. Missing values are separate from reported zeroes. International indicators cover 1990 through 2025 where available. Comparative rankings use same-year pairs, unweighted Pearson correlation and adjustable peer percentiles. The profiles cover selected historical changes and local tax scenarios. They are educational and cannot determine individual liabilities.
 
 - [US](research/US.md) · [Canada](research/CA.md) · [Mexico](research/MX.md) · [Brazil](research/BR.md)
-- [Data sources and assumptions](https://taxdaq.tokens4humanity.com/sources) · [Series URLs](data/sources.json)
-- [Search the site](https://taxdaq.tokens4humanity.com/sitemap) · [Crawler sitemap](https://taxdaq.tokens4humanity.com/sitemap.xml)
+- [Data sources and assumptions](https://taxdaq.org/sources) · [Series URLs](data/sources.json)
+- [Search the site](https://taxdaq.org/sitemap) · [Crawler sitemap](https://taxdaq.org/sitemap.xml)
 
 ## Run locally
 

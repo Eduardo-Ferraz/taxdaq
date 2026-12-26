@@ -6,7 +6,7 @@
   "preview_urls": false,
   "workers_dev": false,
   "routes": [
-    { "pattern": "taxdaq.tokens4humanity.com", "custom_domain": true },
+    { "pattern": "taxdaq.org", "custom_domain": true },
   ],
   "assets": { "directory": "dist", "binding": "ASSETS" },
   "triggers": {

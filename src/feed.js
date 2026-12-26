@@ -286,7 +286,7 @@ export async function refresh(key) {
     let r = await fetch(url, {
       headers: {
         "User-Agent":
-          "TAXDAQ/1.0 (+https://taxdaq.tokens4humanity.com/sources)",
+          "TAXDAQ/1.0 (+https://taxdaq.org/sources)",
         Accept: url === treasury ? "application/json" : "text/csv",
       },
       signal: AbortSignal.timeout(55000),

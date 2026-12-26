@@ -254,11 +254,21 @@ function Shell({
         <div>
           <b>TAXDAQ</b> &nbsp; {tr("Follow the money.")}
         </div>
-        <a href={href("/hidden-tax")}>{tr("Hidden taxes")}</a>
-        <a href={href("/efficiency")}>{tr("Efficiency")}</a>
-        <a href={href("/sources")}>{tr("Method & sources")}</a>
-        <a href={url("/sitemap")}>{tr("Site map")}</a>
-        <a href="https://tokens4humanity.com">Tokens4Humanity ↗</a>
+        <div className="footer-links">
+          <a href={href("/hidden-tax")}>{tr("Hidden taxes")}</a>
+          <a href={href("/efficiency")}>{tr("Efficiency")}</a>
+          <a href={href("/sources")}>{tr("Method & sources")}</a>
+          <a href={url("/sitemap")}>{tr("Site map")}</a>
+        </div>
+        <a
+          className="creator"
+          href="https://tokens4humanity.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {tr("Created by")}
+          <span className="tokens" role="img" aria-label="TOKENS4HUMANITY" />
+        </a>
       </footer>
     </>
   );
