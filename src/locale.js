@@ -68,16 +68,20 @@ function locale(lang) {
           enSign(cur).trim()) + " "
       : enSign(cur);
   const money = (v, cur, d = 0) => (v == null ? "—" : sign(cur) + num(v, d));
-  const short = (v, cur = "USD") => {
+  const short = (v, cur = "USD", unscaledDigits = 0) => {
     for (let [n, en, br] of [
       [1e15, "Q", " qua"],
       [1e12, "T", " tri"],
       [1e9, "B", " bi"],
       [1e6, "M", " mi"],
       [1e3, "k", "k"],
-    ])
-      if (Math.abs(v) >= n) return money(v / n, cur, 2) + (pt ? br : en);
-    return money(v, cur);
+    ]) {
+      // Promote a rate when rounding in the smaller unit would display 1,000.00.
+      const threshold = unscaledDigits === 2 ? n - 0.005 * (n / 1000) : n;
+      if (Math.abs(v) >= threshold)
+        return money(v / n, cur, 2) + (pt ? br : en);
+    }
+    return money(v, cur, unscaledDigits);
   };
   const magnitude = (v, cur, precision) => {
     if (v == null || v < 1000) return null;

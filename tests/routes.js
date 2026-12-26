@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { time, names, ytdComparison } from "../src/model.js";
+import { forLanguage } from "../src/locale.js";
 import { writeFileSync } from "node:fs";
 import { procurementScenario, revenueGap } from "../src/gap.js";
 const report = new Map();
@@ -40,7 +41,9 @@ async function check() {
       const lang = pathname.startsWith("/pt-br") ? "pt-BR" : "en";
       const footer = body.match(/<footer[^>]*>(.*?)<\/footer>/s)?.[1];
       assert.ok(footer?.includes('href="https://tokens4humanity.com/"'));
-      assert.ok(footer.includes(lang === "pt-BR" ? "Criado por" : "Created by"));
+      assert.ok(
+        footer.includes(lang === "pt-BR" ? "Criado por" : "Created by"),
+      );
       assert.ok(footer.includes('aria-label="TOKENS4HUMANITY"'));
       assert.equal(r.headers.get("content-language"), lang);
       assert.ok(body.includes('<html lang="' + lang + '">'));
@@ -52,7 +55,10 @@ async function check() {
           body.includes('rel="canonical" href="' + canonical + '"') &&
           body.includes("application/ld+json"),
       );
-      if (/^\/countries\/[^/]+$/.test(pathname)) {
+      const title = body.match(/<title>(.*?)<\/title>/)?.[1];
+      assert.ok(title && !titles.has(title));
+      titles.add(title);
+      if (/^\/(pt-br\/)?countries\/[^/]+$/.test(pathname)) {
         const { code, clocks, start } = JSON.parse(
           body.match(
             /<script type="application\/json" id="initial">(.*?)<\/script>/s,
@@ -60,6 +66,21 @@ async function check() {
         );
         const r = clocks[code];
         const period = time(start, code);
+        const { short, money } = forLanguage(lang);
+        const strip = body.match(/<div class="stats">(.*?)<\/div>/s)?.[1];
+        const rate = r.total / (period.days * 86400);
+        for (const seconds of [1, 60, 3600, 86400]) {
+          const value = rate * seconds;
+          assert.ok(
+            strip?.includes(" · " + money(value, r.currency, 2) + '"'),
+            code,
+          );
+          assert.ok(
+            strip.includes(">" + short(value, r.currency, 2) + "</strong>"),
+            code,
+          );
+        }
+        if (lang !== "en") continue;
         assert.equal(r.year, Number(period.year));
         assert.ok(r.total > 0 && r.prior > 0 && r.population > 0, code);
         const { amount, prior } = ytdComparison(r, period);
@@ -118,9 +139,6 @@ async function check() {
           canonical,
         ]);
       }
-      const title = body.match(/<title>(.*?)<\/title>/)?.[1];
-      assert.ok(title && !titles.has(title));
-      titles.add(title);
     } catch (e) {
       bad.push([pathname, String(e)]);
     }

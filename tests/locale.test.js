@@ -80,3 +80,22 @@ test("English amounts support grouped income and cents", () => {
   assert.equal(parseEnglishAmount("1,00"), null);
   assert.equal(parseEnglishAmount("-1"), null);
 });
+
+test("Collection rates round to two decimals, including small amounts and unit boundaries", () => {
+  const en = forLanguage("en");
+  for (const [amount, expected] of [
+    [0.2, "0.20"],
+    [999.99, "999.99"],
+    [999.999, "1.00k"],
+    [144259, "144.26k"],
+    [999995, "1.00M"],
+    [8655519, "8.66M"],
+    [519331155, "519.33M"],
+    [12463947715, "12.46B"],
+    [2e12, "2.00T"],
+  ])
+    assert.equal(en.short(amount, "BRL", 2), "R$" + expected);
+  assert.equal(br.short(144259, "BRL", 2), "R$ 144,26k");
+  assert.equal(br.short(8655519, "BRL", 2), "R$ 8,66 mi");
+  assert.equal(en.short(120, "USD"), "$120");
+});

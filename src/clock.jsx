@@ -473,8 +473,79 @@ function Board({ code, r, daily, ratio, fractions }) {
     </section>
   );
 }
+const CollectionRates = React.memo(function CollectionRates({ rate, cur }) {
+  const { tr, money, short } = useLocale();
+  const [active, setActive] = useState(null);
+  useEffect(() => {
+    if (active === null) return;
+    const dismiss = (event) => {
+      if (event.key === "Escape" || !event.target.closest(".stats button"))
+        setActive(null);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", dismiss);
+    };
+  }, [active]);
+  return (
+    <div className="stats">
+      {[
+        [Activity, tr("Per second"), 1],
+        [Timer, tr("Per minute"), 60],
+        [Clock3, tr("Per hour"), 3600],
+        [CalendarDays, tr("Per day"), 86400],
+      ].map(([Icon, label, n], index) => {
+        const amount = rate * n;
+        const compact = short(amount, cur, 2);
+        const full = money(amount, cur, 2);
+        const open = active === n;
+        return (
+          <button
+            key={n}
+            type="button"
+            aria-label={label + " · " + full}
+            aria-expanded={open}
+            onPointerEnter={(e) => {
+              if (e.pointerType === "mouse") setActive(n);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse") setActive(null);
+            }}
+            onFocus={(e) => {
+              if (e.currentTarget.matches(":focus-visible")) setActive(n);
+            }}
+            onBlur={() => setActive(null)}
+            onClick={() => setActive(open ? null : n)}
+          >
+            <span className="rate-label">
+              <Icon size={17} />
+              {label}
+            </span>
+            <strong
+              key={compact}
+              style={{
+                "--fit": 154 / compact.length + "cqi",
+                animationDelay: index * 45 + "ms",
+              }}
+            >
+              {compact}
+            </strong>
+            {open && (
+              <span className="rate-full" aria-hidden="true">
+                {full}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+});
+
 export function Clock({ code, clocks, daily, now, opened, gdp: forecasts }) {
-  const { tr, pt, num, money, sign, magnitude, names, url } = useLocale();
+  const { tr, pt, num, sign, magnitude, names, url } = useLocale();
 
   const [period, P] = useState("today"),
     [reverse, R] = useState(false);
@@ -596,30 +667,7 @@ export function Clock({ code, clocks, daily, now, opened, gdp: forecasts }) {
           />
         </div>
       </div>
-      <div className="stats">
-        {[
-          [Activity, tr("Per second"), 1],
-          [Timer, tr("Per minute"), 60],
-          [Clock3, tr("Per hour"), 3600],
-          [CalendarDays, tr("Per day"), 86400],
-        ].map(([Icon, label, n]) => (
-          <div key={label}>
-            <div>
-              <Icon size={17} />
-              {label}
-            </div>
-            <strong
-              style={{
-                "--fit":
-                  154 / money(rate * n, cur, rate * n < 10 ? 2 : 0).length +
-                  "cqi",
-              }}
-            >
-              {money(rate * n, cur, rate * n < 10 ? 2 : 0)}
-            </strong>
-          </div>
-        ))}
-      </div>
+      <CollectionRates rate={rate} cur={cur} />
       <Board
         code={code}
         r={{ ...r, days }}

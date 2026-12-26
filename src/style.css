@@ -427,20 +427,80 @@ nav .active:after {
   padding: 24px 0;
   margin-bottom: 42px;
 }
-.stats > div {
+.stats > button {
+  position: relative;
+  text-align: left;
   padding: 0 10%;
   border-right: 1px solid #303236;
   min-width: 0;
 }
-.stats > div:last-child {
+.stats > button:last-child {
   border: 0;
 }
-.stats > div > div {
+.stats .rate-label {
   display: flex;
   align-items: center;
   gap: 9px;
   color: #b0b4bc;
   font-size: 14px;
+}
+.stats > button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.stats > button[aria-expanded="true"] {
+  z-index: 1;
+}
+.rate-full {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 12px;
+  border: 1px solid #393e46;
+  border-radius: 8px;
+  background: #171a20;
+  box-shadow: 0 4px 14px #0005;
+  color: var(--fg);
+  font: 14px var(--mono);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.stats > button:first-child .rate-full {
+  left: 6%;
+  transform: none;
+}
+.stats > button:last-child .rate-full {
+  left: auto;
+  right: 6%;
+  transform: none;
+}
+@media (max-width: 740px) {
+  .stats > button:nth-child(n + 3) .rate-full {
+    top: calc(100% - 5px);
+    bottom: auto;
+  }
+  .stats > button:nth-child(3) .rate-full {
+    left: 6%;
+    transform: none;
+  }
+  .stats > button:nth-child(2) .rate-full {
+    left: auto;
+    right: 6%;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stats strong {
+    animation: rate-arrival 420ms ease-out backwards;
+  }
+  @keyframes rate-arrival {
+    from {
+      color: var(--gold);
+      transform: translateY(3px);
+    }
+  }
 }
 .stats svg {
   color: var(--gold);
@@ -1091,7 +1151,7 @@ td .flag {
     width: 38vw;
     top: 7%;
   }
-  .stats > div {
+  .stats > button {
     padding: 0 7%;
   }
   .stats strong {
@@ -1172,7 +1232,7 @@ td .flag {
   .hero .switch {
     margin-top: 24px;
   }
-  .stats > div > div {
+  .stats .rate-label {
     font-size: 13px;
   }
   .stats {
@@ -1199,20 +1259,20 @@ td .flag {
     gap: 0;
     padding: 0;
   }
-  .stats > div {
+  .stats > button {
     padding: 17px;
   }
-  .stats > div:nth-child(2) {
+  .stats > button:nth-child(2) {
     border-right: 0;
   }
-  .stats > div:nth-child(-n + 2) {
+  .stats > button:nth-child(-n + 2) {
     border-bottom: 1px solid var(--rule);
   }
   .stats strong {
     font-size: clamp(16px, 4.35vw, 22px);
     margin-top: 7px;
   }
-  .stats > div > div {
+  .stats .rate-label {
     font-size: 12px;
   }
   .stats svg {
@@ -1443,7 +1503,7 @@ td .flag {
     padding: 8px 6px;
     font-size: 11px;
   }
-  .stats > div {
+  .stats > button {
     padding: 13px 10px;
   }
   .stats strong {
@@ -1485,7 +1545,7 @@ td .flag {
   }
 }
 .heroin,
-.stats > div {
+.stats > button {
   container-type: inline-size;
 }
 .digits {
@@ -1703,7 +1763,7 @@ header .picker span {
   html:lang(pt) .quote.labels > span {
     font-size: 10px;
   }
-  html:lang(pt) .stats > div {
+  html:lang(pt) .stats > button {
     padding-inline: 11px;
   }
 }
