@@ -2106,6 +2106,15 @@ header .picker span {
     font-size: 26px;
   }
 }
+.leak .up {
+  color: var(--red);
+}
+.leak .down {
+  color: var(--green);
+}
+.flat {
+  color: var(--dim);
+}
 .leak {
   margin-top: 32px;
 }
@@ -2280,8 +2289,5 @@ header .picker span {
   }
   .leak button.quote > span:first-child small {
     font-size: 10px;
-  }
-  .leak button.quote > span:first-child {
-    hyphens: auto;
   }
 }

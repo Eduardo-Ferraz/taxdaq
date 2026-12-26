@@ -3,7 +3,6 @@ import React, { useState, useEffect } from "react";
 import {
   Activity,
   ReceiptText,
-  HandCoins,
   Landmark,
   Pause,
   Play,
@@ -47,6 +46,7 @@ function Change({ a, b }) {
 
   if (!(b > 0) || a == null) return <span>—</span>;
   const v = 100 * (a / b - 1);
+  if (v === 0) return <span className="flat">{num(0, 2)}%</span>;
   return (
     <span className={v >= 0 ? "up" : "down"}>
       {v >= 0 ? "▲" : "▼"} {num(Math.abs(v), 2)}%
@@ -215,7 +215,12 @@ function Spark({ series = [], up }) {
     )
     .join("");
   return (
-    <svg className={"spark " + (up ? "up" : "down")} viewBox="0 0 116 32">
+    <svg
+      className={
+        "spark " + (lo === Math.max(...series) ? "flat" : up ? "up" : "down")
+      }
+      viewBox="0 0 116 32"
+    >
       <path d={path + "L116 32H0Z"} fill="currentColor" opacity=".08" />
       <path
         d={path}
@@ -248,16 +253,25 @@ function icon(name) {
                     ? Globe2
                     : Coins;
 }
-function Amount({ v, cur }) {
+// Losses stay positive in the model so that an increase still points up.
+function lossSign(amount) {
+  return amount >= 0.005 ? "−" : "";
+}
+function Amount({ v, cur, loss = false }) {
   const { money, short } = useLocale();
 
-  const full = money(v, cur, v != null && v !== 0 && Math.abs(v) < 10 ? 2 : 0);
+  const prefix = loss ? lossSign(v) : "";
+  const full =
+    prefix + money(v, cur, v != null && v !== 0 && Math.abs(v) < 10 ? 2 : 0);
   return full.length < 13 ? (
     full
   ) : (
     <span className="wideAmount" title={full}>
       <span>{full}</span>
-      <small>{short(v, cur)}</small>
+      <small>
+        {prefix}
+        {short(v, cur)}
+      </small>
     </span>
   );
 }
@@ -619,6 +633,33 @@ export function Clock({ code, clocks, daily, now, opened, gdp: forecasts }) {
   );
 }
 
+function ThiefIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4.6 8a7.5 6 0 0 1 14.8 0" />
+      <rect x="3" y="8" width="18" height="3.3" rx="1.4" />
+      <path d="M4.8 15.5C5.4 19.3 8.3 22 12 22s6.6-2.7 7.2-6.5" />
+      <path
+        fill="currentColor"
+        stroke="none"
+        fillRule="evenodd"
+        d="M3.3 12h17.4v2.3c0 3.2-4.1 4.7-6.6 2.8l-1.3-1a1.3 1.3 0 0 0-1.6 0l-1.3 1c-2.5 1.9-6.6.4-6.6-2.8zm3 1.5c0 2.6 3.3 2.8 3.9.9zM17.7 13.5c0 2.6-3.3 2.8-3.9.9z"
+      />
+      <path d="M10.8 19.2h2.4" />
+    </svg>
+  );
+}
+
 function Leak(props) {
   const { code, r } = props;
   const { tr, pt, url } = useLocale();
@@ -674,7 +715,7 @@ function Leak(props) {
         />
         <LossRow
           {...props}
-          Icon={HandCoins}
+          Icon={ThiefIcon}
           model={procurementScenario(code)}
           label={t("Stolen public money", "Dinheiro público desviado")}
           detail={t("Kickback scenario", "Cenário de propinas")}
@@ -740,10 +781,14 @@ function LossRow({
           </span>
         </span>
         <span>
-          <Amount v={share == null ? null : amounts.today * share} cur={cur} />
+          <Amount
+            loss
+            v={share == null ? null : amounts.today * share}
+            cur={cur}
+          />
         </span>
         <span>
-          <Amount v={share == null ? null : rate * share} cur={cur} />
+          <Amount loss v={share == null ? null : rate * share} cur={cur} />
         </span>
         <span>{share == null ? "—" : num(share * 100, 2) + "%"}</span>
         <span>
@@ -800,7 +845,11 @@ function LossRow({
                 [tr("Since opening"), amounts.open * share],
               ].map(([label, v]) => (
                 <span key={label}>
-                  {label} <b>{money(v, cur, 2)}</b>
+                  {label}{" "}
+                  <b>
+                    {lossSign(v)}
+                    {money(v, cur, 2)}
+                  </b>
                 </span>
               ))}
             </div>
