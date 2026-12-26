@@ -98,7 +98,6 @@ export function Ticker({ clocks, now }) {
       >
         <Flag code={code} />
         <b>{names[code].iso3}</b>
-        <small>{pt ? "No ano" : "YTD"}</small>
         {short(amount, r.currency)}
         <Change a={amount} b={prior} />
       </a>
@@ -148,7 +147,7 @@ export function Ticker({ clocks, now }) {
           {active.prior > 0 ? (
             <>
               <div className="line">
-                <b>{pt ? "Tributos no ano" : "Taxes year to date"}</b>
+                <b>{pt ? "Tributos no ano" : "Taxes YTD"}</b>
                 <Change a={matched.amount} b={matched.prior} />
               </div>
               <div className="line">

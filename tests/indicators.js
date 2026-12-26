@@ -36,6 +36,7 @@ try {
     await p.goto(host + path);
     await p.evaluate(() => document.fonts.ready);
     await p.waitForTimeout(250);
+    assert.doesNotMatch(await p.locator(".marquee").innerText(), /YTD|No ano/i);
     await shot(k + "home");
     assert.equal(
       await p
@@ -217,6 +218,7 @@ try {
     await anchor.focus();
     await p.waitForSelector("#ticker-comparison");
     const tip = await p.locator("#ticker-comparison").innerText();
+    assert.match(tip, /Taxes YTD/);
     assert.match(tip, /2026 · est./);
     assert.match(tip, /2025/);
     assert.doesNotMatch(tip, /2024/);
