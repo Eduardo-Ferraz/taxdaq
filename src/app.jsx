@@ -55,7 +55,7 @@ researchRoutes["/history/temporary-taxes-that-became-permanent"] = {
 export const route = (path, k) =>
   path === "/"
     ? link(k)
-    : restricted.includes(path)
+    : restricted.includes(path) && profiles[k]
       ? path + "/" + slug(k)
       : path + "?country=" + k;
 export function App({ path, code, clocks, daily, start, geo }) {

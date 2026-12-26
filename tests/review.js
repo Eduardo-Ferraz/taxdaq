@@ -30,7 +30,20 @@ const shot = async (n) => {
   assert.ok(x <= 1, n + " overflow " + x);
 };
 try {
+  await go("/countries/india");
+  await p.locator("nav").getByText("My Taxes").click();
+  await p
+    .getByText("No detailed study yet for India", { exact: false })
+    .waitFor();
+  await go("/sitemap");
+  await p.getByRole("searchbox").fill("Brazil");
+  assert.equal(await p.locator(".directory a").count(), 5);
   await go("/countries/united-states");
+  await click("Discover the inscription");
+  await p.waitForTimeout(700);
+  await shot("reverse");
+  await click("Discover the inscription");
+  await p.waitForTimeout(700);
   const digits = () => p.locator(".digits").textContent();
   let before = await digits();
   await shot("clock");
@@ -89,6 +102,8 @@ try {
     .first()
     .dispatchEvent("click");
   await p.locator("select").first().selectOption("corp");
+  const names = await p.locator("th .picker").allTextContents();
+  assert.notEqual(names[0], names[1]);
   await shot("map");
   await go("/correlation?country=BR");
   await p.locator("select").nth(1).selectOption("life");

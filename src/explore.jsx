@@ -72,9 +72,17 @@ function yearField(year, Y) {
 export function Countries({ code }) {
   const [year, Y] = useState("2023"),
     [field, F] = useState("tax"),
-    [a, A] = useState(code),
-    [b, B] = useState(code === "CA" ? "US" : "CA"),
+    [a, setA] = useState(code),
+    [b, setB] = useState(code === "CA" ? "US" : "CA"),
     [hover, H] = useState(null);
+  function A(next) {
+    if (next === b) setB(a);
+    setA(next);
+  }
+  function B(next) {
+    if (next === a) setA(b);
+    setB(next);
+  }
   let list = codes
       .filter((k) => get(k, year, field) != null)
       .sort((a, b) => get(b, year, field) - get(a, year, field)),

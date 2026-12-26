@@ -373,11 +373,12 @@ export function Sources({ code }) {
       </p>
       <h2>Clock estimates</h2>
       <p>
-        We divide annual tax revenue by the seconds in the current calendar year
-        and multiply by the elapsed time in the displayed time zone. National
-        payment schedules are uneven. The ticker shows estimated collections
-        since midnight and the annual percentage change in nominal receipts,
-        without adjusting for inflation or currency movements.
+        We give each day of the current year an equal share of annual revenue.
+        The clock uses the elapsed fraction of the day in the displayed time
+        zone, including on daylight-saving transitions. National payment
+        schedules are uneven. The ticker shows estimated collections since
+        midnight and the annual percentage change in nominal receipts, without
+        adjusting for inflation or currency movements.
       </p>
       <p>
         The OECD series covers general government and compulsory social

@@ -372,6 +372,7 @@ export function Clock({ code, clocks, daily, now, opened, profile }) {
         <div className="engraving">
           <button
             aria-label="Discover the inscription"
+            aria-pressed={reverse}
             onClick={() => R(!reverse)}
             className={reverse ? "flipped" : ""}
           >

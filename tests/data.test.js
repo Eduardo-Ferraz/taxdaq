@@ -70,3 +70,7 @@ test("correlation and rank ties", () => {
   let a = [{ v: 2 }, { v: 2 }, { v: 1 }];
   assert.equal(compareScore(a, "v", a[0], false), 75);
 });
+test("clock advances through the repeated local hour", () => {
+  let a = Date.parse("2026-11-01T05:59:59Z");
+  assert.ok(time(a + 1000, "US").seconds > time(a, "US").seconds);
+});

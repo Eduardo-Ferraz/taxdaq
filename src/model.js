@@ -44,7 +44,26 @@ export function short(v, cur = "USD") {
     if (Math.abs(v) >= n) return money(v / n, cur, 2) + u;
   return money(v, cur);
 }
-const formats = {};
+const formats = {},
+  boundaries = {};
+// Locate the actual start and end of the local calendar day. A DST clock
+// change must never cause the accumulating estimate to run backwards.
+function localDate(ms, fmt) {
+  const p = Object.fromEntries(
+    fmt.formatToParts(ms).map((x) => [x.type, x.value]),
+  );
+  return Date.UTC(+p.year, +p.month - 1, +p.day);
+}
+function boundary(ms, fmt) {
+  let lo = ms - 16 * 3600000,
+    hi = ms + 16 * 3600000;
+  while (hi - lo > 60000) {
+    let mid = Math.floor((lo + hi) / 120000) * 60000;
+    if (localDate(mid, fmt) < ms) lo = mid;
+    else hi = mid;
+  }
+  return hi;
+}
 export function time(t, code) {
   const zone = names[code].zone;
   const fmt = (formats[zone] ??= new Intl.DateTimeFormat("en-US", {
@@ -63,7 +82,16 @@ export function time(t, code) {
   const start = Date.UTC(+year, 0, 1);
   const days = (Date.UTC(+year + 1, 0, 1) - start) / 864e5;
   const elapsed = (Date.UTC(+year, +month - 1, +day) - start) / 864e5;
-  const seconds = hour * 3600 + minute * 60 + +second + (t % 1000) / 1000;
+  const midnight = start + elapsed * 864e5;
+  if (boundaries[zone]?.midnight !== midnight) {
+    boundaries[zone] = {
+      midnight,
+      from: boundary(midnight, fmt),
+      to: boundary(midnight + 864e5, fmt),
+    };
+  }
+  const { from, to } = boundaries[zone];
+  const seconds = (86400 * (t - from)) / (to - from);
   return {
     year,
     days,
