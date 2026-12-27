@@ -190,8 +190,11 @@ try {
         await inputs.nth(1).inputValue(),
         k === "pt" ? "2.500" : "2,500",
       );
-      await p.locator(".brackets summary").click();
-      await shot(k + "brackets", ".brackets");
+      await p
+        .locator(".brackets summary")
+        .filter({ hasText: /Income tax brackets|Faixas do imposto de renda/ })
+        .click();
+      await shot(k + "brackets", ".brackets[open]");
       await p.locator(".tax-days .switch button").last().click();
       assert.match(await p.locator(".days-line b").last().innerText(), /123 /);
       await p.goto(host + prefix + "/spending/brazil");
@@ -259,8 +262,11 @@ try {
       Number((await inputs.nth(1).inputValue()).replaceAll(",", "")),
       monthly,
     );
-    await p.locator(".brackets summary").click();
-    await shot(name + "brackets", ".brackets");
+    await p
+      .locator(".brackets summary")
+      .filter({ hasText: /Income tax brackets|Faixas do imposto de renda/ })
+      .click();
+    await shot(name + "brackets", ".brackets[open]");
   }
   await p.goto(host + "/countries?country=US");
   for (const opt of ["workerDays", "gdpDays", "effort", "cpi"]) {
