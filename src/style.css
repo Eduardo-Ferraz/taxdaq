@@ -2381,3 +2381,703 @@ html:lang(pt) .ticker-tip .ticker-math {
     font-size: 10px;
   }
 }
+
+/* Salary comparison */
+.sal-top,
+.sal-row,
+.sal-mini {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sal-top {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.sal-bands,
+.sal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.sal-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sal-bands button {
+  padding: 18px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  text-align: left;
+  background: var(--card);
+}
+.sal-bands button:hover,
+.sal-bands button[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: #221e19;
+}
+.sal-bands button[aria-pressed="true"] strong,
+.sal-total,
+.salary summary {
+  color: var(--gold);
+}
+.sal-mini {
+  margin-top: 14px;
+  font-size: 14px;
+}
+.sal-track {
+  flex: 1;
+  display: flex;
+  background: #30343b;
+  height: 9px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.sal-mini b,
+.sal-row b {
+  font: 14px var(--mono);
+}
+.sal-mini b {
+  min-width: 7ch;
+  text-align: right;
+}
+.salary .income {
+  background: #88baff;
+}
+.salary .consumption {
+  background: var(--gold);
+}
+.salary .payroll {
+  background: #b39bef;
+}
+.sal-verdict {
+  margin: 24px 0;
+  font-size: clamp(17px, 2vw, 24px);
+  letter-spacing: -0.03em;
+}
+.salary h2 {
+  margin: 0 0 15px;
+  font-size: 20px;
+}
+.sal-row {
+  padding: 11px 0;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.sal-row > :first-child {
+  margin-right: auto;
+}
+.sal-row i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 8px;
+}
+.sal-row > :nth-child(3) {
+  min-width: 8ch;
+  text-align: right;
+  font: 14px var(--mono);
+}
+.sal-row span:nth-child(3) {
+  color: var(--dim);
+}
+.sal-total {
+  border-block: 1px solid var(--rule);
+  margin: 5px 0;
+}
+.salary details {
+  border-top: 1px solid var(--rule);
+  padding: 20px 0;
+}
+.salary summary {
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 550;
+}
+.salary details a {
+  display: inline-block;
+  margin: 5px 14px 5px 0;
+}
+.salary input[aria-invalid="true"] {
+  border-color: var(--red);
+}
+.salary p[role="alert"] {
+  color: var(--red);
+  margin: 6px 0;
+}
+@media (max-width: 960px) {
+  .sal-grid {
+    grid-template-columns: 1fr;
+  }
+  .sal-bands button {
+    padding: 12px;
+  }
+}
+@media (max-width: 750px) {
+  .sal-bands {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .sal-mini {
+    margin-top: 6px;
+  }
+  .salary .panel {
+    padding: 14px;
+  }
+  .sal-row {
+    gap: 4px;
+  }
+  .sal-row,
+  .sal-row b,
+  .sal-row > :nth-child(3) {
+    font-size: 12px;
+  }
+  .sal-row > :first-child {
+    max-width: 40%;
+  }
+}
+.salary .employer {
+  background: var(--red);
+}
+.salary .sal-bands {
+  margin-bottom: 20px;
+}
+.salary article .sal-row {
+  min-height: 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.salary article .sal-row > :first-child {
+  max-width: none;
+}
+.salary article .sal-row b {
+  text-align: right;
+}
+.sal-cost,
+.sal-subtotal,
+.sal-available {
+  font-weight: 600;
+  border-top: 1px solid var(--rule);
+}
+.sal-cost {
+  border: 0;
+}
+.sal-cost b,
+.sal-available b {
+  font-size: clamp(15px, 1.4vw, 21px);
+}
+.sal-available {
+  color: var(--green);
+}
+.sal-row.minus {
+  color: #bdc3cb;
+}
+.salary article .sal-total {
+  border: 0;
+  background: #24201b;
+  border-radius: 9px;
+  padding: 4px 16px 14px;
+  margin: 10px 0 16px;
+}
+.sal-impact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.sal-impact strong {
+  font: 500 clamp(22px, 2.3vw, 34px) var(--mono);
+  letter-spacing: -0.045em;
+}
+.salary details h3 {
+  margin: 20px 0 10px;
+  font-weight: 600;
+}
+.sal-food {
+  max-width: 550px;
+}
+.sal-food .sal-row {
+  padding: 6px 0;
+}
+#salary-inputs {
+  scroll-margin-top: 80px;
+}
+@media (max-width: 960px) {
+  .salary article .sal-placeholder.sal-row {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  .sal-top {
+    font-size: 14px;
+  }
+}
+.salary article .sal-owned {
+  color: var(--green);
+  border-top: 1px dashed var(--rule);
+}
+.salary article .sal-component {
+  color: #d8cbb6;
+  font-size: 13px;
+  min-height: 0;
+  padding: 6px 0;
+}
+.salary .sal-component + .sal-component {
+  border-bottom: 1px solid #443a2c;
+  padding-bottom: 12px;
+}
+.salary .sal-protection {
+  border-top: 1px solid var(--rule);
+  margin-top: 15px;
+}
+.salary .sal-protection p {
+  font-size: 14px;
+  margin: 12px 0 0;
+}
+.salary .sal-protection b {
+  color: var(--fg);
+}
+.salary input,
+.expense-actions select {
+  min-width: 0;
+  border: 1px solid #414952;
+  border-radius: 6px;
+  padding: 8px;
+  background: var(--bg);
+  font: 14px var(--mono);
+  width: 100%;
+  text-align: right;
+  color: var(--fg);
+}
+.salary input:focus,
+.expense-actions select:focus {
+  outline: 2px solid var(--gold);
+}
+.salary label.sal-row input {
+  width: 155px;
+  color: var(--gold);
+  font-size: 16px;
+}
+.expense-editor {
+  border-top: 1px solid var(--rule);
+  padding-top: 16px;
+}
+.expense-head,
+.expense-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.expense-head h3 {
+  margin-right: auto;
+}
+.expense-head button,
+.expense-actions button {
+  color: var(--gold);
+  font-size: 13px;
+}
+.expense-head button:hover,
+.expense-actions button:hover {
+  color: white;
+}
+.expense-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(96px, 25%) minmax(75px, 21%) 28px;
+  align-items: center;
+  column-gap: 8px;
+  font-size: 14px;
+  min-height: 45px;
+}
+.expense-line > span:first-child {
+  overflow-wrap: anywhere;
+}
+.expense-line button {
+  color: var(--dim);
+  height: 36px;
+}
+.expense-line button:hover {
+  color: var(--red);
+}
+.expense-tax,
+.expense-label {
+  text-align: right;
+  font: 14px var(--mono);
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+.expense-label {
+  color: var(--dim);
+  font:
+    12px Inter,
+    sans-serif;
+  min-height: 36px;
+}
+.expense-label span:first-child {
+  text-align: left;
+}
+.expense-actions {
+  margin: 12px 0 18px;
+  justify-content: space-between;
+}
+.expense-actions select {
+  cursor: pointer;
+  font:
+    14px Inter,
+    sans-serif;
+  width: auto;
+  max-width: 100%;
+  text-align: left;
+  color: var(--gold);
+}
+.expense-result {
+  border: 1px solid #364046;
+  background: #141a1e;
+  border-radius: 9px;
+  padding: 4px 16px 16px;
+  margin-bottom: 23px;
+}
+.sal-balance {
+  border-top: 1px solid var(--rule);
+  color: var(--green);
+}
+.sal-balance.deficit {
+  color: var(--red);
+}
+.sal-balance b {
+  font-size: clamp(16px, 1.35vw, 21px);
+}
+.salary .expense-result p {
+  margin: 4px 0;
+  font-size: 14px;
+}
+.expense-result p b {
+  color: var(--gold);
+}
+.expense-result small {
+  color: var(--dim);
+}
+
+@media (max-width: 750px) {
+  .expense-line {
+    grid-template-columns: minmax(0, 1fr) 30% 21% 24px;
+    column-gap: 5px;
+    font-size: 13px;
+  }
+  .expense-tax {
+    font-size: 12px;
+  }
+  .expense-line input {
+    font-size: 16px;
+    padding: 8px 4px;
+  }
+  .expense-label {
+    font-size: 11px;
+  }
+  .salary label.sal-row input {
+    width: 125px;
+  }
+}
+@media (max-width: 365px) {
+  .expense-line {
+    grid-template-columns: minmax(0, 1fr) 36% 23% 18px;
+    font-size: 12px;
+  }
+  .expense-label {
+    font-size: 10px;
+  }
+  .expense-line input {
+    font-size: 14px;
+  }
+}
+
+.salary .sal-summary {
+  font-size: 14px;
+  margin: 0 0 14px;
+}
+.salary .sal-summary b {
+  color: var(--fg);
+}
+.sal-debate {
+  border-left: 3px solid var(--gold);
+  padding: 8px 20px;
+  margin: 24px 0;
+}
+.salary .sal-debate h3 {
+  font-weight: 600;
+  color: var(--fg);
+}
+.salary .sal-debate p {
+  margin: 8px 0 0;
+}
+.salary .sal-total .sal-row {
+  gap: 12px;
+}
+.sal-future,
+.sal-us-note {
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #142421;
+}
+.salary .sal-future .sal-row {
+  padding: 4px 0;
+  min-height: 28px;
+  color: var(--green);
+  font-weight: 600;
+}
+.salary .sal-future .sal-row + .sal-row {
+  padding-left: 12px;
+  color: #bed2cf;
+  font-size: 13px;
+  font-weight: 400;
+}
+.sal-us-note {
+  display: flex;
+  align-items: center;
+  min-height: 100px;
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--bg);
+}
+@media (max-width: 960px) {
+  .sal-us-note {
+    min-height: auto;
+  }
+}
+@media (max-width: 460px) {
+  .sal-future {
+    padding: 6px;
+  }
+  .salary .sal-future .sal-row + .sal-row {
+    font-size: 12px;
+    padding-left: 6px;
+  }
+}
+.payer-comparison {
+  margin: 32px 0;
+}
+.salary .payer-comparison h2 {
+  font-size: clamp(22px, 2.3vw, 32px);
+  letter-spacing: -0.03em;
+}
+.salary .sal-payers h3 {
+  color: var(--fg);
+  font-weight: 600;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.payer-label {
+  font-size: 14px;
+  color: var(--dim);
+  margin: 22px 0 5px;
+}
+.payer-total {
+  font: 500 clamp(25px, 2.6vw, 38px) var(--mono);
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+/* Keep the same vertical tracks across cards even when one note wraps. */
+@media (min-width: 961px) {
+  #salary-inputs,
+  .payer-comparison .sal-grid {
+    row-gap: 0;
+  }
+  #salary-inputs > article,
+  #salary-inputs .sal-total,
+  .sal-payers {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Ten payroll rows, the expense editor, the monthly result and four tax rows. */
+  #salary-inputs > article {
+    grid-row: span 16;
+  }
+  #salary-inputs .sal-total {
+    grid-row: span 4;
+    margin-top: 0;
+  }
+  .sal-payers {
+    grid-row: span 8;
+  }
+  .sal-payers .sal-protection {
+    grid-row: 8;
+  }
+}
+.net-chart {
+  margin-bottom: 14px;
+}
+.net-heading,
+.net-comparison-row > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.net-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.salary .net-heading h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--fg);
+}
+.net-ratio {
+  color: var(--dim);
+  font-size: 14px;
+}
+.net-ratio strong {
+  color: var(--fg);
+  font: 500 20px var(--mono);
+  vertical-align: middle;
+}
+.net-comparison-row {
+  display: grid;
+  grid-template-columns: 95px minmax(0, 1fr) minmax(145px, auto);
+  gap: 16px;
+  align-items: center;
+  margin: 14px 0;
+  font-weight: 600;
+}
+.net-comparison-row > strong {
+  font: 500 clamp(18px, 2vw, 24px) var(--mono);
+  text-align: right;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.payer-bar {
+  height: 24px;
+  display: flex;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #282e36;
+}
+.payer-bar span {
+  background: var(--green);
+}
+.sal-available .payer-formula {
+  grid-column: 1/-1;
+}
+.payer-detail {
+  color: inherit;
+}
+.payer-detail:hover {
+  text-decoration: underline;
+}
+.salary .net-chart p {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+@media (max-width: 650px) {
+  .net-comparison-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 7px;
+  }
+  .payer-bar {
+    grid-area: 2/1/3/3;
+    height: 26px;
+  }
+  .salary .net-heading h3 {
+    font-size: 16px;
+  }
+}
+.payer-split {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 16px;
+}
+.payer-split div {
+  color: #88baff;
+}
+.payer-split div + div {
+  color: var(--gold);
+  text-align: right;
+}
+.payer-split span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 14px;
+}
+.payer-split div + div span {
+  justify-content: flex-end;
+}
+.payer-split strong {
+  display: block;
+  margin: 5px 0;
+  font: 500 clamp(16px, 1.6vw, 22px) var(--mono);
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.payer-split small {
+  display: block;
+  color: var(--dim);
+  line-height: 1.45;
+}
+@media (max-width: 500px) {
+  .payer-split span {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .payer-split div + div span {
+    align-items: flex-end;
+  }
+  .payer-split strong {
+    font-size: clamp(14px, 4vw, 17px);
+  }
+  .payer-split small {
+    font-size: 12px;
+  }
+}
+
+.net-comparison-row strong a {
+  color: inherit;
+}
+.net-comparison-row strong a:hover {
+  text-decoration: underline;
+}
+.payer-bar:hover,
+.payer-bar:focus-visible {
+  filter: brightness(1.2);
+  outline: 2px solid white;
+  outline-offset: -2px;
+}
+.payer-target {
+  scroll-margin-top: 30vh;
+}
+.payer-target:target {
+  outline: 2px solid currentColor;
+  outline-offset: 5px;
+  border-radius: 5px;
+  background: #ffffff09;
+}
+.sal-payers .payer-formula {
+  display: none;
+}
+.sal-payers .payer-target:target .payer-formula {
+  display: block;
+  margin-top: 8px;
+  color: var(--fg);
+  font: 13px/1.55 var(--mono);
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+.payer-cost-share {
+  display: block;
+  font:
+    14px Inter,
+    sans-serif;
+  letter-spacing: normal;
+  color: var(--dim);
+  margin-top: 6px;
+}
