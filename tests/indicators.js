@@ -47,7 +47,7 @@ try {
     await shot(k, ".leak");
     const rows = p.locator(".leak button.quote");
     assert.equal(await rows.count(), 2);
-    assert.equal(await p.locator(".leak h2 img").count(), 1);
+    assert.equal(await p.locator(".leak-source img").count(), 1);
     assert.equal(await rows.locator("i svg").count(), 2);
     assert.match(
       await rows.first().innerText(),
@@ -58,7 +58,10 @@ try {
       await line.innerText(),
       /Stolen public money|Dinheiro público desviado/,
     );
-    assert.match(await p.locator(".leak .labels").innerText(), /2026 vs. 2025/);
+    assert.match(
+      await p.locator("#collections .sub").innerText(),
+      /2026 vs. 2025/,
+    );
     const v = line.locator(":scope > span").nth(1);
     assert.notEqual(await v.innerText(), "—");
     if (k === "niue")
@@ -83,13 +86,13 @@ try {
       { timeout: 4500 },
     );
     assert.ok(
-      (await p.locator(".leak img").evaluate((e) => e.currentSrc)).endsWith(
-        ".gif",
-      ),
+      (
+        await p.locator(".leak-source img").evaluate((e) => e.currentSrc)
+      ).endsWith(".gif"),
     );
     await p.emulateMedia({ reducedMotion: "reduce" });
     await p.waitForFunction(() =>
-      document.querySelector(".leak img").currentSrc.endsWith(".png"),
+      document.querySelector(".leak-source img").currentSrc.endsWith(".png"),
     );
     await p.emulateMedia({ reducedMotion: "no-preference" });
     if (k === "br" || k === "pt") {
@@ -187,8 +190,11 @@ try {
         await inputs.nth(1).inputValue(),
         k === "pt" ? "2.500" : "2,500",
       );
-      await p.locator(".brackets summary").click();
-      await shot(k + "brackets", ".brackets");
+      await p
+        .locator(".brackets summary")
+        .filter({ hasText: /Income tax brackets|Faixas do imposto de renda/ })
+        .click();
+      await shot(k + "brackets", ".brackets[open]");
       await p.locator(".tax-days .switch button").last().click();
       assert.match(await p.locator(".days-line b").last().innerText(), /123 /);
       await p.goto(host + prefix + "/spending/brazil");
@@ -256,8 +262,11 @@ try {
       Number((await inputs.nth(1).inputValue()).replaceAll(",", "")),
       monthly,
     );
-    await p.locator(".brackets summary").click();
-    await shot(name + "brackets", ".brackets");
+    await p
+      .locator(".brackets summary")
+      .filter({ hasText: /Income tax brackets|Faixas do imposto de renda/ })
+      .click();
+    await shot(name + "brackets", ".brackets[open]");
   }
   await p.goto(host + "/countries?country=US");
   for (const opt of ["workerDays", "gdpDays", "effort", "cpi"]) {

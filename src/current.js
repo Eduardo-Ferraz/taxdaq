@@ -140,7 +140,7 @@ export function counterAt(record, now) {
   if (!record || record.date !== brazilDay(now)) return null;
   return record.base + record.rate * time(now, "BR").seconds;
 }
-async function json(url) {
+export async function json(url) {
   const res = await fetch(url, {
     headers: {
       Accept: "application/json",

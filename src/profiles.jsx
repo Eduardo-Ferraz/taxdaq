@@ -1,3 +1,4 @@
+import { SpendingSources } from "./spending.jsx";
 import { TaxDays, EfficiencyRatio, CorruptionIndicators } from "./insights.jsx";
 import { ClockSources } from "./macro.jsx";
 import { useLocale, parseReal, parseEnglishAmount } from "./locale.js";
@@ -579,12 +580,12 @@ function SpendingBreakdown({ profile, code }) {
   );
 }
 export function History({ profile, code, temporary }) {
-  const { tr, names } = useLocale();
+  const { tr, pt, names } = useLocale();
 
   const [tab, T] = useState(temporary ? "temporary" : "all");
   let list =
     tab === "all"
-      ? profile.history.map((h) => ({ ...h, code }))
+      ? (profile?.history || []).map((h) => ({ ...h, code }))
       : supported.flatMap((c) =>
           profiles[c].history
             .filter((h) => h.temporary)
@@ -613,6 +614,13 @@ export function History({ profile, code, temporary }) {
           {tr(
             "Some laws had explicit expiry dates. Others were wartime measures whose future was left open. The distinction matters.",
           )}
+        </p>
+      )}
+      {!list.length && (
+        <p>
+          {pt
+            ? "Ainda não há uma cronologia para este país. Explore os estudos disponíveis abaixo."
+            : "No timeline is available for this country yet. Explore the studies below."}
         </p>
       )}
       {list.map((h) => (
@@ -851,6 +859,7 @@ export function Sources(props) {
     <>
       <h1>{tr("Sources & methodology")}</h1>
       <ClockSources {...props} />
+      <SpendingSources {...props} />
       {profile?.personal?.benchmark && (
         <p>
           <a href={profile.personal.benchmark.url}>IBPT · 2026 ↗</a>{" "}

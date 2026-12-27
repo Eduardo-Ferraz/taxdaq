@@ -493,7 +493,7 @@ export function SalaryComparison({ code, compare, payrollState }) {
   if (!salaryCountries.includes(code))
     return (
       <section className="salary">
-        <h1>{pt ? "Salários" : "Salaries"}</h1>
+        <h1>{pt ? "Calculadora" : "Calculator"}</h1>
         <p>
           <Flag code={code} /> {names[code].name} ·{" "}
           {pt
@@ -580,12 +580,7 @@ function SalaryPage({ code, initial, initialState }) {
   return (
     <SalaryAudit results={current} inputs={data[index]}>
       <section className={compare ? "salary" : "salary salary-single"}>
-        <h1>
-          {t(
-            "Do custo da empresa ao seu bolso",
-            "From employer cost to take-home pay",
-          )}
-        </h1>
+        <h1>{tr("Calculator")}</h1>
         <div className="salary-country-row">
           <p>
             {codes

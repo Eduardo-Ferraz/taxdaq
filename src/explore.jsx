@@ -308,11 +308,12 @@ export function Correlation({ code }) {
   return (
     <>
       <div className="line">
-        <h1>{tr("Tax vs. quality of life")}</h1>
+        <h1>{tr("Efficiency")}</h1>
         <a className="cta" href={url("/efficiency?country=" + code)}>
           {tr("Government efficiency ↗")}
         </a>
       </div>
+      <h2>{tr("Tax vs. quality of life")}</h2>
       <div className="controls">
         <Select label={tr("Tax measure")} options={tax} value={x} set={X} />
         <Select label={tr("Outcome")} options={quality} value={y} set={Yaxis} />

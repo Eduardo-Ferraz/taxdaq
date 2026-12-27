@@ -1,0 +1,106 @@
+import { names } from "./model.js";
+import { json } from "./current.js";
+
+const base = "https://api.imf.org/external/sdmx/3.0/data/dataflow/";
+const indicators = Array.from(
+  { length: 10 },
+  (_, i) => "GF" + String(i + 1).padStart(2, "0") + "_T",
+);
+export const fiscalUrl =
+  base + "IMF.RES/WEO/+/*.GGX_NGDP+GGXCNL_NGDP.A?startPeriod=2025";
+export const mixUrl =
+  base +
+  "IMF.STA/GFS_COFOG/+/*.S13.G2MF." +
+  indicators.join("+") +
+  ".POTO_PT.A?lastNObservations=6";
+
+const expenses = Array.from({ length: 8 }, (_, i) => "G2" + (i + 1) + "_T");
+export const operationsUrl =
+  base +
+  "IMF.STA/GFS_SOO/+/*.S13.*.G2_T+" +
+  expenses.join("+") +
+  "+G1_T+GNLB_T.POGDP_PT.A?lastNObservations=6";
+
+function series({ data }) {
+  const { series, observation } = data.structures[0].dimensions;
+  const rows = {};
+  for (const [key, row] of Object.entries(data.dataSets[0].series)) {
+    const ids = key.split(":").map((k, i) => series[i].values[k].id);
+    const id = ids[0],
+      metric = ids[series.findIndex((d) => d.id === "INDICATOR")];
+    for (const [index, [v]] of Object.entries(row.observations || {})) {
+      const y = +observation[0].values[index].value;
+      if (v == null || !Number.isFinite(+v) || !Number.isInteger(y)) continue;
+      ((rows[id] ??= {})[y] ??= {})[metric] = +v;
+    }
+  }
+  return rows;
+}
+
+export function spendingFeed(totals, shares, year, previous = {}, operations) {
+  const annual = series(totals),
+    types = operations ? series(operations) : {},
+    functions = shares ? series(shares) : {};
+  const output = {};
+  for (const [code, country] of Object.entries(names)) {
+    const id = { XK: "KOS", PS: "WBG" }[code] || country.iso3;
+    const years = { ...previous[code]?.years };
+    for (const [y, row] of Object.entries(annual[id] || {})) {
+      if (
+        +y < year - 2 ||
+        +y > year + 2 ||
+        !(row.GGX_NGDP > 0 && row.GGX_NGDP < 200)
+      )
+        continue;
+      years[y] = { pct: row.GGX_NGDP, balance: row.GGXCNL_NGDP ?? null };
+    }
+    let mix = previous[code]?.mix;
+    for (const [y, row] of Object.entries(functions[id] || {})) {
+      if (+y > year || +y < year - 6 || (!mix?.type && +y < (mix?.year || 0)))
+        continue;
+      const weights = indicators.map((k) => row[k]);
+      if (
+        weights.every((v) => Number.isFinite(v) && v >= 0) &&
+        Math.abs(weights.reduce((a, b) => a + b) - 100) < 0.1
+      )
+        mix = { year: +y, weights };
+    }
+    // A general-government expense breakdown is a fallback when functions are missing.
+    // Revenue less net lending includes investment. Leave any residual unallocated.
+    if (!mix || mix.type || mix.year < year - 6) {
+      for (const [y, row] of Object.entries(types[id] || {})) {
+        if (+y > year || +y < year - 6 || +y < (mix?.year || 0)) continue;
+        const total = row.G1_T - row.GNLB_T;
+        const weights = expenses.map((k) => row[k] ?? 0);
+        const sum = weights.reduce((a, b) => a + b, 0);
+        if (
+          total >= row.G2_T &&
+          row.G2_T >= sum - 0.01 &&
+          sum > total * 0.65 &&
+          sum <= total &&
+          weights.every((v) => v >= 0)
+        ) {
+          mix = { year: +y, type: true, weights: [...weights, total - sum] };
+        }
+      }
+    }
+    if (Object.keys(years).length) output[code] = { years, mix };
+  }
+  if (Object.values(output).filter((r) => r.years[year]).length < 160)
+    throw Error("Incomplete IMF spending data");
+  return output;
+}
+export async function fetchSpending(old) {
+  const [totals, shares, operations] = await Promise.all([
+    json(fiscalUrl),
+    json(mixUrl).catch(() => null),
+    json(operationsUrl).catch(() => null),
+  ]);
+  return spendingFeed(
+    totals,
+    shares,
+    new Date().getUTCFullYear(),
+    old,
+    operations,
+  );
+}
