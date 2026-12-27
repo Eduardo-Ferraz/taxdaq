@@ -1,3 +1,4 @@
+import { brazilGroups } from "./brazil.js";
 import { useLocale } from "./locale.js";
 import React, { useState, useEffect } from "react";
 import {
@@ -300,7 +301,7 @@ function Board({ code, r, daily, ratio, fractions }) {
   const prev = reported ? tr("Previous period") : r.year - 1,
     window = duration === 1 ? tr("Last report") : duration + " " + tr("days");
   return (
-    <section className="board">
+    <section className="board" id="collections">
       <div className="line">
         <h2>{tr("Tax collections")}</h2>
         <Switch
@@ -388,6 +389,12 @@ function Board({ code, r, daily, ratio, fractions }) {
               </span>
             </div>
             {rows.map(([name, v, b, series]) => {
+              const included =
+                code === "BR" &&
+                view === "categories" &&
+                Object.keys(brazilGroups).find(
+                  (tax) => brazilGroups[tax] === name,
+                );
               let Icon = icon(name);
               const a = reported ? v : v * fractions.current;
               const prior = reported || b == null ? b : b * fractions.previous;
@@ -439,6 +446,27 @@ function Board({ code, r, daily, ratio, fractions }) {
                   </button>
                   {focus === name && (
                     <div className="expand">
+                      {included && (
+                        <div className="clock-tax-scope">
+                          {pt ? (
+                            <>
+                              O {included} faz parte desta categoria. O valor
+                              reúne a arrecadação nacional de vários tributos.
+                            </>
+                          ) : (
+                            <>
+                              {included} is one component of this national total
+                              across several taxes.
+                            </>
+                          )}{" "}
+                          <a href={url("/salary?country=BR#br-taxes")}>
+                            {pt
+                              ? "Ver o cálculo no salário"
+                              : "See the salary calculation"}{" "}
+                            →
+                          </a>
+                        </div>
+                      )}
                       {reported
                         ? window
                         : r.year + " " + (pt ? "no ano" : "YTD")}{" "}

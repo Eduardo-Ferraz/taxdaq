@@ -137,6 +137,7 @@ const food =
 // Rates here are shares of the final amount paid. null = not estimated.
 const included = (rate) => (100 * rate) / (100 + rate);
 const sales = included(6.25);
+export const fuels = { BR: BR.products.Gasoline, US: US.products.Gasoline };
 const fuel = ({
   products: {
     Gasoline: [, levy, price],
@@ -177,12 +178,20 @@ export const categories = {
   electronics: category("Eletrônicos", "Electronics", 40.15, sales),
   other: category("Outros gastos", "Other expenses", null, null),
 };
+// Receita Federal, FPAS 515. Charge the combined rate once before rounding.
+export const thirdParties = [
+  ["Salário-educação", 2.5],
+  ["Incra", 0.2],
+  ["Senac", 1],
+  ["Sesc", 1.5],
+  ["Sebrae", 0.6],
+];
 // Percentage of wages, annual wage ceiling (if any), and worker-owned deposits.
 export const charges = {
   BR: [
     ["CPP", 20],
     ["RAT × FAP", 1],
-    ["Terceiros", 5.8],
+    ["Terceiros", thirdParties.reduce((total, [, rate]) => total + rate, 0)],
     ["FGTS", 8, null, true],
   ],
   US: [
@@ -230,10 +239,13 @@ function salary(code, gross) {
   const base = cents(gross);
   let tax,
     withheld,
+    irpf,
+    audit,
     thirteenth = 0,
     vacation = 0;
   if (code === "US") {
     const annual = calculate("US", US.personal, gross * 12, 0, 0);
+    audit = { annual, taxablePay: gross * 12 };
     tax = cents(annual.income / 12);
     withheld = cents(annual.payroll / 12);
   } else {
@@ -244,8 +256,18 @@ function salary(code, gross) {
     thirteenth = Math.round(base / 12);
     vacation = Math.round((base + bonus) / 12) - thirteenth;
     // 11 regular months + one vacation month + one separate 13th salary.
-    withheld = Math.round((12 * regularINSS + inss(base + bonus)) / 12);
-    const annual = incomeSchedule("BR", BR.personal, (base * 12 + bonus) / 100);
+    const vacationINSS = inss(base + bonus);
+    withheld = Math.round((12 * regularINSS + vacationINSS) / 12);
+    const taxablePay = (base * 12 + bonus) / 100;
+    const annual = incomeSchedule("BR", BR.personal, taxablePay);
+    audit = {
+      annual,
+      taxablePay,
+      bonus: bonus / 100,
+      regularINSS: regularINSS / 100,
+      vacationINSS: vacationINSS / 100,
+    };
+    irpf = { annual: annual.income, thirteenth: thirteenthIR / 100 };
     tax = Math.round((cents(annual.income) + thirteenthIR) / 12);
   }
   const earnings = base + thirteenth + vacation;
@@ -255,6 +277,8 @@ function salary(code, gross) {
     vacation: vacation / 100,
     future: (thirteenth + vacation) / 100,
     earnings: earnings / 100,
+    irpf,
+    audit,
     income: tax / 100,
     payroll: withheld / 100,
     net: (earnings - tax - withheld) / 100,
@@ -275,14 +299,14 @@ export function simulate(code, { gross, expenses }) {
   // Round each line to cents before summing so the displayed flow reconciles.
   let employer = 0,
     deposit = 0;
-  const contributions = charges[code].map(([, rate, ceiling, owned]) => {
-    const part = cents(
-      (Math.min(pay.earnings, (ceiling ?? Infinity) / 12) * rate) / 100,
-    );
+  const chargeLines = charges[code].map(([name, rate, ceiling, owned]) => {
+    const base = Math.min(pay.earnings, (ceiling ?? Infinity) / 12);
+    const part = cents((base * rate) / 100);
     if (owned) deposit += part;
     else employer += part;
-    return part / 100;
+    return { name, base, rate, ceiling, owned, amount: part / 100 };
   });
+  const contributions = chargeLines.map((line) => line.amount);
   const cost = cents(pay.earnings) + employer + deposit;
   let spent = 0,
     consumption = 0,
@@ -311,6 +335,7 @@ export function simulate(code, { gross, expenses }) {
   return {
     ...pay,
     contributions,
+    chargeLines,
     employer: employer / 100,
     worker: worker / 100,
     deposit: deposit / 100,

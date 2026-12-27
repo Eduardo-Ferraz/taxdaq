@@ -20,11 +20,14 @@ import {
   Sources,
 } from "./profiles.jsx";
 import { Countries, Correlation, Efficiency } from "./explore.jsx";
+import { Debt } from "./debt.jsx";
 import { SalaryComparison } from "./salary.jsx";
 export const nav = {
   "/": "Clock",
   "/my-taxes": "My Taxes",
+  "/salary": "Salaries",
   "/spending": "Spending",
+  "/debt": "National debt",
   "/countries": "Countries",
   "/correlation": "Correlation",
   "/history": "History",
@@ -36,6 +39,7 @@ export const pages = {
   "/my-taxes": Personal,
   "/salary": SalaryComparison,
   "/spending": Spending,
+  "/debt": Debt,
   "/countries": Countries,
   "/correlation": Correlation,
   "/efficiency": Efficiency,
@@ -108,6 +112,9 @@ export function App(props) {
   );
 }
 function Shell({
+  debt,
+  compare,
+  peerDebt,
   indicator,
   yearFilter,
   path,
@@ -134,20 +141,23 @@ function Shell({
       {
         "/efficiency": "/correlation",
         "/hidden-tax": "/my-taxes",
-        "/salary": "/my-taxes",
       }[section] || section;
   useEffect(() => {
     let begin = Number(sessionStorage.getItem("taxdaq-opened")) || Date.now();
     sessionStorage.setItem("taxdaq-opened", begin);
     O(begin);
+    const saved = localStorage.getItem("taxdaq-region");
     if (
-      path === "/" &&
+      ["/", "/salary", "/debt"].includes(path) &&
       !new URLSearchParams(location.search).has("country") &&
-      localStorage.getItem("taxdaq-region") &&
-      names[localStorage.getItem("taxdaq-region")] &&
-      localStorage.getItem("taxdaq-region") !== code
-    )
-      location.replace(link(localStorage.getItem("taxdaq-region")));
+      saved &&
+      Object.hasOwn(names, saved) &&
+      saved !== code
+    ) {
+      const target = new URL(location.href);
+      target.searchParams.set("country", saved);
+      location.replace(path === "/" ? link(saved) : target.href);
+    }
     let timer = setInterval(
       () => {
         if (!document.hidden) N(Date.now());
@@ -245,6 +255,9 @@ function Shell({
           </p>
         )}
         <Content
+          debt={debt}
+          compare={compare}
+          peerDebt={peerDebt}
           temporary={researchRoutes[path]?.temporary}
           {...feeds}
           indicator={indicator}
@@ -261,7 +274,7 @@ function Shell({
           <b>TAXDAQ</b> &nbsp; {tr("Follow the money.")}
         </div>
         <div className="footer-links">
-          <a href={url("/salary")}>{tr("Salary comparison")}</a>
+          <a href={href("/salary")}>{tr("Salary comparison")}</a>
           <a href={href("/hidden-tax")}>{tr("Hidden taxes")}</a>
           <a href={href("/efficiency")}>{tr("Efficiency")}</a>
           <a href={href("/sources")}>{tr("Method & sources")}</a>

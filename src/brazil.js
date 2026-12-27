@@ -1,5 +1,11 @@
 import profile from "../data/BR.json" with { type: "json" };
 
+// Household tax names map to broader Treasury groups, never additional rows.
+export const brazilGroups = {
+  IRPF: "Income, profits & gains",
+  ICMS: "Goods & services",
+};
+
 // Keep the national series separate from the harmonized OECD feed in D1.
 const rows = (items) =>
   items.map(([name, amount, previous]) => [

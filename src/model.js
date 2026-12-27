@@ -209,6 +209,10 @@ export function incomeSchedule(code, p, gross) {
   };
 }
 
+// Rates in personal and product profiles use the pre-tax amount as their
+// denominator. The salary basket already stores shares of the final price.
+export const taxInPrice = (paid, rate) => (paid * rate) / (1 + rate);
+
 export function calculate(code, p, gross, monthly, share) {
   const schedule = incomeSchedule(code, p, gross);
   const payroll = p.payroll.reduce(
@@ -216,7 +220,7 @@ export function calculate(code, p, gross, monthly, share) {
       s + Math.max(0, Math.min(gross, cap ?? Infinity) - base) * r,
     0,
   );
-  const indirect = (monthly * 12 * share * p.sales) / (1 + p.sales);
+  const indirect = taxInPrice(monthly * 12 * share, p.sales);
   const total = schedule.income + payroll + indirect;
   // Expenses already include sales tax. Round down to a spendable monthly cent.
   const available = Math.max(0, gross - schedule.income - payroll);
