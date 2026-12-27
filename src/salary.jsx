@@ -685,7 +685,7 @@ function SalaryPage({ code, initial, initialState }) {
             }
             const x = current[c],
               fmt = (v) => money(v, currency[c], 2);
-            function row(title, key, kind = "") {
+            function row(title, key, kind = "", note) {
               const amount = x?.[key];
               return (
                 <div className={"sal-row " + kind}>
@@ -693,6 +693,7 @@ function SalaryPage({ code, initial, initialState }) {
                     {parts.includes(key) && <i className={key} />}
                     {title}
                     <AuditButton code={c} topic={key} title={title} />
+                    {note && <small>{note}</small>}
                   </span>
                   <b>
                     {kind === "minus" && amount > 0 ? "− " : ""}
@@ -716,17 +717,21 @@ function SalaryPage({ code, initial, initialState }) {
                   "employer",
                   "minus",
                 )}
-                {!j ? (
-                  row(
-                    t("FGTS · depósito em seu nome", "FGTS · worker deposit"),
-                    "deposit",
-                    "minus",
-                  )
-                ) : (
-                  <div className="sal-row sal-placeholder" aria-hidden="true">
-                     
-                  </div>
-                )}
+                {j
+                  ? row(
+                      t("IR estadual", "State income tax") + " · " + state,
+                      "stateIncome",
+                      "sal-withholding",
+                      t(
+                        "Descontado do salário bruto",
+                        "Withheld from gross pay",
+                      ),
+                    )
+                  : row(
+                      t("FGTS · depósito em seu nome", "FGTS · worker deposit"),
+                      "deposit",
+                      "minus",
+                    )}
                 <div className="sal-row sal-subtotal sal-gross">
                   <span>
                     {t("Salário bruto", "Gross pay")} · {currency[c]}
@@ -767,26 +772,17 @@ function SalaryPage({ code, initial, initialState }) {
                   "sal-subtotal",
                 )}
 
-                {j ? (
-                  <div className="sal-deductions">
-                    {row(
+                {j
+                  ? row(
                       t("IR federal", "Federal income tax"),
                       "federalIncome",
                       "minus",
-                    )}
-                    {row(
-                      t("IR estadual", "State income tax") + " · " + state,
-                      "stateIncome",
+                    )
+                  : row(
+                      t("Imposto de renda (IRPF)", "Income tax (IRPF)"),
+                      "income",
                       "minus",
                     )}
-                  </div>
-                ) : (
-                  row(
-                    t("Imposto de renda (IRPF)", "Income tax (IRPF)"),
-                    "income",
-                    "minus",
-                  )
-                )}
                 {j ? (
                   <div className="sal-deductions">
                     {row("Social Security + Medicare", "fica", "minus")}
