@@ -168,12 +168,19 @@ try {
   assert.equal(await chart.count(), 0);
   assert.equal(await expanded.count(), 0);
   for (const id of ["ratio", "rate", "inflation", "reserves", "fx"]) {
-    await p.locator("#" + id).click();
+    const action = p.locator("#" + id + " .nd-chart-action");
+    assert.equal(await action.innerText(), "View chart");
+    await action.click();
+    assert.equal(await action.innerText(), "Close chart");
     assert.equal(await expanded.count(), 1);
     assert.equal(await expanded.getAttribute("id"), id);
     assert.equal(await chart.count(), 1);
   }
-  await p.locator("#fx").click();
+  await p.locator("#fx .nd-chart-action").click();
+  assert.equal(
+    await p.locator("#fx .nd-chart-action").innerText(),
+    "View chart",
+  );
   assert.equal(await chart.count(), 0);
   assert.equal(new URL(p.url()).hash, "");
   await go("/debt?country=BR#rate");

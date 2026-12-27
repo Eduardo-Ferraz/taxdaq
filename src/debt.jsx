@@ -1,5 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { ArrowUpRight, ChevronDown, Info, Pause, Play, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChartLine,
+  ChevronDown,
+  Info,
+  Pause,
+  Play,
+  X,
+} from "lucide-react";
 import { useLocale } from "./locale.js";
 import { CountryComparison } from "./comparison.jsx";
 import { Flag } from "./common.jsx";
@@ -1466,6 +1474,19 @@ function DebtPanel({ code, debt, now }) {
     window.history.replaceState(null, "", location.pathname + location.search);
     document.getElementById(metric)?.focus();
   }
+  function chartAction(key) {
+    if (!series[key].rows.length) return null;
+    const open = metric === key;
+    const Icon = open ? X : ChartLine;
+    return (
+      <span className="nd-chart-action">
+        <Icon size={15} aria-hidden="true" />
+        {open
+          ? t("Fechar gráfico", "Close chart")
+          : t("Ver gráfico", "View chart")}
+      </span>
+    );
+  }
   function chartControl(key) {
     const expanded = metric === key;
     return {
@@ -1513,8 +1534,7 @@ function DebtPanel({ code, debt, now }) {
         </div>
         <button type="button" className="nd-ratio" {...chartControl("ratio")}>
           <span>
-            {series.ratio.label} · {year}{" "}
-            {ratio.length > 0 && <ChevronDown size={16} />}
+            {series.ratio.label} · {year}
           </span>
           <b>{pct(current?.[0])}</b>
           <small>
@@ -1522,6 +1542,7 @@ function DebtPanel({ code, debt, now }) {
               ? pp(current[0] - previous[0]) + " vs. " + (year - 1)
               : t("Sem comparação", "No comparison")}
           </small>
+          {chartAction("ratio")}
         </button>
       </section>
       <div className="nd-stats">
@@ -1550,10 +1571,7 @@ function DebtPanel({ code, debt, now }) {
               key={key}
               {...chartControl(key)}
             >
-              <span>
-                {label}
-                {last && <ChevronDown size={16} />}
-              </span>
+              <span>{label}</span>
               <div className="nd-flex">
                 <b>
                   {last
@@ -1592,6 +1610,7 @@ function DebtPanel({ code, debt, now }) {
                   </span>
                 )}
               </small>
+              {chartAction(key)}
             </button>
           );
         })}
