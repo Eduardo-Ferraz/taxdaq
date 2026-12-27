@@ -160,6 +160,27 @@ try {
   await go("/efficiency?country=CA");
   await p.locator("input[type=range]").first().press("End");
   await shot("peers");
+  await go("/debt?country=US");
+  const chart = p.locator("#nd-chart");
+  const expanded = p.locator(
+    '.nd [aria-controls="nd-chart"][aria-expanded="true"]',
+  );
+  assert.equal(await chart.count(), 0);
+  assert.equal(await expanded.count(), 0);
+  for (const id of ["ratio", "rate", "inflation", "reserves", "fx"]) {
+    await p.locator("#" + id).click();
+    assert.equal(await expanded.count(), 1);
+    assert.equal(await expanded.getAttribute("id"), id);
+    assert.equal(await chart.count(), 1);
+  }
+  await p.locator("#fx").click();
+  assert.equal(await chart.count(), 0);
+  assert.equal(new URL(p.url()).hash, "");
+  await go("/debt?country=BR#rate");
+  await chart.waitFor();
+  await chart.getByRole("button", { name: "Close chart" }).click();
+  assert.equal(await chart.count(), 0);
+  assert.equal(await p.locator(":focus").getAttribute("id"), "rate");
   await go("/sources");
   await shot("sources");
   await p.setViewportSize({ width: 375, height: 820 });
