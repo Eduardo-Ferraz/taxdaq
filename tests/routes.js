@@ -89,7 +89,9 @@ async function check() {
         );
         assert.ok(
           body.includes('id="spending"') &&
-            body.includes('class="spend-total"'),
+            body.includes('class="spend-table"') &&
+            body.includes('class="spend-value"') &&
+            !body.includes('class="spend-total"'),
         );
         const r = clocks[code];
         const period = time(start, code);

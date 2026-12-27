@@ -181,3 +181,23 @@ export function spendingToDate({
     mixYear: items.length ? mix.year : null,
   };
 }
+
+// Group only a tail of multiple small categories. Funding is a separate
+// reconciliation, so its rows must never be combined with expenses.
+export function spendingRows(items, total) {
+  const sorted = [...items].sort((a, b) => b[1] - a[1]);
+  const main = [],
+    small = [];
+  for (const row of sorted) {
+    const [name, value] = row;
+    const keep = [
+      "Healthcare",
+      "Education",
+      "Defense",
+      "National security",
+    ].includes(name);
+    (value < total * 0.01 && !keep ? small : main).push(row);
+  }
+  if (small.length < 2) return sorted;
+  return [...main, ["Others", small.reduce((sum, [, v]) => sum + v, 0), small]];
+}

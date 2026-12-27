@@ -46,7 +46,7 @@ try {
     .waitFor();
   assert.match(await p.locator(".tax-days").innerText(), /UNU-WIDER/);
   await p.locator("nav").getByText("Clock").click();
-  await p.locator("#collections + #spending .spend-total").waitFor();
+  await p.locator("#collections + #spending .spend-table").waitFor();
   await go("/spending?country=IN");
   await p.locator(".efficiency-ratio").waitFor();
   assert.match(await p.locator("header .picker").innerText(), /India/);
@@ -178,6 +178,22 @@ try {
     await shot(n);
   }
   await go("/countries/brazil");
+  const spending = p.locator("#spending");
+  assert.equal(
+    await spending.locator(".spend-total, [aria-expanded]").count(),
+    0,
+  );
+  assert.match(
+    await spending.locator(".spend-value small").first().textContent(),
+    /^≈ R\$/,
+  );
+  await spending.getByText("Others", { exact: true }).waitFor();
+  for (const label of ["Health", "Education", "Defense"])
+    await spending.getByText(label, { exact: true }).waitFor();
+  await spending.getByRole("button", { name: "By type" }).click();
+  await spending.getByText("Public employee pay & benefits").waitFor();
+  await spending.getByRole("button", { name: "By purpose" }).click();
+  await spending.getByText("Defense", { exact: true }).waitFor();
   await click("This year");
   await shot("yearSmall");
   await click("Toggle navigation");

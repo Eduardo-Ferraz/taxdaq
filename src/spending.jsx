@@ -2,20 +2,94 @@ import React, { useState } from "react";
 import { useLocale } from "./locale.js";
 import { Switch, SourceList } from "./common.jsx";
 import { slug } from "./model.js";
-import { budgets, spendingToDate } from "./spending.js";
+import { budgets, spendingToDate, spendingRows } from "./spending.js";
+import {
+  HeartPulse,
+  GraduationCap,
+  Shield,
+  Scale,
+  Leaf,
+  House,
+  Bus,
+  HandCoins,
+  Landmark,
+  Banknote,
+  Wallet,
+  ReceiptText,
+  HardHat,
+  BriefcaseBusiness,
+  ShoppingCart,
+  Coins,
+  Fuel,
+  Theater,
+  TrendingDown,
+  TrendingUp,
+  ArrowRightLeft,
+  Layers,
+  Building2,
+  CircleEllipsis,
+  PiggyBank,
+  ChartColumn,
+} from "lucide-react";
+
+const symbols = [
+  [/Healthcare/, HeartPulse],
+  [/Education/, GraduationCap],
+  [/Defense|National security/, Shield],
+  [/safety|Justice/, Scale],
+  [/environment/i, Leaf],
+  [/Housing/, House],
+  [/Transport/, Bus],
+  [/Old[ -]age|Pensions|Retirement/, PiggyBank],
+  [/social|support|benefits|subsidies/i, HandCoins],
+  [/interest|debt/i, Coins],
+  [/employee/i, BriefcaseBusiness],
+  [/goods/, ShoppingCart],
+  [/Fuel/, Fuel],
+  [/Recreation/, Theater],
+  [/economic/i, ChartColumn],
+  [/Tax receipts/, ReceiptText],
+  [/sharing|Grants/, ArrowRightLeft],
+  [/public services|public administration/i, Landmark],
+  [/Financing gap|Depreciation|fixed capital/, TrendingDown],
+  [/Surplus/, TrendingUp],
+  [/investment|capital spending/i, HardHat],
+  [/revenue/i, Banknote],
+  [/Others/, CircleEllipsis],
+  [/Current spending|Prior bills|Other expenses/, Wallet],
+  [/funds/, Building2],
+];
+
+// Keep source classifications intact for the annual reports and methodology.
+const plainNames = {
+  Healthcare: "Health",
+  "Old-age benefits": "Pensions & senior benefits",
+  "Old age": "Pensions & senior benefits",
+  "Other social protection": "Other social programs",
+  "Social protection": "Pensions & social benefits",
+  "Public order and safety": "Public safety & justice",
+  "Housing and community amenities": "Housing & community",
+  "General public services": "General government services",
+  "Economic affairs": "Economy & transport",
+  "Other economic affairs": "Other economic programs",
+  "Employee compensation": "Public employee pay & benefits",
+  "Use of goods and services": "Goods & services",
+  "Consumption of fixed capital": "Depreciation",
+  "Interest payments": "Debt interest",
+};
 
 export function SpendingClock(props) {
   const { code, year, profile, record } = props;
-  const { pt, tr, url, short, num, money } = useLocale();
-  const [mode, setMode] = useState("items");
-  const [all, setAll] = useState(false);
+  const { pt, tr, url, short, num, money, magnitude } = useLocale();
+  const [mode, setMode] = useState(profile?.byFunction ? "services" : "items");
+
   const result = spendingToDate({ ...props, byService: mode === "services" });
   const { total, items = [], funding = [] } = result || {};
   const fund = (mode === "funding" && funding.length > 0) || !items.length;
-  const rows = fund ? funding : [...items].sort((a, b) => b[1] - a[1]);
+  const rows = fund ? funding : spendingRows(items, total);
   const cur = record.currency;
   const detail = url("/sources?country=" + code + "#spending");
-  const liveTotal = money(total, cur);
+  const seconds = props.fraction * props.days * 86400;
   const label = pt ? "Estimativa no ano" : "YTD estimate";
   return (
     <section className="outlays" id="spending">
@@ -25,11 +99,11 @@ export function SpendingClock(props) {
           <Switch
             label={tr("Spending")}
             value={mode}
-            set={(v) => {
-              setMode(v);
-              setAll(false);
-            }}
+            set={setMode}
             options={{
+              ...(profile?.byFunction && {
+                services: pt ? "Por área" : "By purpose",
+              }),
               items: profile?.byFunction
                 ? pt
                   ? "Por tipo"
@@ -37,9 +111,6 @@ export function SpendingClock(props) {
                 : pt
                   ? "Por categoria"
                   : "By category",
-              ...(profile?.byFunction && {
-                services: pt ? "Por função" : "By function",
-              }),
               ...(funding.length > 0 && { funding: tr("Funding") }),
             }}
           />
@@ -47,19 +118,11 @@ export function SpendingClock(props) {
       </div>
       {result ? (
         <>
-          <div className="spend-total">
-            <strong
-              style={{ "--fit": 154 / liveTotal.length + "cqi" }}
-              title={short(total, cur, 2)}
-            >
-              {liveTotal}
-            </strong>
-            <span>
-              {label} · {year}
-              {code === "MX" &&
-                (pt ? " · Setor público federal" : " · Federal public sector")}
-              {code === "CA" && (pt ? " · Sem CPP/QPP" : " · Excl. CPP/QPP")}
-            </span>
+          <div className="sub">
+            {label} · {year}
+            {code === "MX" &&
+              (pt ? " · Setor público federal" : " · Federal public sector")}
+            {code === "CA" && (pt ? " · Sem CPP/QPP" : " · Excl. CPP/QPP")}
           </div>
           {!items.length && (
             <p className="spend-missing">
@@ -76,28 +139,53 @@ export function SpendingClock(props) {
                     ? tr("Funding")
                     : mode === "services"
                       ? pt
-                        ? "Função"
-                        : "Function"
+                        ? "Área"
+                        : "Purpose"
                       : pt
                         ? "Categoria"
                         : "Category"}
                 </span>
-                <span>{tr("Share")}</span>
                 <span>{pt ? "No ano" : "Year to date"}</span>
+                <span>{tr("Per second")}</span>
+                <span>{tr("Share")}</span>
               </div>
-              {rows.slice(0, all ? rows.length : 5).map(([name, value]) => {
+              {rows.map(([name, value, parts]) => {
                 const pct = total > 0 ? (100 * value) / total : 0;
+                const Icon =
+                  symbols.find(([match]) => match.test(name))?.[1] ?? Layers;
+                const readable = magnitude(value, cur);
+                const pace = seconds > 0 ? value / seconds : null;
+                const description = parts
+                  ? parts
+                      .map(
+                        ([k, v]) =>
+                          tr(plainNames[k] ?? k) + " · " + short(v, cur, 2),
+                      )
+                      .join("\n")
+                  : plainNames[name]
+                    ? tr(name)
+                    : undefined;
                 return (
                   <div key={name} className="spend-row">
-                    <span>{tr(name)}</span>
+                    <span title={description}>
+                      <i aria-hidden="true">
+                        <Icon size={17} />
+                      </i>
+                      {tr(plainNames[name] ?? name)}
+                    </span>
+                    <span className="spend-value" title={money(value, cur, 2)}>
+                      <span>{money(value, cur)}</span>
+                      {readable && <small>≈ {readable}</small>}
+                      <span>{short(value, cur, 2)}</span>
+                    </span>
+                    <span title={money(pace, cur, 2)}>
+                      {pace == null ? "—" : money(pace, cur, pace < 10 ? 2 : 0)}
+                    </span>
                     <span>
                       <i aria-hidden="true">
                         <b style={{ width: Math.min(100, pct) + "%" }} />
                       </i>
                       {num(pct, 1)}%
-                    </span>
-                    <span title={money(value, cur, 2)}>
-                      {short(value, cur, 2)}
                     </span>
                   </div>
                 );
@@ -105,18 +193,6 @@ export function SpendingClock(props) {
             </div>
           )}
           <div className="line spend-links">
-            {rows.length > 5 && (
-              <button aria-expanded={all} onClick={() => setAll(!all)}>
-                {all
-                  ? pt
-                    ? "Ver menos ↑"
-                    : "Show less ↑"
-                  : (pt ? "Ver todas as categorias" : "All categories") +
-                    " (" +
-                    rows.length +
-                    ") ↓"}
-              </button>
-            )}
             {profile && (
               <a href={url("/spending/" + slug(code))}>
                 {pt ? "Relatório anual" : "Annual report"} →
@@ -161,8 +237,8 @@ export function SpendingSources({ code, profile, clocks, gdp, spending }) {
         <>
           <p>
             {t(
-              "The clock spreads estimated annual spending evenly over the local calendar year. Actual payment dates vary. Spending can include non-tax revenue and borrowing. Neither loss scenario is deducted.",
-              "O relógio distribui a despesa anual estimada ao longo do ano local. As datas de pagamento variam. Os gastos podem incluir receitas não tributárias e empréstimos. Não descontamos os cenários de perdas.",
+              "The clock spreads estimated annual spending evenly over the local calendar year. Actual payment dates vary. Spending can include non-tax revenue and borrowing. Neither loss scenario is deducted. The per-second amount is the year-to-date average. Two or more categories below 1% each appear under “Others”. Health, education and defense remain separate.",
+              "O relógio distribui a despesa anual estimada ao longo do ano local. As datas de pagamento variam. Os gastos podem incluir receitas não tributárias e empréstimos. Não descontamos os cenários de perdas. O valor por segundo é a média do ano até agora. Duas ou mais categorias com menos de 1% cada aparecem em “Outros”. Saúde, educação e defesa ficam separadas.",
             )}
           </p>
           {s.basis === "national" ? (
@@ -180,8 +256,8 @@ export function SpendingSources({ code, profile, clocks, gdp, spending }) {
                 {tr(profile.spending.note)}{" "}
                 {code === "BR" &&
                   t(
-                    "Tax receipts use the clock estimate. The functional view applies the 2024 service mix to the same projected total.",
-                    "A receita tributária usa a estimativa do relógio. A visão por função aplica a distribuição de 2024 ao mesmo total projetado.",
+                    "Tax receipts use the clock estimate. The breakdown by purpose applies the 2024 spending shares to the same projected total.",
+                    "A receita tributária usa a estimativa do relógio. A divisão por área aplica a distribuição de 2024 ao mesmo total projetado.",
                   )}
               </p>
               <a href={url("/spending/" + slug(code))}>

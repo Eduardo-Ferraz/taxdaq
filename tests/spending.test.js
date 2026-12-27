@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { spendingToDate, budgets } from "../src/spending.js";
+import { spendingToDate, budgets, spendingRows } from "../src/spending.js";
 import { projectClock } from "../src/projection.js";
 import { brazilClock } from "../src/brazil.js";
 import { forLanguage } from "../src/locale.js";
@@ -98,4 +98,36 @@ test("July fiscal years and missing data are handled explicitly", () => {
   );
   const imf = spendingToDate({ ...de, fraction: 0.5 });
   near(imf.total, (de.record.forecast * de.feed.years[2026].pct) / 200);
+});
+test("Only groups multiple categories below one percent and preserves the full spending total", () => {
+  const items = [
+    ["Defense", 0.1],
+    ["Education", 0.1],
+    ["Healthcare", 0.1],
+    ["Transport", 1],
+    ["Environment", 0.4],
+    ["Culture", 0.3],
+    ["Pensions", 98],
+  ];
+  const rows = spendingRows(items, 100);
+  assert.deepEqual(rows.at(-1), ["Others", 0.7, items.slice(4, 6)]);
+  assert.deepEqual(
+    rows.slice(0, -1).map(([k]) => k),
+    ["Pensions", "Transport", "Defense", "Education", "Healthcare"],
+  );
+  assert.equal(spendingRows(items.slice(0, 5), 100).length, 5);
+  for (const code of Object.keys(clocks)) {
+    for (const byService of [true, false]) {
+      const { items, total } = spendingToDate({
+        ...inputs(code),
+        fraction: 0.87,
+        byService,
+      });
+      if (items.length)
+        near(
+          spendingRows(items, total).reduce((s, [, v]) => s + v, 0),
+          total,
+        );
+    }
+  }
 });

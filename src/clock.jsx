@@ -745,6 +745,7 @@ export function Clock({
         feed={spending}
         gdp={forecasts}
         year={year}
+        days={days}
         fraction={fractions.current}
       />
     </>
