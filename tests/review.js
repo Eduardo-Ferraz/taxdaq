@@ -161,28 +161,27 @@ try {
   await p.locator("input[type=range]").first().press("End");
   await shot("peers");
   await go("/salary?country=US");
-  const payrollState = p.locator(".sal-state select");
-  assert.equal(await payrollState.inputValue(), "TX");
   const stateTax = p
     .locator("#salary-inputs .sal-row")
-    .filter({ hasText: "State income tax ·" });
+    .filter({ hasText: /^State income tax/ });
   assert.equal(await stateTax.count(), 1);
-  assert.match(
-    await stateTax.innerText(),
-    /State income tax · TX[\s\S]*\$0\.00/,
-  );
+  const payrollState = stateTax.getByRole("combobox", {
+    name: "US payroll state",
+  });
+  assert.equal(await payrollState.inputValue(), "TX");
+  assert.equal(await stateTax.locator("b").innerText(), "$0.00");
   assert.match(
     await stateTax.evaluate((el) => el.previousElementSibling.innerText),
-    /Employer payroll taxes/,
+    /Federal income tax/,
   );
-  assert.equal(
-    await stateTax.evaluate((el) =>
-      el.nextElementSibling.classList.contains("sal-gross"),
+  assert.match(
+    await stateTax.evaluate(
+      (el) => el.parentElement.previousElementSibling.innerText,
     ),
-    true,
+    /Average gross pay/,
   );
   await payrollState.selectOption("NY");
-  assert.match(await stateTax.innerText(), /NY[\s\S]*\$69\.05/);
+  assert.equal(await stateTax.locator("b").innerText(), "− $69.05");
   assert.match(await p.locator(".sal-cost").first().innerText(), /2,431\.93/);
   assert.match(
     await p
@@ -196,7 +195,7 @@ try {
   await grossPay.fill("5500");
   await grossPay.blur();
   await payrollState.selectOption("CA");
-  assert.match(await stateTax.innerText(), /162\.09/);
+  assert.equal(await stateTax.locator("b").innerText(), "− $162.09");
   assert.equal(await grossPay.inputValue(), "5,500.00");
   await p.locator(".start-comparison").click();
   assert.equal(await payrollState.inputValue(), "CA");

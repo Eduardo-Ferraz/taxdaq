@@ -599,36 +599,6 @@ function SalaryPage({ code, initial, initialState }) {
             onChange={changeCountry}
           />
         </div>
-        {hasUS && (
-          <div className="sal-state">
-            <label>
-              {t("Estado da folha nos EUA", "US payroll state")}
-              <select
-                value={state}
-                onChange={(e) => {
-                  setState(e.target.value);
-                  updateLocation(compare, e.target.value);
-                }}
-              >
-                {Object.entries(states).map(([key, region]) => (
-                  <option key={key} value={key}>
-                    {region.name} ({key})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <small>
-              {t(
-                "Moradia e trabalho no mesmo estado. ",
-                "Assumes you live and work in the same state. ",
-              )}
-              {t(
-                "Gastos de exemplo e impostos sobre o consumo seguem Dallas, Texas.",
-                "Spending examples and sales taxes stay tied to Dallas, Texas.",
-              )}
-            </small>
-          </div>
-        )}
         <div className="sal-top">
           <strong>
             {taxLabel} ·{" "}
@@ -685,15 +655,17 @@ function SalaryPage({ code, initial, initialState }) {
             }
             const x = current[c],
               fmt = (v) => money(v, currency[c], 2);
-            function row(title, key, kind = "", note) {
+            function row(title, key, kind = "", control) {
               const amount = x?.[key];
               return (
                 <div className={"sal-row " + kind}>
-                  <span>
-                    {parts.includes(key) && <i className={key} />}
-                    {title}
-                    <AuditButton code={c} topic={key} title={title} />
-                    {note && <small>{note}</small>}
+                  <span className={control ? "sal-state" : undefined}>
+                    <span>
+                      {parts.includes(key) && <i className={key} />}
+                      {title}
+                      <AuditButton code={c} topic={key} title={title} />
+                    </span>
+                    {control}
                   </span>
                   <b>
                     {kind === "minus" && amount > 0 ? "− " : ""}
@@ -717,21 +689,15 @@ function SalaryPage({ code, initial, initialState }) {
                   "employer",
                   "minus",
                 )}
-                {j
-                  ? row(
-                      t("IR estadual", "State income tax") + " · " + state,
-                      "stateIncome",
-                      "sal-withholding",
-                      t(
-                        "Descontado do salário bruto",
-                        "Withheld from gross pay",
-                      ),
-                    )
-                  : row(
-                      t("FGTS · depósito em seu nome", "FGTS · worker deposit"),
-                      "deposit",
-                      "minus",
-                    )}
+                {!j ? (
+                  row(
+                    t("FGTS · depósito em seu nome", "FGTS · worker deposit"),
+                    "deposit",
+                    "minus",
+                  )
+                ) : (
+                  <div aria-hidden="true" />
+                )}
                 <div className="sal-row sal-subtotal sal-gross">
                   <span>
                     {t("Salário bruto", "Gross pay")} · {currency[c]}
@@ -772,17 +738,50 @@ function SalaryPage({ code, initial, initialState }) {
                   "sal-subtotal",
                 )}
 
-                {j
-                  ? row(
+                {j ? (
+                  <div className="sal-deductions">
+                    {row(
                       t("IR federal", "Federal income tax"),
                       "federalIncome",
                       "minus",
-                    )
-                  : row(
-                      t("Imposto de renda (IRPF)", "Income tax (IRPF)"),
-                      "income",
-                      "minus",
                     )}
+                    {row(
+                      t("IR estadual", "State income tax"),
+                      "stateIncome",
+                      "minus",
+                      <select
+                        aria-label={t(
+                          "Estado da folha nos EUA",
+                          "US payroll state",
+                        )}
+                        aria-describedby="sal-state-note"
+                        value={state}
+                        onChange={(e) => {
+                          setState(e.target.value);
+                          updateLocation(compare, e.target.value);
+                        }}
+                      >
+                        {Object.entries(states).map(([key, region]) => (
+                          <option key={key} value={key}>
+                            {region.name} ({key})
+                          </option>
+                        ))}
+                      </select>,
+                    )}
+                    <small id="sal-state-note">
+                      {t(
+                        "Os gastos de exemplo e os impostos sobre o consumo seguem Dallas, Texas.",
+                        "Spending examples and sales taxes use Dallas, Texas.",
+                      )}
+                    </small>
+                  </div>
+                ) : (
+                  row(
+                    t("Imposto de renda (IRPF)", "Income tax (IRPF)"),
+                    "income",
+                    "minus",
+                  )
+                )}
                 {j ? (
                   <div className="sal-deductions">
                     {row("Social Security + Medicare", "fica", "minus")}
@@ -1123,8 +1122,8 @@ function SalaryPage({ code, initial, initialState }) {
           {hasUS && (
             <p>
               {t(
-                "EUA · Estimativa anual dividida por 12 para pessoa solteira, menor de 65 anos, sem dependentes, com salário como única renda. Usamos faixas estaduais, deduções e isenções básicas. Não simulamos todos os créditos, limites de renda, programas setoriais ou tributos locais. A folha presume empresa privada de pelo menos 50 funcionários.",
-                "US · Annual estimate divided by 12 for a single resident under 65 with wages only and no dependents. Uses state brackets, basic deductions and exemptions. Excludes local taxes and some credits, phaseouts and industry-specific charges. Assumes a private employer with at least 50 employees.",
+                "EUA · Estimativa anual dividida por 12 para pessoa solteira, menor de 65 anos, sem dependentes, com salário como única renda. Consideramos moradia e trabalho no mesmo estado. Usamos faixas estaduais, deduções e isenções básicas. Não simulamos todos os créditos, limites de renda, programas setoriais ou tributos locais. A folha presume empresa privada de pelo menos 50 funcionários.",
+                "US · Annual estimate divided by 12 for a single resident under 65 with wages only and no dependents. Assumes you live and work in the same state. Uses state brackets, basic deductions and exemptions. Excludes local taxes and some credits, phaseouts and industry-specific charges. Assumes a private employer with at least 50 employees.",
               )}
             </p>
           )}

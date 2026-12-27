@@ -2570,14 +2570,8 @@ html:lang(pt) .ticker-tip .ticker-math {
 .sal-available {
   color: var(--green);
 }
-.sal-row.minus,
-.sal-withholding {
+.sal-row.minus {
   color: #bdc3cb;
-}
-.sal-withholding small {
-  display: inline-block;
-  margin-inline-start: 6px;
-  color: var(--dim);
 }
 .salary article .sal-total {
   border: 0;
@@ -4294,45 +4288,32 @@ body:has(.sal-audit[open]) {
   font-weight: 600;
   margin-bottom: 8px;
 }
-.sal-state,
-.sal-state label {
+.sal-state {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 16px;
-}
-.sal-state {
-  padding: 14px 0;
-  margin-bottom: 20px;
-  border-block: 1px solid var(--rule);
-}
-.sal-state label {
-  font-size: 14px;
-  font-weight: 600;
+  gap: 6px 10px;
+  min-width: 0;
 }
 .sal-state select {
+  field-sizing: content;
+  max-width: 100%;
   font: inherit;
-  color: var(--fg);
+  color: var(--gold);
   border: 1px solid #49515b;
   border-radius: 7px;
-  background: var(--card);
-  padding: 9px 12px;
+  background: var(--bg);
+  padding: 6px 8px;
   cursor: pointer;
-}
-.sal-state small {
-  max-width: 520px;
-  flex: 1 1 260px;
-  color: var(--dim);
-  font-size: 13px;
-  line-height: 1.55;
 }
 .sal-state select:hover,
 .sal-state select:focus-visible {
   border-color: var(--gold);
 }
-@media (max-width: 540px) {
-  .sal-state label,
-  .sal-state select {
-    width: 100%;
-  }
+#sal-state-note {
+  display: block;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.5;
+  margin-bottom: 6px;
 }
