@@ -225,10 +225,18 @@ export function Picker({ code, list, onChange, path, trigger }) {
     if (onChange) onChange(k);
     else {
       localStorage.setItem("taxdaq-region", k);
-      const other = new URLSearchParams(location.search).get("compare");
+      const query = new URLSearchParams(location.search);
+      const other = query.get("compare");
       location.href =
         path === "/salary" || path === "/debt"
-          ? url(comparisonPath(path, k, k === other ? code : other))
+          ? url(
+              comparisonPath(
+                path,
+                k,
+                k === other ? code : other,
+                query.get("state"),
+              ),
+            )
           : path === "/" || path.startsWith("/countries/")
             ? link(k)
             : list !== codes

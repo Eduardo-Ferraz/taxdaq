@@ -4288,3 +4288,51 @@ body:has(.sal-audit[open]) {
   color: var(--gold);
   font-weight: 600;
 }
+.nd-readable {
+  color: var(--fg);
+  font-size: clamp(16px, 1.6vw, 22px);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.sal-state,
+.sal-state label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.sal-state {
+  padding: 14px 0;
+  margin-bottom: 20px;
+  border-block: 1px solid var(--rule);
+}
+.sal-state label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.sal-state select {
+  font: inherit;
+  color: var(--fg);
+  border: 1px solid #49515b;
+  border-radius: 7px;
+  background: var(--card);
+  padding: 9px 12px;
+  cursor: pointer;
+}
+.sal-state small {
+  max-width: 520px;
+  flex: 1 1 260px;
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.sal-state select:hover,
+.sal-state select:focus-visible {
+  border-color: var(--gold);
+}
+@media (max-width: 540px) {
+  .sal-state label,
+  .sal-state select {
+    width: 100%;
+  }
+}

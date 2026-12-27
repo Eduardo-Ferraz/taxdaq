@@ -281,6 +281,9 @@ export default {
       geo,
       start: Date.now(),
       ...(compare && { compare }),
+      ...(path === "/salary" && {
+        payrollState: u.searchParams.get("state")?.slice(0, 3).toUpperCase(),
+      }),
       ...(path === "/debt" && {
         debt: snapshot(code),
         ...(compare && { peerDebt: snapshot(compare) }),

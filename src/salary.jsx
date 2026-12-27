@@ -1,3 +1,4 @@
+import { states } from "./us-states.js";
 import { AuditButton, SalaryAudit } from "./salary-audit.jsx";
 import { countrySources } from "./salary-sources.js";
 import { X, RotateCcw } from "lucide-react";
@@ -161,7 +162,7 @@ function Expenses({ code, expenses, change, result, restore }) {
 function PurchasingPowerComparison({ results, codes }) {
   const { pt, num } = useLocale();
   const t = (br, en) => (pt ? br : en);
-  const values = codes.map((code) => results[code]?.purchasingPowerRate);
+  const values = codes.map((code) => results[code]?.salaryPowerRate);
   if (values.some((v) => v == null)) return null;
   const difference =
     codes.length === 2 ? Math.abs(values[0] - values[1]) * 100 : 0;
@@ -171,13 +172,13 @@ function PurchasingPowerComparison({ results, codes }) {
       <div className="net-heading">
         <h3>
           {t(
-            "Quanto do custo da empresa fica no seu bolso?",
-            "How much of the employer’s cost becomes your purchasing power?",
+            "Quanto do seu salário vira poder de compra?",
+            "How much of your salary becomes purchasing power?",
           )}
         </h3>
         {difference >= 0.005 && (
           <span className="net-ratio" aria-live="polite">
-            {results.BR.purchasingPowerRate > results.US.purchasingPowerRate
+            {results.BR.salaryPowerRate > results.US.salaryPowerRate
               ? t("Brasil", "Brazil")
               : t("EUA", "US")}{" "}
             <strong>
@@ -218,24 +219,27 @@ function PurchasingPowerComparison({ results, codes }) {
       })}
       <p>
         {t(
-          "Salário líquido menos impostos sobre o consumo, dividido pelo custo total do empregador.",
-          "Net pay less consumption taxes, divided by total employer cost.",
+          "Salário líquido menos impostos sobre o consumo, dividido pela remuneração bruta média.",
+          "Net pay less consumption taxes, divided by average gross pay.",
         )}
-        {codes.includes("BR") &&
-          t(
-            " O FGTS entra apenas no custo.",
-            " FGTS is included only in the cost.",
-          )}
       </p>
     </div>
   );
 }
-function PayerSummary({ code, result: x }) {
+function PayerSummary({ code, result: x, stateName }) {
   const { pt, money, num } = useLocale();
   const t = (br, en) => (pt ? br : en);
   const pct = (amount) => num((100 * amount) / x.cost, 2) + "%";
   const fmt = (v) => money(v, currency[code], 2);
   const j = code === "US";
+  const payrollName = j
+    ? x?.statePayroll
+      ? t(
+          "contribuições federais e estaduais",
+          "federal and state payroll contributions",
+        )
+      : t("Social Security e Medicare", "Social Security and Medicare")
+    : "INSS";
   function formula(amount) {
     return (
       <small className="payer-formula">
@@ -248,7 +252,7 @@ function PayerSummary({ code, result: x }) {
       <h3>
         <Flag code={code} />{" "}
         {j
-          ? t("EUA · Dallas", "US · Dallas")
+          ? t("EUA · ", "US · ") + stateName
           : t("Brasil · São Paulo", "Brazil · São Paulo")}
       </h3>
       {!x ? (
@@ -331,12 +335,8 @@ function PayerSummary({ code, result: x }) {
               </strong>
               <small>
                 {pt
-                  ? "IR + " +
-                    (j ? "Social Security e Medicare" : "INSS") +
-                    " + impostos sobre o consumo"
-                  : "Income tax + " +
-                    (j ? "Social Security and Medicare" : "INSS") +
-                    " + consumption taxes"}
+                  ? "IR + " + payrollName + " + impostos sobre o consumo"
+                  : "Income tax + " + payrollName + " + consumption taxes"}
               </small>
               {formula(x.worker)}
             </div>
@@ -347,8 +347,7 @@ function PayerSummary({ code, result: x }) {
                 Em média, a empresa desembolsa <b>{fmt(x.cost)}</b> por mês para
                 você receber <b>{fmt(x.earnings)}</b> brutos. Você paga{" "}
                 <b>{fmt(x.income)}</b> de imposto de renda,{" "}
-                <b>{fmt(x.payroll)}</b> de{" "}
-                {j ? "Social Security e Medicare" : "INSS"} e{" "}
+                <b>{fmt(x.payroll)}</b> de {payrollName} e{" "}
                 <b>{fmt(x.consumption)}</b> em impostos sobre o consumo.{" "}
                 {x.available >= 0 ? (
                   <>
@@ -370,8 +369,8 @@ function PayerSummary({ code, result: x }) {
                 On average, your employer spends <b>{fmt(x.cost)}</b> a month
                 for you to earn <b>{fmt(x.earnings)}</b> in gross pay. You pay{" "}
                 <b>{fmt(x.income)}</b> in income tax, <b>{fmt(x.payroll)}</b> in{" "}
-                {j ? "Social Security and Medicare" : "INSS"} contributions and{" "}
-                <b>{fmt(x.consumption)}</b> in consumption taxes.{" "}
+                {payrollName} and <b>{fmt(x.consumption)}</b> in consumption
+                taxes.{" "}
                 {x.available >= 0 ? (
                   <>
                     Of the <b>{fmt(x.cost)}</b> your employer spends,{" "}
@@ -407,7 +406,15 @@ function PayerSummary({ code, result: x }) {
               />
             </span>
             <b>{fmt(x.available)}</b>
-            {formula(x.available)}
+            <small className="payer-formula">
+              {fmt(x.available)} ÷ {fmt(x.earnings)} ={" "}
+              <b>{num(x.salaryPowerRate * 100, 2)}%</b>{" "}
+              {t("do salário bruto médio", "of average gross pay")}
+            </small>
+            <small className="payer-formula">
+              {fmt(x.available)} ÷ {fmt(x.cost)} = <b>{pct(x.available)}</b>{" "}
+              {t("do custo do empregador", "of employer cost")}
+            </small>
           </div>
           {!j && (
             <div className="sal-row sal-owned">
@@ -427,14 +434,14 @@ function PayerSummary({ code, result: x }) {
               <p>
                 {pt ? (
                   <>
-                    <b>Social Security + Medicare</b> · Os {fmt(x.payroll)}{" "}
+                    <b>Social Security + Medicare</b> · Os {fmt(x.fica)}{" "}
                     descontados do salário ajudam a financiar aposentadorias,
                     outros benefícios e assistência médica. Não há saldo
                     individual para resgatar.
                   </>
                 ) : (
                   <>
-                    <b>Social Security + Medicare</b> · Your {fmt(x.payroll)}{" "}
+                    <b>Social Security + Medicare</b> · Your {fmt(x.fica)}{" "}
                     payroll deduction helps fund pensions, other benefits and
                     health coverage. There is no individual balance to withdraw.
                   </>
@@ -481,7 +488,7 @@ function PayerSummary({ code, result: x }) {
     </article>
   );
 }
-export function SalaryComparison({ code, compare }) {
+export function SalaryComparison({ code, compare, payrollState }) {
   const { pt, names, url } = useLocale();
   if (!salaryCountries.includes(code))
     return (
@@ -508,17 +515,32 @@ export function SalaryComparison({ code, compare }) {
         </div>
       </section>
     );
-  return <SalaryPage code={code} initial={compare} />;
+  return (
+    <SalaryPage
+      code={code}
+      initial={compare}
+      initialState={Object.hasOwn(states, payrollState) ? payrollState : "TX"}
+    />
+  );
 }
-function SalaryPage({ code, initial }) {
+function SalaryPage({ code, initial, initialState }) {
+  const [state, setState] = useState(initialState);
+  const stateName = states[state].name;
+  function updateLocation(other, region) {
+    const path = comparisonPath("/salary", code, other, region);
+    history.replaceState(
+      null,
+      "",
+      path.slice(path.indexOf("?")) + location.hash,
+    );
+  }
   const [compare, setCompare] = useState(initial);
   const codes = compare ? [code, compare] : [code];
   const hasBR = codes.includes("BR"),
     hasUS = codes.includes("US");
   function changeCountry(next) {
     setCompare(next);
-    const query = comparisonPath("/salary", code, next).split("?")[1];
-    history.replaceState(null, "", "?" + query + location.hash);
+    updateLocation(next, state);
   }
 
   const { pt, num, money, lang, tr, link } = useLocale();
@@ -537,7 +559,7 @@ function SalaryPage({ code, initial }) {
   const country = { BR: t("Brasil", "Brazil"), US: t("EUA", "US") };
   const pct = (x) => (x == null ? "—" : num(x * 100, 2) + "%");
   const results = data.map((pair) =>
-    Object.fromEntries(codes.map((c) => [c, simulate(c, pair[c])])),
+    Object.fromEntries(codes.map((c) => [c, simulate(c, pair[c], state)])),
   );
   const current = results[index];
   const valid = Object.values(current).every(
@@ -567,7 +589,7 @@ function SalaryPage({ code, initial }) {
         <div className="salary-country-row">
           <p>
             {codes
-              .map((c) => (c === "BR" ? "São Paulo" : "Dallas, Texas"))
+              .map((c) => (c === "BR" ? "São Paulo" : stateName))
               .join(" × ")}{" "}
             · 2026 · {t("Média mensal do ano", "Monthly average")}
           </p>
@@ -577,6 +599,36 @@ function SalaryPage({ code, initial }) {
             onChange={changeCountry}
           />
         </div>
+        {hasUS && (
+          <div className="sal-state">
+            <label>
+              {t("Estado da folha nos EUA", "US payroll state")}
+              <select
+                value={state}
+                onChange={(e) => {
+                  setState(e.target.value);
+                  updateLocation(compare, e.target.value);
+                }}
+              >
+                {Object.entries(states).map(([key, region]) => (
+                  <option key={key} value={key}>
+                    {region.name} ({key})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <small>
+              {t(
+                "Moradia e trabalho no mesmo estado. ",
+                "Assumes you live and work in the same state. ",
+              )}
+              {t(
+                "Gastos de exemplo e impostos sobre o consumo seguem Dallas, Texas.",
+                "Spending examples and sales taxes stay tied to Dallas, Texas.",
+              )}
+            </small>
+          </div>
+        )}
         <div className="sal-top">
           <strong>
             {taxLabel} ·{" "}
@@ -652,7 +704,7 @@ function SalaryPage({ code, initial }) {
             return (
               <article className="panel" key={c}>
                 <h2>
-                  <Flag code={c} /> {country[c]} · {j ? "Dallas" : "São Paulo"}
+                  <Flag code={c} /> {country[c]} · {j ? stateName : "São Paulo"}
                 </h2>
                 {row(
                   t("Custo médio do empregador", "Average employer cost"),
@@ -715,19 +767,47 @@ function SalaryPage({ code, initial }) {
                   "sal-subtotal",
                 )}
 
-                {row(
-                  j
-                    ? t("Imposto de renda", "Income tax")
-                    : t("Imposto de renda (IRPF)", "Income tax (IRPF)"),
-                  "income",
-                  "minus",
+                {j ? (
+                  <div className="sal-deductions">
+                    {row(
+                      t("IR federal", "Federal income tax"),
+                      "federalIncome",
+                      "minus",
+                    )}
+                    {row(
+                      t("IR estadual", "State income tax") + " · " + state,
+                      "stateIncome",
+                      "minus",
+                    )}
+                  </div>
+                ) : (
+                  row(
+                    t("Imposto de renda (IRPF)", "Income tax (IRPF)"),
+                    "income",
+                    "minus",
+                  )
                 )}
-                {row(
-                  j
-                    ? "Social Security + Medicare"
-                    : t("INSS · seguro social", "INSS · social insurance"),
-                  "payroll",
-                  "minus",
+                {j ? (
+                  <div className="sal-deductions">
+                    {row("Social Security + Medicare", "fica", "minus")}
+                    {x?.audit.employee.length > 0 &&
+                      row(
+                        t(
+                          "Contribuições estaduais",
+                          "State payroll contributions",
+                        ) +
+                          " · " +
+                          state,
+                        "statePayroll",
+                        "minus",
+                      )}
+                  </div>
+                ) : (
+                  row(
+                    t("INSS · seguro social", "INSS · social insurance"),
+                    "payroll",
+                    "minus",
+                  )
                 )}
                 {row(
                   t("Líquido médio por mês", "Average monthly net pay"),
@@ -801,7 +881,12 @@ function SalaryPage({ code, initial }) {
                     </div>
                     <div className="sal-total">
                       {row(
-                        t("Imposto de renda", "Income tax"),
+                        j
+                          ? t(
+                              "IR federal + estadual",
+                              "Federal + state income tax",
+                            )
+                          : t("Imposto de renda", "Income tax"),
                         "income",
                         "sal-component",
                       )}
@@ -877,7 +962,12 @@ function SalaryPage({ code, initial }) {
           <PurchasingPowerComparison results={current} codes={codes} />
           <div className="sal-grid">
             {codes.map((code) => (
-              <PayerSummary key={code} code={code} result={current[code]} />
+              <PayerSummary
+                key={code}
+                code={code}
+                result={current[code]}
+                stateName={stateName}
+              />
             ))}
           </div>
         </section>
@@ -1037,8 +1127,8 @@ function SalaryPage({ code, initial }) {
           {hasUS && (
             <p>
               {t(
-                "Dallas · Pessoa solteira, sem dependentes, menor de 65 anos. O IR anual considera a dedução padrão, sem créditos. Dividimos o IR e os tetos anuais por 12. Incluímos Social Security, Medicare, FUTA com crédito máximo e Texas UI de 2,7% como hipótese.",
-                "Dallas · Single filer under 65 with no dependents. Annual tax uses the standard deduction without credits. We divide tax and annual caps by 12. Includes Social Security, Medicare, FUTA with full credit and an assumed Texas UI rate of 2.7%.",
+                "EUA · Estimativa anual dividida por 12 para pessoa solteira, menor de 65 anos, sem dependentes, com salário como única renda. Usamos faixas estaduais, deduções e isenções básicas. Não simulamos todos os créditos, limites de renda, programas setoriais ou tributos locais. A folha presume empresa privada de pelo menos 50 funcionários.",
+                "US · Annual estimate divided by 12 for a single resident under 65 with wages only and no dependents. Uses state brackets, basic deductions and exemptions. Excludes local taxes and some credits, phaseouts and industry-specific charges. Assumes a private employer with at least 50 employees.",
               )}
             </p>
           )}
@@ -1051,7 +1141,14 @@ function SalaryPage({ code, initial }) {
             </p>
           )}
           {codes
-            .flatMap((c) => Object.entries(countrySources[c]))
+            .flatMap((c) =>
+              Object.entries(countrySources[c]).filter(
+                ([title]) =>
+                  c === "BR" ||
+                  !/^[A-Z]{2} · (Income|Credits|Payroll|FUTA)$/.test(title) ||
+                  title.startsWith(state + " · "),
+              ),
+            )
             .map(([title, href]) => (
               <a key={title} href={href}>
                 {title} ↗{" "}

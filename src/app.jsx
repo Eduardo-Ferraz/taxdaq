@@ -115,6 +115,7 @@ function Shell({
   debt,
   compare,
   peerDebt,
+  payrollState,
   indicator,
   yearFilter,
   path,
@@ -258,6 +259,7 @@ function Shell({
           debt={debt}
           compare={compare}
           peerDebt={peerDebt}
+          payrollState={payrollState}
           temporary={researchRoutes[path]?.temporary}
           {...feeds}
           indicator={indicator}

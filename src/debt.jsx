@@ -49,7 +49,7 @@ function External({ href, children }) {
   );
 }
 function Counter({ code, debt, start }) {
-  const { t, money } = useLabels();
+  const { t, money, magnitude } = useLabels();
   const [at, setAt] = useState(start),
     [paused, setPaused] = useState(false);
   useEffect(() => {
@@ -77,6 +77,7 @@ function Counter({ code, debt, start }) {
         {year}.
       </div>
     );
+  const readable = magnitude(total, debt.currency);
   const amount = money(total, debt.currency, Math.abs(speed) < 10 ? 2 : 0);
   return (
     <>
@@ -100,6 +101,7 @@ function Counter({ code, debt, start }) {
       <div className="nd-amount" style={{ "--digits": amount.length }}>
         {amount}
       </div>
+      {readable && <div className="nd-readable">≈ {readable}</div>}
       <div className="nd-sub">
         <b>
           {speed > 0 ? "+" : speed < 0 ? "−" : ""}
