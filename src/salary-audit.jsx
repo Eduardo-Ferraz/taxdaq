@@ -105,7 +105,9 @@ function Calculation({ code, topic, expense, x, input }) {
     "13º e adicional de férias",
     "13th salary and vacation bonus",
   );
-  const income = br ? "IRPF" : t("IR federal", "Federal income tax");
+  const income = br
+    ? "IRPF"
+    : t("IR federal + estadual", "Federal + state income tax");
   const payroll = br ? "INSS" : "Social Security + Medicare";
   const net = t("Salário líquido", "Take-home pay");
   const consumption = t("Tributos no consumo", "Consumption taxes");
@@ -116,22 +118,62 @@ function Calculation({ code, topic, expense, x, input }) {
   const spent = t("Gastos do mês", "Monthly spending");
   const { annual, taxablePay, bonus, regularINSS, vacationINSS } = x.audit;
   const payRows = [[gross, x.gross], ...(br ? [[future, x.future]] : [])];
+  const { regional, employee } = x.audit;
+  const federalLabel = t("IR federal", "Federal income tax");
+  const stateLabel =
+    t("IR estadual", "State income tax") + " · " + regional?.code;
+  const statePrograms = t(
+    "Contribuições estaduais",
+    "State payroll contributions",
+  );
+  const incomeRows = br
+    ? [[income, x.income]]
+    : [
+        [federalLabel, x.federalIncome],
+        [stateLabel, x.stateIncome],
+      ];
+  const deductions = [
+    ...incomeRows,
+    [payroll, br ? x.payroll : x.fica],
+    ...(employee?.length ? [[statePrograms, x.statePayroll]] : []),
+  ];
   const netRows = [
     [earnings, x.earnings],
-    [income, -x.income],
-    [payroll, -x.payroll],
+    ...deductions.map(([label, v]) => [label, -v]),
   ];
-  const employeeRows = [
-    [income, x.income],
-    [payroll, x.payroll],
-    [consumption, x.consumption],
+  const employeeRows = [...deductions, [consumption, x.consumption]];
+  const regionalSources = (type) =>
+    [regional?.code + " · " + type].filter((id) => sources[id]);
+  const stateSources = [
+    "State income tax",
+    ...regionalSources("Income"),
+    ...regionalSources("Credits"),
+  ];
+  const payrollSources = [
+    "State payroll",
+    "Paid leave",
+    ...regionalSources("Payroll"),
+    ...(regional?.code === "WA" ? ["WA Cares"] : []),
   ];
   const wageSources = br
     ? ["FPAS 515", "RAT", "FGTS Digital"]
-    : ["IRS · Payroll", "Texas UI"];
+    : [
+        "IRS · Payroll",
+        regional.averageUI ? "DOL · UI averages" : "DOL · UI",
+        ...payrollSources,
+        ...(regional.code === "TX" ? ["Texas UI"] : []),
+        ...regionalSources("FUTA"),
+      ];
   const taxSources = br
     ? ["IRPF", "INSS", "IR · 13º"]
-    : ["IRS", "IRS · Payroll"];
+    : [
+        "IRS",
+        "IRS · Payroll",
+        ...stateSources,
+        ...(employee.length ? payrollSources : []),
+      ];
+  const rateLabel = (rate) =>
+    percent(rate, Number.isInteger(rate * 100) ? 2 : 6);
   let rows = [],
     refs = [],
     note,
@@ -161,7 +203,7 @@ function Calculation({ code, topic, expense, x, input }) {
           l.amount,
           fmt(l.base) +
             " × " +
-            percent(l.rate) +
+            rateLabel(l.rate) +
             (l.ceiling
               ? t(" · teto anual de ", " · annual cap ") + fmt(l.ceiling)
               : ""),
@@ -197,10 +239,22 @@ function Calculation({ code, topic, expense, x, input }) {
         );
         refs = ["FPAS 515", "RAT", "Férias · PGFN"];
       } else {
-        note = t(
-          "Cada base mensal usa o menor valor entre a remuneração e o teto anual dividido por 12. O cenário considera crédito integral de FUTA e taxa estadual de 2,7%.",
-          "Each monthly base is capped at one twelfth of any annual limit. We assume the full FUTA credit and a 2.7% Texas rate.",
-        );
+        note =
+          regional.name +
+          " · " +
+          (regional.averageUI
+            ? t(
+                "Seguro-desemprego pela média estimada do estado.",
+                "Unemployment insurance uses the estimated state average.",
+              )
+            : t(
+                "Seguro-desemprego estimado para um novo empregador.",
+                "Unemployment insurance uses a new-employer estimate.",
+              )) +
+          t(
+            " O teto anual de cada contribuição é dividido por 12. As taxas variam por empresa.",
+            " Each annual wage cap is divided by 12. Rates vary by employer.",
+          );
         refs = wageSources;
       }
       break;
@@ -274,7 +328,84 @@ function Calculation({ code, topic, expense, x, input }) {
             "This scenario assumes 12 equal payments without bonuses.",
           );
       break;
+    case "stateIncome": {
+      rows = [[t("Salário anual", "Annual wages"), taxablePay]];
+      if (regional.deduction)
+        rows.push([
+          t("Dedução padrão", "Standard deduction"),
+          -regional.deduction,
+        ]);
+      if (regional.exemption)
+        rows.push([
+          t("Isenção pessoal", "Personal exemption"),
+          -regional.exemption,
+        ]);
+      if (regional.subtraction)
+        rows.push([
+          t("Dedução adicional", "Additional deduction"),
+          -regional.subtraction,
+        ]);
+      rows.push([
+        t("Base estadual anual", "Annual state taxable wages"),
+        regional.taxable,
+      ]);
+      for (const line of regional.tiers)
+        rows.push([
+          rateLabel(line.rate) + t(" sobre ", " on ") + fmt(line.base),
+          line.amount,
+        ]);
+      if (regional.adjustment)
+        rows.push([
+          t("Ajuste estadual", "State adjustment"),
+          regional.adjustment,
+        ]);
+      if (regional.credit)
+        rows.push([t("Crédito pessoal", "Personal credit"), -regional.credit]);
+      note =
+        regional.name +
+        " · " +
+        (regional.taxable === 0 && !regional.deduction && !regional.exemption
+          ? t(
+              "Sem imposto estadual sobre salários.",
+              "No state income tax on wages.",
+            )
+          : fmt(regional.income) +
+            " ÷ 12 ≈ " +
+            fmt(result) +
+            t(
+              ". Estimativa para pessoa solteira, sem impostos municipais.",
+              ". Single-filer estimate excluding local taxes.",
+            ));
+      refs = stateSources;
+      break;
+    }
+    case "statePayroll":
+      rows = employee.map((l) => [
+        l.name,
+        l.amount,
+        fmt(l.base) +
+          " × " +
+          rateLabel(l.rate) +
+          (l.ceiling
+            ? t(" · teto anual da base ", " · annual wage cap ") +
+              fmt(l.ceiling)
+            : ""),
+      ]);
+      note =
+        regional.name +
+        t(
+          " · Contribuições estimadas do empregado para os programas indicados. Os tetos anuais são distribuídos por 12 meses.",
+          " · Estimated employee contributions for the listed programs. Annual wage caps are averaged over 12 months.",
+        );
+      refs = payrollSources;
+      break;
+    case "federalIncome":
     case "income": {
+      if (!br && topic === "income") {
+        rows = incomeRows;
+        refs = stateSources.concat("IRS");
+        break;
+      }
       const { taxable, federal, deduction } = annual;
       rows = [
         [
@@ -333,9 +464,10 @@ function Calculation({ code, topic, expense, x, input }) {
         });
         note = fmt(annual.income) + " ÷ 12 ≈ " + fmt(result);
       }
-      refs = taxSources;
+      refs = br ? taxSources : ["IRS"];
       break;
     }
+    case "fica":
     case "payroll":
       if (br) {
         rows = [
@@ -534,6 +666,12 @@ function Calculation({ code, topic, expense, x, input }) {
         [consumption, -x.consumption],
       ];
       note =
+        fmt(x.available) +
+        " ÷ " +
+        fmt(x.earnings) +
+        " = " +
+        percent(x.salaryPowerRate * 100) +
+        t(" do salário bruto médio. ", " of average gross pay. ") +
         fmt(x.available) +
         " ÷ " +
         fmt(x.cost) +

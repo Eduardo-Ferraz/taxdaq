@@ -162,6 +162,86 @@ try {
   await go("/efficiency?country=CA");
   await p.locator("input[type=range]").first().press("End");
   await shot("peers");
+  await go("/salary?country=US");
+  const stateTax = p
+    .locator("#salary-inputs .sal-row")
+    .filter({ hasText: /^State income tax/ });
+  assert.equal(await stateTax.count(), 1);
+  const payrollState = stateTax.getByRole("combobox", {
+    name: "US payroll state",
+  });
+  assert.equal(await payrollState.inputValue(), "TX");
+  assert.equal(await stateTax.locator("b").innerText(), "$0.00");
+  assert.match(
+    await stateTax.evaluate((el) => el.previousElementSibling.innerText),
+    /Federal income tax/,
+  );
+  assert.match(
+    await stateTax.evaluate(
+      (el) => el.parentElement.previousElementSibling.innerText,
+    ),
+    /Average gross pay/,
+  );
+  await payrollState.selectOption("NY");
+  assert.equal(await stateTax.locator("b").innerText(), "− $69.05");
+  assert.match(await p.locator(".sal-cost").first().innerText(), /2,431\.93/);
+  assert.match(
+    await p
+      .locator(".sal-row")
+      .filter({ hasText: "Average monthly net pay" })
+      .first()
+      .innerText(),
+    /1,867\.32/,
+  );
+  const grossPay = p.locator(".sal-gross input").first();
+  await grossPay.fill("5500");
+  await grossPay.blur();
+  await payrollState.selectOption("CA");
+  assert.equal(await stateTax.locator("b").innerText(), "− $162.09");
+  assert.equal(await grossPay.inputValue(), "5,500.00");
+  await p.locator(".start-comparison").click();
+  assert.equal(await payrollState.inputValue(), "CA");
+  assert.equal(new URL(p.url()).searchParams.get("state"), "CA");
+  assert.match(await p.locator(".net-chart").innerText(), /79\.15%/);
+  await go("/debt?country=US");
+  assert.match(await p.locator(".nd-readable").innerText(), /trillion/);
+  const chart = p.locator("#nd-chart");
+  const expanded = p.locator(
+    '.nd [aria-controls="nd-chart"][aria-expanded="true"]',
+  );
+  assert.equal(await chart.count(), 0);
+  assert.equal(await expanded.count(), 0);
+  for (const id of ["ratio", "rate", "inflation", "reserves", "fx"]) {
+    const action = p.locator("#" + id + " .nd-chart-action");
+    assert.equal(await action.innerText(), "View chart");
+    await action.click();
+    assert.equal(await action.innerText(), "Close chart");
+    assert.equal(await expanded.count(), 1);
+    assert.equal(await expanded.getAttribute("id"), id);
+    assert.equal(await chart.count(), 1);
+    const layout = await chart.evaluate((element) => {
+      const plot = element.getBoundingClientRect();
+      const insights = element.nextElementSibling.getBoundingClientRect();
+      return {
+        fullWidth:
+          plot.width === element.parentElement.getBoundingClientRect().width,
+        stacked: insights.top >= plot.bottom,
+      };
+    });
+    assert.deepEqual(layout, { fullWidth: true, stacked: true });
+  }
+  await p.locator("#fx .nd-chart-action").click();
+  assert.equal(
+    await p.locator("#fx .nd-chart-action").innerText(),
+    "View chart",
+  );
+  assert.equal(await chart.count(), 0);
+  assert.equal(new URL(p.url()).hash, "");
+  await go("/debt?country=BR#rate");
+  await chart.waitFor();
+  await chart.getByRole("button", { name: "Close chart" }).click();
+  assert.equal(await chart.count(), 0);
+  assert.equal(await p.locator(":focus").getAttribute("id"), "rate");
   await go("/sources");
   await shot("sources");
   await p.setViewportSize({ width: 375, height: 820 });

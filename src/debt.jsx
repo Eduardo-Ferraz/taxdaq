@@ -1,5 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { ArrowUpRight, ChevronDown, Info, Pause, Play } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChartLine,
+  ChevronDown,
+  Info,
+  Pause,
+  Play,
+  X,
+} from "lucide-react";
 import { useLocale } from "./locale.js";
 import { CountryComparison } from "./comparison.jsx";
 import { Flag } from "./common.jsx";
@@ -41,7 +49,7 @@ function External({ href, children }) {
   );
 }
 function Counter({ code, debt, start }) {
-  const { t, money } = useLabels();
+  const { t, money, magnitude } = useLabels();
   const [at, setAt] = useState(start),
     [paused, setPaused] = useState(false);
   useEffect(() => {
@@ -69,6 +77,7 @@ function Counter({ code, debt, start }) {
         {year}.
       </div>
     );
+  const readable = magnitude(total, debt.currency);
   const amount = money(total, debt.currency, Math.abs(speed) < 10 ? 2 : 0);
   return (
     <>
@@ -92,6 +101,7 @@ function Counter({ code, debt, start }) {
       <div className="nd-amount" style={{ "--digits": amount.length }}>
         {amount}
       </div>
+      {readable && <div className="nd-readable">≈ {readable}</div>}
       <div className="nd-sub">
         <b>
           {speed > 0 ? "+" : speed < 0 ? "−" : ""}
@@ -159,7 +169,7 @@ function Curve({ rows, step = false, mini = false, index }) {
   );
 }
 
-function History({ metric, series }) {
+function History({ metric, series, onClose }) {
   const { t, date } = useLabels();
   const [period, setPeriod] = useState(5),
     [hover, setHover] = useState(null);
@@ -192,7 +202,15 @@ function History({ metric, series }) {
     );
   };
   return (
-    <section className="panel nd-history" style={{ "--accent": accent }}>
+    <section
+      className="panel nd-history"
+      id="nd-chart"
+      style={{ "--accent": accent }}
+      aria-label={label}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
+    >
       <div className="nd-flex">
         <h2>{label}</h2>
         <div className="nd-options">
@@ -204,6 +222,7 @@ function History({ metric, series }) {
               <button
                 key={p}
                 aria-pressed={period === p}
+                disabled={period === p}
                 onClick={() => {
                   setHover(null);
                   setPeriod(p);
@@ -213,6 +232,14 @@ function History({ metric, series }) {
                 {t("A", "Y")}
               </button>
             ))}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("Fechar gráfico", "Close chart")}
+            title={t("Fechar gráfico", "Close chart")}
+          >
+            <X size={16} />
+          </button>
         </div>
       </div>
       <div className="nd-caption">
@@ -335,81 +362,83 @@ function Insights({ model, debt }) {
     );
   return (
     <section className="panel nd-insights">
-      <h2>{t("O que pesa na conta", "What drives the numbers")}</h2>
-      {c?.[0] != null && p?.[0] != null && (
-        <p>
-          <strong>
-            {t("Dívida/PIB", "Debt/GDP")} {pp(c[0] - p[0])}
-          </strong>{" "}
-          {t("em ", "in ")}
-          {year}.{" "}
-          {c[0] > p[0]
-            ? t(
-                "A dívida cresce em relação ao tamanho da economia.",
-                "Debt is rising relative to the size of the economy.",
-              )
-            : t(
-                "O peso da dívida no PIB está estável ou em queda.",
-                "Debt is stable or falling relative to output.",
-              )}{" "}
-          {c[2] != null && t("O FMI projeta ", "The IMF projects a ")}
-          {c[2] != null &&
-            (c[2] < 0
-              ? t("déficit de ", "deficit of ")
-              : t("superávit de ", "surplus of "))}
-          {c[2] != null && pct(Math.abs(c[2])) + t(" do PIB.", " of GDP.")}
-        </p>
-      )}
-      {rateChange != null && (
-        <p>
-          <strong>
-            {t("Juros ", "Policy rate ")}
-            {pp(rateChange)}
-          </strong>{" "}
-          {t("nos 12 meses até ", "over the year to ")}
-          {date(debt.asOf)}.{" "}
-          {t(
-            "O efeito no custo da dívida depende de quando os títulos vencem ou têm a taxa reajustada.",
-            "The impact on debt costs depends on when bonds mature or reprice.",
-          )}
-        </p>
-      )}
-      {before && (
-        <p>
-          <strong>
-            {t("Inflação ", "Inflation ")}
-            {pp(last[1] - before[1])}
-          </strong>{" "}
-          {t(
-            "em relação à taxa de um ano antes. ",
-            "compared with a year earlier. ",
-          )}
-          {date(last[0])} ·{" "}
-          {last[1] > 0
-            ? t(
-                "Os preços subiram em 12 meses.",
-                "Prices are up over the past 12 months.",
-              )
-            : t(
-                "O nível de preços não subiu nos últimos 12 meses.",
-                "The price level has not risen over 12 months.",
-              )}
-        </p>
-      )}
-      {res?.[2] != null && (
-        <p>
-          <strong>
-            {num(res[2], 1)} {t("meses de importações", "months of imports")}
-            <ImportsInfo />
-          </strong>{" "}
-          {t("em reservas em ", "in reserves in ")}
-          {res[0]}.{" "}
-          {t(
-            "Ajudam a enfrentar choques externos. Não são caixa livre do Tesouro.",
-            "They cushion external shocks. They are not unrestricted treasury cash.",
-          )}
-        </p>
-      )}
+      <div>
+        <h2>{t("O que pesa na conta", "What drives the numbers")}</h2>
+        {c?.[0] != null && p?.[0] != null && (
+          <p>
+            <strong>
+              {t("Dívida/PIB", "Debt/GDP")} {pp(c[0] - p[0])}
+            </strong>{" "}
+            {t("em ", "in ")}
+            {year}.{" "}
+            {c[0] > p[0]
+              ? t(
+                  "A dívida cresce em relação ao tamanho da economia.",
+                  "Debt is rising relative to the size of the economy.",
+                )
+              : t(
+                  "O peso da dívida no PIB está estável ou em queda.",
+                  "Debt is stable or falling relative to output.",
+                )}{" "}
+            {c[2] != null && t("O FMI projeta ", "The IMF projects a ")}
+            {c[2] != null &&
+              (c[2] < 0
+                ? t("déficit de ", "deficit of ")
+                : t("superávit de ", "surplus of "))}
+            {c[2] != null && pct(Math.abs(c[2])) + t(" do PIB.", " of GDP.")}
+          </p>
+        )}
+        {rateChange != null && (
+          <p>
+            <strong>
+              {t("Juros ", "Policy rate ")}
+              {pp(rateChange)}
+            </strong>{" "}
+            {t("nos 12 meses até ", "over the year to ")}
+            {date(debt.asOf)}.{" "}
+            {t(
+              "O efeito no custo da dívida depende de quando os títulos vencem ou têm a taxa reajustada.",
+              "The impact on debt costs depends on when bonds mature or reprice.",
+            )}
+          </p>
+        )}
+        {before && (
+          <p>
+            <strong>
+              {t("Inflação ", "Inflation ")}
+              {pp(last[1] - before[1])}
+            </strong>{" "}
+            {t(
+              "em relação à taxa de um ano antes. ",
+              "compared with a year earlier. ",
+            )}
+            {date(last[0])} ·{" "}
+            {last[1] > 0
+              ? t(
+                  "Os preços subiram em 12 meses.",
+                  "Prices are up over the past 12 months.",
+                )
+              : t(
+                  "O nível de preços não subiu nos últimos 12 meses.",
+                  "The price level has not risen over 12 months.",
+                )}
+          </p>
+        )}
+        {res?.[2] != null && (
+          <p>
+            <strong>
+              {num(res[2], 1)} {t("meses de importações", "months of imports")}
+              <ImportsInfo />
+            </strong>{" "}
+            {t("em reservas em ", "in reserves in ")}
+            {res[0]}.{" "}
+            {t(
+              "Ajudam a enfrentar choques externos. Não são caixa livre do Tesouro.",
+              "They cushion external shocks. They are not unrestricted treasury cash.",
+            )}
+          </p>
+        )}
+      </div>
       {total != null && (
         <div className="nd-scenario">
           <label htmlFor="nd-share">
@@ -1331,12 +1360,15 @@ export function Debt({ code, debt, compare, peerDebt, now }) {
 
 function DebtPanel({ code, debt, now }) {
   const { t, names, date, pct, pp, short, num } = useLabels();
-  const [selected, setSelected] = useState("ratio");
+  const [selected, setSelected] = useState(null);
   useEffect(() => {
     function followMetric() {
       const key = location.hash.slice(1);
-      if (["rate", "inflation", "reserves", "fx", "ratio"].includes(key))
-        setSelected(key);
+      setSelected(
+        ["rate", "inflation", "reserves", "fx", "ratio"].includes(key)
+          ? key
+          : null,
+      );
     }
     followMetric();
     window.addEventListener("hashchange", followMetric);
@@ -1438,15 +1470,60 @@ function DebtPanel({ code, debt, now }) {
       ),
     },
   };
-  const metric = series[selected].rows.length
-    ? selected
-    : Object.keys(series).find((k) => series[k].rows.length);
-  const choose = (key) => {
-    setSelected(key);
-    window.history.replaceState(null, "", "#" + key);
-    if (window.innerWidth < 800)
-      document.getElementById("nd-history")?.scrollIntoView({ block: "start" });
-  };
+  const metric = series[selected]?.rows.length ? selected : null;
+  function closeChart() {
+    setSelected(null);
+    window.history.replaceState(null, "", location.pathname + location.search);
+    document.getElementById(metric)?.focus();
+  }
+  function chartAction(key) {
+    if (!series[key].rows.length) return null;
+    const open = metric === key;
+    const Icon = open ? X : ChartLine;
+    return (
+      <span className="nd-chart-action">
+        <Icon size={15} aria-hidden="true" />
+        {open
+          ? t("Fechar gráfico", "Close chart")
+          : t("Ver gráfico", "View chart")}
+      </span>
+    );
+  }
+  function chartControl(key) {
+    const expanded = metric === key;
+    return {
+      id: key,
+      disabled: !series[key].rows.length,
+      "aria-expanded": expanded,
+      "aria-controls": expanded ? "nd-chart" : undefined,
+      onClick(event) {
+        if (expanded) return closeChart();
+        setSelected(key);
+        window.history.replaceState(null, "", "#" + key);
+        // Measure the rendered chart so its time axis and the active card stay visible.
+        const trigger = event.currentTarget;
+        requestAnimationFrame(() => {
+          const axis = document.querySelector("#nd-chart .nd-axis");
+          if (!axis || trigger.getAttribute("aria-expanded") !== "true") return;
+          const delta = Math.min(
+            trigger.getBoundingClientRect().top - 12,
+            axis.getBoundingClientRect().bottom + 16 - window.innerHeight,
+          );
+          if (delta > 0)
+            window.scrollBy({
+              top: delta,
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                .matches
+                ? "instant"
+                : "smooth",
+            });
+        });
+      },
+      onKeyDown(event) {
+        if (expanded && event.key === "Escape") closeChart();
+      },
+    };
+  }
   return (
     <>
       <section className="panel nd-hero">
@@ -1461,16 +1538,9 @@ function DebtPanel({ code, debt, now }) {
             <a href="#nd-method">{t("Como estimamos", "How we estimate")}</a>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => choose("ratio")}
-          disabled={!ratio.length}
-          aria-pressed={metric === "ratio"}
-          className="nd-ratio"
-          id="ratio"
-        >
+        <button type="button" className="nd-ratio" {...chartControl("ratio")}>
           <span>
-            {series.ratio.label} · {year} <ArrowUpRight size={16} />
+            {series.ratio.label} · {year}
           </span>
           <b>{pct(current?.[0])}</b>
           <small>
@@ -1478,6 +1548,7 @@ function DebtPanel({ code, debt, now }) {
               ? pp(current[0] - previous[0]) + " vs. " + (year - 1)
               : t("Sem comparação", "No comparison")}
           </small>
+          {chartAction("ratio")}
         </button>
       </section>
       <div className="nd-stats">
@@ -1501,18 +1572,12 @@ function DebtPanel({ code, debt, now }) {
           return (
             <button
               type="button"
-              id={key}
               className={"panel nd-stat nd-stat-" + key}
               style={{ "--accent": accent }}
               key={key}
-              onClick={() => choose(key)}
-              aria-pressed={metric === key}
-              disabled={!last}
+              {...chartControl(key)}
             >
-              <span>
-                {label}
-                {last && <ArrowUpRight size={16} />}
-              </span>
+              <span>{label}</span>
               <div className="nd-flex">
                 <b>
                   {last
@@ -1551,12 +1616,20 @@ function DebtPanel({ code, debt, now }) {
                   </span>
                 )}
               </small>
+              {chartAction(key)}
             </button>
           );
         })}
       </div>
       <div className="nd-grid" id="nd-history">
-        {metric && <History key={metric} metric={metric} series={series} />}
+        {metric && (
+          <History
+            key={metric}
+            metric={metric}
+            series={series}
+            onClose={closeChart}
+          />
+        )}
         <Insights debt={debt} model={model} />
       </div>
       <HouseholdDebt code={code} debt={debt} />

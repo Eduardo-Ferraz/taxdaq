@@ -35,6 +35,56 @@ export const countrySources = {
     IBPT: "https://deolhonoimposto.ibpt.org.br/Site/Faq",
   },
   US: {
+    "State income tax":
+      "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+    "DOL · UI":
+      "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/January2026.pdf",
+    "DOL · UI averages":
+      "https://oui.doleta.gov/unemploy/docs/aetr-2026est.pdf",
+    "State payroll": "https://www.joinhomebase.com/blog/payroll-taxes-by-state",
+    "Paid leave":
+      "https://www.paylocity.com/resources/tax-compliance/state-pfml-tax/",
+    "TX · Income":
+      "https://comptroller.texas.gov/taxes/property-tax/docs/96-298-25.pdf#page=85",
+    "CT · Income":
+      "https://portal.ct.gov/-/media/drs/forms/2025/income/ct1040es-flat0126.pdf",
+    "CA · Credits":
+      "https://spidell.com/spidellweb/public/editorial/cat/1026-tax-rates-2026.pdf",
+    "CA · Income":
+      "https://www.ftb.ca.gov/about-ftb/newsroom/tax-news/2026/10.html",
+    "CA · Payroll": "https://edd.ca.gov/en/payroll_taxes/Rates_and_Withholding",
+    "CA · FUTA":
+      "https://edd.ca.gov/en/payroll_taxes/federal-unemployment-tax-act/",
+    "NY · Income": "https://www.tax.ny.gov/pdf/current_forms/it/it2105i.pdf",
+    "NY · Payroll":
+      "https://docs.paidfamilyleave.ny.gov/content/main/PressRe/paid-family-leave-2026.jsp",
+    "WA · Payroll":
+      "https://paidleave.wa.gov/estimate-your-paid-leave-payments/",
+    "WA Cares": "https://wacaresfund.wa.gov/how-it-works",
+    "NJ · Payroll":
+      "https://nj.gov/labor/ea/employer-services/rate-info/index.shtml",
+    "RI · Payroll": "https://dlt.ri.gov/media/13506/download",
+    "MA · Payroll":
+      "https://www.mass.gov/info-details/paid-family-and-medical-leave-employer-contribution-rates-and-calculator",
+    "MA · Income":
+      "https://www.mass.gov/info-details/social-security-and-medicare-fica-deduction",
+    "GA · Income": "https://dor.georgia.gov/taxes/important-tax-updates",
+    "SC · Income": "https://dor.sc.gov/sites/dor/files/policies/IL26-20.pdf",
+    "WV · Income":
+      "https://tax.wv.gov/Individuals/Pages/PersonalIncomeTaxReductionBill.aspx",
+    "OH · Income": "https://tax.ohio.gov/individual/who-must-file/whats-new",
+    "OR · Income":
+      "https://www.oregon.gov/dor/forms/FormsPubs/publication-or-estimate_101-026_2026.pdf",
+    "OR · Payroll":
+      "https://www.oregon.gov/DOR/programs/businesses/Pages/statewide-transit-tax.aspx",
+    "ME · Income":
+      "https://www1.maine.gov/revenue/sites/maine.gov.revenue/files/2026-05/ind_tax_rate_sched_2026_rev.pdf",
+    "AZ · Income":
+      "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140EZ_i.pdf",
+    "UT · Income": "https://tax.utah.gov/forms-pubs/pub-14/",
+    "DC · Payroll": "https://dcpaidfamilyleave.dc.gov/employer-information/",
+    "PA · Payroll":
+      "https://www.pa.gov/agencies/dli/resources/for-employers-and-educators/how-to-file/uc-tax/employee-withholding",
     "IRS · Fuel": "https://www.irs.gov/publications/p510",
     "Texas · Gasoline":
       "https://comptroller.texas.gov/taxes/fuels/gasoline.php",

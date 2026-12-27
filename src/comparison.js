@@ -13,7 +13,11 @@ export function comparisonCountry(path, primary, other) {
   return null;
 }
 
-export function comparisonPath(path, primary, other) {
+export function comparisonPath(path, primary, other, state) {
   const second = comparisonCountry(path, primary, other);
-  return path + "?country=" + primary + (second ? "&compare=" + second : "");
+  const params = new URLSearchParams({ country: primary });
+  if (second) params.set("compare", second);
+  if (path === "/salary" && state !== "TX" && /^[A-Z]{2}$/.test(state))
+    params.set("state", state);
+  return path + "?" + params;
 }

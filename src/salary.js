@@ -1,3 +1,4 @@
+import { statePay } from "./us-states.js";
 import BR from "../data/BR.json" with { type: "json" };
 import US from "../data/US.json" with { type: "json" };
 import { calculate, incomeSchedule } from "./model.js";
@@ -197,8 +198,6 @@ export const charges = {
   US: [
     ["Social Security", 6.2, 184500],
     ["Medicare", 1.45],
-    ["FUTA", 0.6, 7000],
-    ["Texas UI", 2.7, 9000],
   ],
 };
 
@@ -235,7 +234,12 @@ function inss(monthlyCents) {
   );
 }
 
-function salary(code, gross) {
+function chargeLine([name, rate, ceiling, owned], earnings) {
+  const base = Math.min(earnings, (ceiling ?? Infinity) / 12);
+  const amount = cents((base * rate) / 100) / 100;
+  return { name, base, rate, ceiling, owned, amount };
+}
+function salary(code, gross, state) {
   const base = cents(gross);
   let tax,
     withheld,
@@ -245,9 +249,17 @@ function salary(code, gross) {
     vacation = 0;
   if (code === "US") {
     const annual = calculate("US", US.personal, gross * 12, 0, 0);
-    audit = { annual, taxablePay: gross * 12 };
-    tax = cents(annual.income / 12);
-    withheld = cents(annual.payroll / 12);
+    const regional = statePay(state, (base * 12) / 100, annual);
+    const employee = regional.employee.map((line) =>
+      chargeLine(line, base / 100),
+    );
+    const statePayroll = employee.reduce(
+      (sum, line) => sum + cents(line.amount),
+      0,
+    );
+    audit = { annual, taxablePay: (base * 12) / 100, regional, employee };
+    tax = cents(annual.income / 12) + cents(regional.income / 12);
+    withheld = cents(annual.payroll / 12) + statePayroll;
   } else {
     const regularINSS = inss(base);
     const thirteenthIR = monthlyIR(base, regularINSS);
@@ -279,12 +291,18 @@ function salary(code, gross) {
     earnings: earnings / 100,
     irpf,
     audit,
+    ...(code === "US" && {
+      federalIncome: cents(audit.annual.income / 12) / 100,
+      stateIncome: cents(audit.regional.income / 12) / 100,
+      fica: cents(audit.annual.payroll / 12) / 100,
+      statePayroll: (withheld - cents(audit.annual.payroll / 12)) / 100,
+    }),
     income: tax / 100,
     payroll: withheld / 100,
     net: (earnings - tax - withheld) / 100,
   };
 }
-export function simulate(code, { gross, expenses }) {
+export function simulate(code, { gross, expenses }, state = "TX") {
   const items = Object.entries(expenses);
   if (
     !Number.isFinite(gross) ||
@@ -295,17 +313,16 @@ export function simulate(code, { gross, expenses }) {
     )
   )
     return null;
-  const pay = salary(code, gross);
+  const pay = salary(code, gross, state);
   // Round each line to cents before summing so the displayed flow reconciles.
   let employer = 0,
     deposit = 0;
-  const chargeLines = charges[code].map(([name, rate, ceiling, owned]) => {
-    const base = Math.min(pay.earnings, (ceiling ?? Infinity) / 12);
-    const part = cents((base * rate) / 100);
-    if (owned) deposit += part;
-    else employer += part;
-    return { name, base, rate, ceiling, owned, amount: part / 100 };
-  });
+  const lines = [...charges[code], ...(pay.audit.regional?.employer ?? [])];
+  const chargeLines = lines.map((line) => chargeLine(line, pay.earnings));
+  for (const line of chargeLines) {
+    if (line.owned) deposit += cents(line.amount);
+    else employer += cents(line.amount);
+  }
   const contributions = chargeLines.map((line) => line.amount);
   const cost = cents(pay.earnings) + employer + deposit;
   let spent = 0,
@@ -352,6 +369,7 @@ export function simulate(code, { gross, expenses }) {
     total: total / 100,
     combinedCostRate: total / cost,
     purchasingPowerRate: available / cost,
+    salaryPowerRate: available / cents(pay.earnings),
     incomeConsumptionRate: incomeAndConsumption / cents(pay.earnings),
   };
 }
