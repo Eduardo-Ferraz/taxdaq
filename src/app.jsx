@@ -20,6 +20,7 @@ import {
   Sources,
 } from "./profiles.jsx";
 import { Countries, Correlation, Efficiency } from "./explore.jsx";
+import { SalaryComparison } from "./salary.jsx";
 export const nav = {
   "/": "Clock",
   "/my-taxes": "My Taxes",
@@ -33,6 +34,7 @@ export const pages = {
   "/sitemap": SiteIndex,
   "/": Clock,
   "/my-taxes": Personal,
+  "/salary": SalaryComparison,
   "/spending": Spending,
   "/countries": Countries,
   "/correlation": Correlation,
@@ -43,6 +45,7 @@ export const pages = {
 };
 export const routeNames = {
   ...nav,
+  "/salary": "Salary comparison",
   "/sitemap": "Search the TAXDAQ site map",
   "/efficiency": "Government efficiency",
   "/hidden-tax": "Hidden tax calculator",
@@ -128,8 +131,11 @@ function Shell({
       researchRoutes[path]?.section || (directory[path] ? "/" : path),
     Content = pages[section],
     active =
-      { "/efficiency": "/correlation", "/hidden-tax": "/my-taxes" }[section] ||
-      section;
+      {
+        "/efficiency": "/correlation",
+        "/hidden-tax": "/my-taxes",
+        "/salary": "/my-taxes",
+      }[section] || section;
   useEffect(() => {
     let begin = Number(sessionStorage.getItem("taxdaq-opened")) || Date.now();
     sessionStorage.setItem("taxdaq-opened", begin);
@@ -255,6 +261,7 @@ function Shell({
           <b>TAXDAQ</b> &nbsp; {tr("Follow the money.")}
         </div>
         <div className="footer-links">
+          <a href={url("/salary")}>{tr("Salary comparison")}</a>
           <a href={href("/hidden-tax")}>{tr("Hidden taxes")}</a>
           <a href={href("/efficiency")}>{tr("Efficiency")}</a>
           <a href={href("/sources")}>{tr("Method & sources")}</a>

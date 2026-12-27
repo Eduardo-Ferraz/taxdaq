@@ -59,7 +59,15 @@ function NumericField({ label, value, set, currency }) {
   );
 }
 export function Personal({ code, profile }) {
-  const { tr, pt, names } = useLocale();
+  const { tr, pt, names, url } = useLocale();
+  const compare = (
+    <a className="cta" href={url("/salary")}>
+      {pt
+        ? "Comparar salários · Brasil e EUA"
+        : "Compare salaries · Brazil and US"}{" "}
+      <ArrowUpRight size={17} />
+    </a>
+  );
   if (!profile)
     return (
       <>
@@ -70,12 +78,20 @@ export function Personal({ code, profile }) {
             ? "Calculadora individual indisponível."
             : "Personal calculator unavailable."}
         </p>
+        {compare}
         <TaxDays code={code} />
       </>
     );
-  return <PersonalCalculator key={code} code={code} profile={profile} />;
+  return (
+    <PersonalCalculator
+      key={code}
+      code={code}
+      profile={profile}
+      compare={compare}
+    />
+  );
 }
-function PersonalCalculator({ code, profile }) {
+function PersonalCalculator({ code, profile, compare }) {
   const { tr, num, money, url, pt } = useLocale();
 
   const p = profile.personal,
@@ -118,6 +134,7 @@ function PersonalCalculator({ code, profile }) {
         {tr(p.label)} · {currencies[code]}{" "}
         {tr("· Illustrative estimate. Your entries stay on this device.")}
       </p>
+      {compare}
       <div className="split">
         <div className="panel inputs">
           <NumericField
