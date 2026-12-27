@@ -8,7 +8,7 @@ import CA from "../data/CA.json";
 import MX from "../data/MX.json";
 import BR from "../data/BR.json";
 import { revenueGap, procurementScenario } from "./gap.js";
-import { calculate, time } from "./model.js";
+import { calculate, taxInPrice, time } from "./model.js";
 import {
   Picker,
   Flag,
@@ -61,10 +61,8 @@ function NumericField({ label, value, set, currency }) {
 export function Personal({ code, profile }) {
   const { tr, pt, names, url } = useLocale();
   const compare = (
-    <a className="cta" href={url("/salary")}>
-      {pt
-        ? "Comparar salários · Brasil e EUA"
-        : "Compare salaries · Brazil and US"}{" "}
+    <a className="cta" href={url("/salary?country=" + code)}>
+      {pt ? "Calculadora de salários" : "Salary calculator"}{" "}
       <ArrowUpRight size={17} />
     </a>
   );
@@ -173,7 +171,14 @@ function PersonalCalculator({ code, profile, compare }) {
               income,
             ],
             [code === "BR" ? "INSS" : tr("Employee contributions"), payroll],
-            [code === "BR" ? "ICMS" : tr("Indirect taxes"), indirect],
+            [
+              code === "BR"
+                ? pt
+                  ? "ICMS · parcela tributada"
+                  : "ICMS · taxable portion"
+                : tr("Indirect taxes"),
+              indirect,
+            ],
             [pt ? "Total anual" : "Annual total", total],
           ].map(([l, v]) => (
             <div key={l} className="line cost">
@@ -181,6 +186,22 @@ function PersonalCalculator({ code, profile, compare }) {
               <b>{money(v, currencies[code], 2)}</b>
             </div>
           ))}
+          {code === "BR" && (
+            <details className="brackets">
+              <summary>
+                {pt ? "Como calculamos o ICMS" : "How ICMS is calculated"}
+              </summary>
+              <p>
+                {fmt(monthly)} × {num(share)}% × {num(taxInPrice(100, p.sales))}
+                % × 12 = {fmt(indirect)}.
+              </p>
+              <p>
+                {pt
+                  ? "Este cenário usa a alíquota padrão paulista na parte selecionada dos gastos. A comparação de salários estima vários tributos por categoria e já inclui o ICMS quando aplicável."
+                  : "This scenario uses São Paulo’s standard rate on the selected spending. The salary comparison includes multiple taxes by category, including ICMS where applicable."}
+              </p>
+            </details>
+          )}
           <Brackets code={code} profile={profile} calculation={calculation} />
         </div>
         <div className="panel">
@@ -381,7 +402,7 @@ function Product({ code, item }) {
 
   let [rate, fixed, price, unit, note] = profiles[code].products[item];
   let [val, V] = useState(price),
-    tax = (val * rate) / (1 + rate) + fixed;
+    tax = taxInPrice(val, rate) + fixed;
   return (
     <div className="panel">
       <h2>

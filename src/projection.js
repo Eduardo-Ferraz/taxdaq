@@ -128,11 +128,16 @@ export function projectClock(code, base, gdp, year) {
     const weighted = weights.reduce((s, n) => s + n, 0);
     // Keep omissions as unallocated instead of inflating partial breakdowns.
     const coverage = rows.reduce((s, [, v]) => s + v, 0) / base.total;
-    const scale = weighted && signal ? (total * coverage) / weighted : null;
+    // The Brazilian Treasury rounds components independently to millions.
+    // Reconcile that residual only in the projected mix. Keep the release intact.
+    const rounded = code === "BR" && Math.abs(1 - coverage) <= 0.00001;
+    const baseSum = rounded ? base.total * coverage : base.total;
+    const scale =
+      weighted && signal ? (total * (rounded ? 1 : coverage)) / weighted : null;
     const result = rows.map(([name, v, , history], i) => {
       const current =
-        scale == null ? v * (total / base.total) : weights[i] * scale;
-      const previous = prior == null ? null : v * (prior / base.total);
+        scale == null ? v * (total / baseSum) : weights[i] * scale;
+      const previous = prior == null ? null : v * (prior / baseSum);
       return [
         name,
         current,

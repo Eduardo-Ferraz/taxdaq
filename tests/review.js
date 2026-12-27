@@ -5,7 +5,10 @@ const root = process.env.HOST || "http://localhost:19348",
   out = "work/" + (process.env.HOST ? "live" : "review");
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome" });
-const p = await browser.newPage({ viewport: { width: 1360, height: 950 } });
+const p = await browser.newPage({
+  locale: "en-US",
+  viewport: { width: 1360, height: 950 },
+});
 p.setDefaultTimeout(5000);
 let errors = [];
 p.on("pageerror", (err) => errors.push(String(err)));

@@ -19,6 +19,9 @@ import { tape } from "./src/clock.jsx";
 import { projectClock } from "./src/projection.js";
 import { names, time } from "./src/model.js";
 import { refresh, currencyFor } from "./src/feed.js";
+import { comparisonCountry } from "./src/comparison.js";
+import debtData from "./data/debt.json";
+import { debtNews } from "./src/debt-news.js";
 import clocks from "./data/clocks.json";
 import daily from "./data/daily.json";
 import gdp from "./data/gdp.json";
@@ -198,6 +201,9 @@ export default {
     const code =
       directory[path] ||
       (restricted.includes(path) && !profiles[geo] ? "US" : geo);
+    const country = debtData.countries[code];
+    if (path === "/api/debt-news")
+      return debtNews(req, code, country.bank, names[code].name);
     if (path === "/api/feeds")
       return Response.json(await feeds(env, code), {
         headers: { "Cache-Control": "private,max-age=60" },
@@ -258,6 +264,15 @@ export default {
           '">',
       )
       .join("");
+    const compare = comparisonCountry(
+      path,
+      code,
+      u.searchParams.get("compare"),
+    );
+    const snapshot = (k) => {
+      const row = debtData.countries[k];
+      return { ...row, ...debtData.banks[row.bank], date: debtData.date };
+    };
     const props = {
       lang,
       meta,
@@ -265,6 +280,11 @@ export default {
       code,
       geo,
       start: Date.now(),
+      ...(compare && { compare }),
+      ...(path === "/debt" && {
+        debt: snapshot(code),
+        ...(compare && { peerDebt: snapshot(compare) }),
+      }),
       indicator: u.searchParams.get("indicator")?.slice(0, 24),
       yearFilter: u.searchParams.get("year")?.slice(0, 4),
       ...(await feeds(env, code)),

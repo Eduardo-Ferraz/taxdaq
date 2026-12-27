@@ -9,6 +9,7 @@ import {
   Info,
   ArrowUpRight,
 } from "lucide-react";
+import { comparisonPath } from "./comparison.js";
 import { slug } from "./model.js";
 export function Flag({ code }) {
   return (
@@ -207,7 +208,7 @@ export function Select({
     </div>
   );
 }
-export function Picker({ code, list, onChange, path }) {
+export function Picker({ code, list, onChange, path, trigger }) {
   const { tr, names, link, url, codes } = useLocale();
 
   list ??= codes;
@@ -224,19 +225,22 @@ export function Picker({ code, list, onChange, path }) {
     if (onChange) onChange(k);
     else {
       localStorage.setItem("taxdaq-region", k);
+      const other = new URLSearchParams(location.search).get("compare");
       location.href =
-        path === "/" || path.startsWith("/countries/")
-          ? link(k)
-          : list !== codes
-            ? url(path + "/" + slug(k))
-            : url(path + "?country=" + k);
+        path === "/salary" || path === "/debt"
+          ? url(comparisonPath(path, k, k === other ? code : other))
+          : path === "/" || path.startsWith("/countries/")
+            ? link(k)
+            : list !== codes
+              ? url(path + "/" + slug(k))
+              : url(path + "?country=" + k);
     }
   }
   return (
     <>
       <button
-        className="picker"
-        title={names[code].name}
+        className={trigger ? "start-comparison" : "picker"}
+        title={trigger ? undefined : names[code].name}
         onClick={() => {
           Q("");
           O(true);
@@ -244,9 +248,13 @@ export function Picker({ code, list, onChange, path }) {
           ref.current.querySelector("input").focus();
         }}
       >
-        <Flag code={code} />
-        <span>{names[code].name}</span>
-        <ChevronDown size={16} />
+        {trigger || (
+          <>
+            <Flag code={code} />
+            <span>{names[code].name}</span>
+            <ChevronDown size={16} />
+          </>
+        )}
       </button>
       <dialog
         ref={ref}
