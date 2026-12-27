@@ -1,3 +1,4 @@
+import { spendingWeights } from "./spending-signals.js";
 const functions = [
   "General public services",
   "Defense",
@@ -28,12 +29,17 @@ export const budgets = {
     currency: "CUP",
     sources: [
       [
+        "Ley 174/2024 · Art. 1",
+        "https://www.cibercuba.com/s/gacetaoficial/ley-174-de-2024-de-asamblea-nacional-del-poder-popular",
+      ],
+      [
         "Ley 181/2025 · Art. 4",
         "https://es.scribd.com/document/982664800/goc-2025-o99-1",
       ],
     ],
     labels: ["Current spending", "Capital spending"],
     values: [463186700000, 87402800000],
+    previous: [422097100000, 96837800000],
   },
   CK: {
     currency: "NZD",
@@ -51,11 +57,20 @@ export const budgets = {
     second: [
       48928, 150, 13965, 94589, 18044, 23321, 29256, 1988, 24702, 30085, 2,
     ],
+    // 2024/25 estimated actual, from the same COFOG table.
+    previous: [
+      44373, 183, 9497, 74154, 7220, 18057, 22969, 3035, 20821, 27794, 1,
+    ],
+    priorTotal: 228104000,
     totals: [320827000, 285030000],
   },
   NU: {
     currency: "NZD",
     sources: [
+      [
+        "Ministry of Finance · 2024/25",
+        "https://mof.gov.nu/wp-content/uploads/2024/07/Budget-FY-2024_25-Book1-FINAL.pdf#page=21",
+      ],
       [
         "Ministry of Finance · 2025/26",
         "https://mof.gov.nu/wp-content/uploads/2025/07/Budget-FY-2025_26-Book1-FINAL-07-23.pdf#page=20",
@@ -72,6 +87,8 @@ export const budgets = {
     ],
     first: [47383723, 3500000, 17317254],
     second: [52180312, 2778000, 28400000],
+    previous: [44119000, 3540000, 22117000],
+    priorTotal: 69776000,
     totals: [68200977, 83358312],
   },
 };
@@ -94,22 +111,30 @@ export function spendingToDate({
 }) {
   const y = Number(year);
   const budget = budgets[code];
-  if (y === 2026 && budget && record.currency === budget.currency) {
+  if (
+    (y === 2025 || y === 2026) &&
+    budget &&
+    record.currency === budget.currency
+  ) {
+    const prior = y === 2025;
     let values;
-    if (budget.values) values = budget.values.map((v) => v * fraction);
+    if (budget.values)
+      values = (prior ? budget.previous : budget.values).map(
+        (v) => v * fraction,
+      );
     else {
       // Split at 1 July. Each July–June fiscal year contains 365 days here.
       const first = Math.min(fraction, 181 / 365),
         second = fraction - first;
       const a = allocation(
         budget.labels,
-        budget.first,
-        budget.totals[0] * first,
+        prior ? budget.previous : budget.first,
+        (prior ? budget.priorTotal : budget.totals[0]) * first,
       );
       const b = allocation(
         budget.labels,
-        budget.second,
-        budget.totals[1] * second,
+        prior ? budget.first : budget.second,
+        budget.totals[prior ? 0 : 1] * second,
       );
       values = a.map((r, i) => r[1] + b[i][1]);
     }
@@ -138,7 +163,13 @@ export function spendingToDate({
       total,
       items: allocation(
         mix.items.map(([label]) => label),
-        mix.items.map(([, v]) => v),
+        spendingWeights(
+          code,
+          y,
+          mix.items,
+          s.total,
+          record.forecast / base.forecast,
+        ),
         total,
       ),
       basis: "national",
@@ -200,4 +231,94 @@ export function spendingRows(items, total) {
   }
   if (small.length < 2) return sorted;
   return [...main, ["Others", small.reduce((sum, [, v]) => sum + v, 0), small]];
+}
+
+// Compare the same set of category names in both years, even for "Others".
+// A deficit and a surplus are different funding lines, never growth peers.
+export function spendingSeries(props, mode) {
+  const { year, gdp, record } = props;
+  const options = { ...props, byService: mode === "services", fraction: 1 };
+  const current = spendingToDate(options);
+  if (!current) return null;
+  const previousGDP = gdp?.[year - 1];
+  const before = {
+    ...options,
+    year: year - 1,
+    record: { ...record, total: record.prior, forecast: previousGDP?.forecast },
+  };
+  const prior =
+    previousGDP?.currency === record.currency ? spendingToDate(before) : null;
+  const fund =
+    (mode === "funding" && current.funding?.length > 0) ||
+    !current.items.length;
+  const key = fund ? "funding" : "items";
+  const list = fund
+    ? (current.funding ?? [])
+    : spendingRows(current.items, current.total);
+  const fiscal = current.basis === "budget" && !budgets[props.code].values;
+  const priorRows = new Map(prior?.[key]);
+  const firstHalf = fiscal
+    ? new Map(spendingToDate({ ...options, fraction: 181 / 365 }).items)
+    : null;
+  const priorHalf =
+    fiscal && prior
+      ? new Map(spendingToDate({ ...before, fraction: 181 / 365 }).items)
+      : null;
+  const rows = list.map(([name, annual, parts]) => {
+    const labels = parts ? parts.map(([label]) => label) : [name];
+    const sum = (lookup) =>
+      labels.every((k) => lookup?.has(k))
+        ? labels.reduce((v, k) => v + lookup.get(k), 0)
+        : null;
+    return {
+      name,
+      annual,
+      parts,
+      previous: sum(priorRows),
+      first: sum(firstHalf),
+      previousFirst: sum(priorHalf),
+    };
+  });
+  return {
+    rows,
+    fund,
+    total: current.total,
+    hasItems: current.items.length > 0,
+    hasFunding: !!current.funding?.length,
+    comparable: rows.some((r) => r.previous > 0),
+  };
+}
+
+export function spendingAmounts(row, period, { fractions, days, seconds }) {
+  const { annual, previous, first, previousFirst } = row;
+  const accrued = (total, start, fraction) => {
+    if (total == null) return null;
+    if (start == null) return total * fraction;
+    const day = fraction * days;
+    return day <= 181
+      ? (start * day) / 181
+      : start + ((total - start) * (day - 181)) / (days - 181);
+  };
+  const ytd = accrued(annual, first, fractions.current);
+  const prior = accrued(previous, previousFirst, fractions.previous);
+  const daily =
+    first == null
+      ? annual / days
+      : fractions.current < 181 / days
+        ? first / 181
+        : (annual - first) / (days - 181);
+  const pace = daily / 86400;
+  if (period === "today") return { amount: pace * seconds, pace, ytd, prior };
+  if (period === "ytd") return { amount: ytd, pace: prior, ytd, prior };
+  const window = (value, start, fraction) => {
+    if (value == null) return null;
+    const from = fraction - Number(period) / days;
+    return accrued(value, start, fraction) - accrued(value, start, from);
+  };
+  return {
+    amount: window(annual, first, fractions.current),
+    pace: window(previous, previousFirst, fractions.previous),
+    ytd,
+    prior,
+  };
 }

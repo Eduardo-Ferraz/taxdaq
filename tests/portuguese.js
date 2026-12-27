@@ -72,7 +72,7 @@ try {
   assert.equal(p.url(), host + "/pt-br?country=BR");
   assert.equal(await p.locator("header .picker").innerText(), "Brasil");
   assert.match(await p.locator(".digits").textContent(), /R\$.*,[0-9]{2}/);
-  assert.match(await p.locator(".board").innerText(), /Bens e serviços/);
+  assert.match(await p.locator("#collections").innerText(), /Bens e serviços/);
   assert.match(
     await p.locator(".gdp").innerText(),
     /^Tributos no ano ≈ \d+,\d{2}% do PIB$/,
@@ -85,10 +85,10 @@ try {
   await p.keyboard.press("Escape");
   assert.equal(await trigger.getAttribute("aria-expanded"), "false");
   await trigger.click();
-  await p.locator(".board h2").click();
+  await p.locator("#collections h2").click();
   assert.equal(await trigger.getAttribute("aria-expanded"), "false");
   await click("Por esfera");
-  await click("7 sem");
+  await click("No ano");
   await lang("en");
   await p.reload();
   assert.equal(await p.locator("html").getAttribute("lang"), "en");
@@ -143,13 +143,13 @@ try {
   await click("Descobrir a inscrição");
   await p.waitForTimeout(700);
   await click("Por esfera");
-  await p.locator(".board").scrollIntoViewIfNeeded();
+  await p.locator("#collections").scrollIntoViewIfNeeded();
   await shot("levels");
   await go("/pt-br/countries/united-states");
   await click("Depósitos do Tesouro");
   await click("Departamentos");
   await click("7 sem");
-  await p.locator(".board").scrollIntoViewIfNeeded();
+  await p.locator("#collections").scrollIntoViewIfNeeded();
   await shot("treasury");
   for (const path of [
     "spending/brazil",

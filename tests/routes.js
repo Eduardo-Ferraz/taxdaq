@@ -87,11 +87,16 @@ async function check() {
             lang === "en" ? "Stolen public money" : "Dinheiro público desviado",
           ),
         );
+        const spend = body.match(/id="spending">(.*?)<\/section>/s)?.[1];
         assert.ok(
-          body.includes('id="spending"') &&
-            body.includes('class="spend-table"') &&
-            body.includes('class="spend-value"') &&
-            !body.includes('class="spend-total"'),
+          spend?.includes('class="quotes"') &&
+            spend.includes('class="quote labels"'),
+        );
+        assert.ok(spend.includes(forLanguage(lang).tr("Annual trend")));
+        assert.ok(
+          !spend.includes("spend-total") &&
+            !spend.includes("≈") &&
+            !spend.includes("NaN"),
         );
         const r = clocks[code];
         const period = time(start, code);

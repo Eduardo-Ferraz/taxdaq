@@ -1,7 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { spendingToDate, budgets, spendingRows } from "../src/spending.js";
+import {
+  spendingToDate,
+  budgets,
+  spendingRows,
+  spendingSeries,
+  spendingAmounts,
+} from "../src/spending.js";
 import { projectClock } from "../src/projection.js";
 import { brazilClock } from "../src/brazil.js";
 import { forLanguage } from "../src/locale.js";
@@ -128,6 +134,74 @@ test("Only groups multiple categories below one percent and preserves the full s
           spendingRows(items, total).reduce((s, [, v]) => s + v, 0),
           total,
         );
+    }
+  }
+});
+test("Category forecasts combine federal changes and national totals", () => {
+  for (const [code, mode] of [
+    ["US", "items"],
+    ["BR", "services"],
+    ["BR", "items"],
+  ]) {
+    const data = inputs(code);
+    const { rows, total } = spendingSeries(data, mode);
+    near(
+      rows.reduce((sum, r) => sum + r.annual, 0),
+      total,
+    );
+    near(
+      rows.reduce((sum, r) => sum + r.previous, 0),
+      data.profile.spending.total,
+    );
+    const changes = new Set(
+      rows.map((r) => (r.annual / r.previous).toFixed(4)),
+    );
+    assert.ok(changes.size >= 4, code + " " + mode);
+    if (mode !== "items" || code === "US") {
+      const health = rows.find((r) => r.name === "Healthcare");
+      const defense = rows.find((r) => r.name === "Defense");
+      assert.notEqual(
+        (health.annual / health.previous).toFixed(4),
+        (defense.annual / defense.previous).toFixed(4),
+      );
+    }
+  }
+});
+test("All country windows reconcile to local calendar-year estimates", () => {
+  for (const code of Object.keys(clocks)) {
+    const props = inputs(code);
+    const seconds = 36000,
+      days = 365,
+      frac = (181 + seconds / 86400) / days;
+    const when = {
+      seconds,
+      days,
+      fractions: { current: frac, previous: frac },
+    };
+    const { rows, fund, total } = spendingSeries(props, "services");
+    assert.ok(rows.length, code);
+    for (const period of ["today", "1", "30", "ytd"]) {
+      let sum = 0;
+      for (const row of rows) {
+        const { amount, pace, ytd, prior } = spendingAmounts(row, period, when);
+        assert.ok(Number.isFinite(amount) && amount >= 0, code);
+        assert.ok(pace == null || Number.isFinite(pace));
+        if (period === "ytd") {
+          near(amount, ytd);
+          assert.equal(pace, prior);
+        }
+        if (period === "today") near(amount, pace * seconds);
+        sum += row.name === "Surplus" ? -amount : amount;
+      }
+      const elapsed =
+        period === "today"
+          ? seconds / 86400
+          : period === "ytd"
+            ? frac * days
+            : +period;
+      const value = (f) =>
+        spendingToDate({ ...props, fraction: f, byService: true }).total;
+      near(sum, value(frac) - value(frac - elapsed / days));
     }
   }
 });

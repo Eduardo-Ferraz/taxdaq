@@ -1,8 +1,21 @@
-import React, { useState } from "react";
+import { spendingReports } from "./spending-signals.js";
+import React, { useState, useMemo } from "react";
 import { useLocale } from "./locale.js";
 import { Switch, SourceList } from "./common.jsx";
 import { slug } from "./model.js";
-import { budgets, spendingToDate, spendingRows } from "./spending.js";
+import {
+  Amount,
+  Change,
+  Spark,
+  EstimateControls,
+  EstimateLabels,
+} from "./quotes.jsx";
+import {
+  budgets,
+  spendingToDate,
+  spendingSeries,
+  spendingAmounts,
+} from "./spending.js";
 import {
   HeartPulse,
   GraduationCap,
@@ -79,27 +92,44 @@ const plainNames = {
 };
 
 export function SpendingClock(props) {
-  const { code, year, profile, record } = props;
-  const { pt, tr, url, short, num, money, magnitude } = useLocale();
+  const { code, year, profile, record, feed, gdp } = props;
+  const { pt, tr, url, short, num, money } = useLocale();
   const [mode, setMode] = useState(profile?.byFunction ? "services" : "items");
-
-  const result = spendingToDate({ ...props, byService: mode === "services" });
-  const { total, items = [], funding = [] } = result || {};
-  const fund = (mode === "funding" && funding.length > 0) || !items.length;
-  const rows = fund ? funding : spendingRows(items, total);
+  const [period, setPeriod] = useState("today");
+  const [focus, setFocus] = useState("");
+  const result = useMemo(
+    () => spendingSeries({ code, year, profile, record, feed, gdp }, mode),
+    [code, year, profile, record, feed, gdp, mode],
+  );
+  const {
+    rows = [],
+    fund,
+    total,
+    hasItems,
+    hasFunding,
+    comparable,
+  } = result || {};
+  // Index both points to the prior year so slopes are comparable across rows.
+  const indexes = rows
+    .filter((r) => r.previous > 0)
+    .map((r) => r.annual / r.previous);
+  const domain = [Math.min(1, ...indexes), Math.max(1, ...indexes)];
   const cur = record.currency;
+  const signed = (value) => (!fund && value >= 0.5 ? "−" : "");
+  const display = (value) => signed(value) + money(value, cur);
   const detail = url("/sources?country=" + code + "#spending");
-  const seconds = props.fraction * props.days * 86400;
-  const label = pt ? "Estimativa no ano" : "YTD estimate";
   return (
-    <section className="outlays" id="spending">
+    <section className="board outlays" id="spending">
       <div className="line">
         <h2>{tr("Spending")}</h2>
-        {items.length > 0 && (funding.length > 0 || profile?.byFunction) && (
+        {hasItems && (hasFunding || profile?.byFunction) && (
           <Switch
             label={tr("Spending")}
             value={mode}
-            set={setMode}
+            set={(value) => {
+              setMode(value);
+              setFocus("");
+            }}
             options={{
               ...(profile?.byFunction && {
                 services: pt ? "Por área" : "By purpose",
@@ -111,20 +141,26 @@ export function SpendingClock(props) {
                 : pt
                   ? "Por categoria"
                   : "By category",
-              ...(funding.length > 0 && { funding: tr("Funding") }),
+              ...(hasFunding && { funding: tr("Funding") }),
             }}
           />
         )}
       </div>
       {result ? (
         <>
-          <div className="sub">
-            {label} · {year}
-            {code === "MX" &&
-              (pt ? " · Setor público federal" : " · Federal public sector")}
-            {code === "CA" && (pt ? " · Sem CPP/QPP" : " · Excl. CPP/QPP")}
+          <div className="line sub">
+            <EstimateControls
+              year={year}
+              comparable={comparable}
+              value={period}
+              set={setPeriod}
+            >
+              {code === "MX" &&
+                (pt ? " · Setor público federal" : " · Federal public sector")}
+              {code === "CA" && (pt ? " · Sem CPP/QPP" : " · Excl. CPP/QPP")}
+            </EstimateControls>
           </div>
-          {!items.length && (
+          {!hasItems && (
             <p className="spend-missing">
               {pt
                 ? "Sem detalhamento por categoria."
@@ -132,10 +168,11 @@ export function SpendingClock(props) {
             </p>
           )}
           {rows.length > 0 && (
-            <div className="spend-table">
-              <div className="spend-row spend-head">
-                <span>
-                  {fund
+            <div className="quotes">
+              <EstimateLabels
+                period={period}
+                label={
+                  fund
                     ? tr("Funding")
                     : mode === "services"
                       ? pt
@@ -143,51 +180,87 @@ export function SpendingClock(props) {
                         : "Purpose"
                       : pt
                         ? "Categoria"
-                        : "Category"}
-                </span>
-                <span>{pt ? "No ano" : "Year to date"}</span>
-                <span>{tr("Per second")}</span>
-                <span>{tr("Share")}</span>
-              </div>
-              {rows.map(([name, value, parts]) => {
-                const pct = total > 0 ? (100 * value) / total : 0;
+                        : "Category"
+                }
+              />
+              {rows.map((row) => {
+                const { name, annual, previous, parts } = row;
+                const { amount, pace, ytd, prior } = spendingAmounts(
+                  row,
+                  period,
+                  props,
+                );
                 const Icon =
                   symbols.find(([match]) => match.test(name))?.[1] ?? Layers;
-                const readable = magnitude(value, cur);
-                const pace = seconds > 0 ? value / seconds : null;
-                const description = parts
-                  ? parts
-                      .map(
-                        ([k, v]) =>
-                          tr(plainNames[k] ?? k) + " · " + short(v, cur, 2),
-                      )
-                      .join("\n")
-                  : plainNames[name]
-                    ? tr(name)
-                    : undefined;
+                const expanded = focus === name;
                 return (
-                  <div key={name} className="spend-row">
-                    <span title={description}>
-                      <i aria-hidden="true">
-                        <Icon size={17} />
-                      </i>
-                      {tr(plainNames[name] ?? name)}
-                    </span>
-                    <span className="spend-value" title={money(value, cur, 2)}>
-                      <span>{money(value, cur)}</span>
-                      {readable && <small>≈ {readable}</small>}
-                      <span>{short(value, cur, 2)}</span>
-                    </span>
-                    <span title={money(pace, cur, 2)}>
-                      {pace == null ? "—" : money(pace, cur, pace < 10 ? 2 : 0)}
-                    </span>
-                    <span>
-                      <i aria-hidden="true">
-                        <b style={{ width: Math.min(100, pct) + "%" }} />
-                      </i>
-                      {num(pct, 1)}%
-                    </span>
-                  </div>
+                  <React.Fragment key={name}>
+                    <button
+                      className={fund ? "quote" : "quote outflow"}
+                      aria-expanded={expanded}
+                      onClick={() => setFocus(expanded ? "" : name)}
+                    >
+                      <span title={plainNames[name] ? tr(name) : undefined}>
+                        <i aria-hidden="true">
+                          <Icon size={17} />
+                        </i>
+                        {tr(plainNames[name] ?? name)}
+                      </span>
+                      <span>
+                        <Amount loss={!fund} v={amount} cur={cur} />
+                      </span>
+                      <span>
+                        <Amount loss={!fund} v={pace} cur={cur} />
+                      </span>
+                      <span>{num((100 * annual) / total, 1)}%</span>
+                      <span
+                        title={
+                          year -
+                          1 +
+                          " · " +
+                          display(previous) +
+                          " / " +
+                          year +
+                          " · " +
+                          display(annual)
+                        }
+                      >
+                        <Spark
+                          domain={domain}
+                          series={previous > 0 ? [1, annual / previous] : []}
+                          up={annual >= previous}
+                        />
+                      </span>
+                      <Change a={ytd} b={prior} />
+                    </button>
+                    {expanded && (
+                      <div className="expand">
+                        {year} {pt ? "no ano" : "YTD"} · {display(ytd)} &nbsp; /
+                        &nbsp; {year - 1} · {display(prior)}
+                        {prior != null && (
+                          <>
+                            {" "}
+                            &nbsp; / &nbsp; {tr("Difference ·")}{" "}
+                            {money((fund ? 1 : -1) * (ytd - prior), cur)}
+                          </>
+                        )}
+                        {parts && (
+                          <div>
+                            {parts
+                              .map(
+                                ([k, v]) =>
+                                  tr(plainNames[k] ?? k) +
+                                  " · " +
+                                  signed(v) +
+                                  short(v, cur, 2),
+                              )
+                              .join(" / ")}{" "}
+                            ({year} · {pt ? "anual" : "annual"})
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </React.Fragment>
                 );
               })}
             </div>
@@ -237,8 +310,8 @@ export function SpendingSources({ code, profile, clocks, gdp, spending }) {
         <>
           <p>
             {t(
-              "The clock spreads estimated annual spending evenly over the local calendar year. Actual payment dates vary. Spending can include non-tax revenue and borrowing. Neither loss scenario is deducted. The per-second amount is the year-to-date average. Two or more categories below 1% each appear under “Others”. Health, education and defense remain separate.",
-              "O relógio distribui a despesa anual estimada ao longo do ano local. As datas de pagamento variam. Os gastos podem incluir receitas não tributárias e empréstimos. Não descontamos os cenários de perdas. O valor por segundo é a média do ano até agora. Duas ou mais categorias com menos de 1% cada aparecem em “Outros”. Saúde, educação e defesa ficam separadas.",
+              "The clock spreads estimated annual spending evenly over the local calendar year. Actual payment dates vary. Spending can include non-tax revenue and borrowing. Neither loss scenario is deducted. Today counts from local midnight. The 24h and 30D estimates use the selected number of days at each year’s pace. The trend compares annual amounts. YTD compares the same local date and time in each year. When the same spending shares apply to both years, categories grow at the same rate as total spending. Two or more categories below 1% each appear under “Others”. Health, education and defense remain separate.",
+              "O relógio distribui a despesa anual estimada ao longo do ano local. As datas de pagamento variam. Os gastos podem incluir receitas não tributárias e empréstimos. Não descontamos os cenários de perdas. Hoje conta desde a meia-noite local. As estimativas de 24h e 30d usam o ritmo de cada ano. A tendência compara os valores anuais. A variação no ano compara a mesma data e hora local em cada ano. Quando as parcelas são iguais nos dois anos, as categorias crescem no mesmo ritmo do gasto total. Duas ou mais categorias com menos de 1% cada aparecem em “Outros”. Saúde, educação e defesa ficam separadas.",
             )}
           </p>
           {s.basis === "national" ? (
@@ -256,10 +329,32 @@ export function SpendingSources({ code, profile, clocks, gdp, spending }) {
                 {tr(profile.spending.note)}{" "}
                 {code === "BR" &&
                   t(
-                    "Tax receipts use the clock estimate. The breakdown by purpose applies the 2024 spending shares to the same projected total.",
-                    "A receita tributária usa a estimativa do relógio. A divisão por área aplica a distribuição de 2024 ao mesmo total projetado.",
+                    "Tax receipts use the clock estimate. The 2025 baseline by purpose uses the Treasury’s 2024 service mix.",
+                    "A receita tributária usa a estimativa do relógio. A base de 2025 por área usa a distribuição do Tesouro de 2024.",
                   )}
               </p>
+              {+year === 2026 && spendingReports[code] && (
+                <>
+                  <p>
+                    {code === "BR"
+                      ? t(
+                          "Brazil’s federal proxy compares January–August 2026 with the same months of 2025. We use cumulative liquidated expenses excluding intra-budget entries. Annex 02 supplies functions and Annex 01 supplies debt interest, pay and pension benefits. Federal social insurance approximates old-age benefits.",
+                          "O indicador federal compara janeiro a agosto de 2026 com os mesmos meses de 2025. Usamos despesas liquidadas acumuladas, sem as intraorçamentárias. O Anexo 02 traz as funções e o Anexo 01 traz juros, pessoal e benefícios previdenciários. A previdência federal serve de aproximação para os benefícios por idade.",
+                        )
+                      : t(
+                          "US federal outlays compare January–November 2026 with January–November 2025. For each year, we take the September fiscal total and replace the preceding October–November with the current one. Health includes Medicare. Federal education also covers training, employment and social services. Net interest is a proxy for gross interest.",
+                          "Comparamos as despesas federais de janeiro a novembro de 2026 e de 2025. Em cada total fiscal de setembro, substituímos outubro e novembro do ano anterior pelos meses do ano corrente. Saúde inclui Medicare. Educação inclui também formação, emprego e serviços sociais. Os juros líquidos servem de aproximação para os juros brutos.",
+                        )}
+                  </p>
+                  <p>
+                    {t(
+                      "For each category we apply federal growth to the matched amount, capped at the annual base, and nominal GDP growth to the rest. We rescale these weights to the projected total. The classifications differ across levels of government. These are modeled changes in spending, with a minus sign for outflows. A rising percentage means more spent.",
+                      "Aplicamos a variação federal à parcela correspondente de cada categoria, limitada à base anual, e o crescimento nominal do PIB ao restante. Reajustamos esses pesos ao total projetado. As classificações variam entre esferas. As variações são estimativas. O sinal negativo indica saída de recursos. Uma alta percentual indica aumento do gasto.",
+                    )}
+                  </p>
+                  <SourceList items={spendingReports[code]} />
+                </>
+              )}
               <a href={url("/spending/" + slug(code))}>
                 {tr("Where does my money go?")} →
               </a>
@@ -269,8 +364,8 @@ export function SpendingSources({ code, profile, clocks, gdp, spending }) {
               <p>
                 {code === "CU"
                   ? t(
-                      "Cuba’s 2026 state budget, article 4. Current spending includes transfers.",
-                      "Orçamento do Estado de Cuba de 2026, artigo 4º. Despesas correntes incluem transferências.",
+                      "Cuba’s 2026 budget, article 4, and 2025 budget, article 1. Current spending includes transfers.",
+                      "Orçamentos de Cuba de 2026 (art. 4º) e 2025 (art. 1º). Despesas correntes incluem transferências.",
                     )
                   : t(
                       "We prorate the July–June budgets on either side of July 1.",

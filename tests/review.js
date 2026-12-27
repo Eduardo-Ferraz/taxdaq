@@ -46,7 +46,7 @@ try {
     .waitFor();
   assert.match(await p.locator(".tax-days").innerText(), /UNU-WIDER/);
   await p.locator("nav").getByText("Clock").click();
-  await p.locator("#collections + #spending .spend-table").waitFor();
+  await p.locator("#collections + #spending .quotes").waitFor();
   await go("/spending?country=IN");
   await p.locator(".efficiency-ratio").waitFor();
   assert.match(await p.locator("header .picker").innerText(), /India/);
@@ -106,14 +106,14 @@ try {
   await p.locator(".source-figures").waitFor();
   await go("/countries/united-states");
   await click("By government");
-  await click("7W");
+  await click("YTD");
   await p.locator("button.quote").first().click();
   await p.locator(".expand").waitFor();
   await click("Treasury deposits");
   await click("30D");
   await click("Departments");
   await click("7W");
-  await p.locator(".board").scrollIntoViewIfNeeded();
+  await p.locator("#collections").scrollIntoViewIfNeeded();
   await shot("deposits");
   await click("24H");
   await click("Tax lines");
@@ -260,13 +260,52 @@ try {
   await go("/countries/brazil");
   const spending = p.locator("#spending");
   assert.equal(
-    await spending.locator(".spend-total, [aria-expanded]").count(),
+    await spending
+      .locator(".spend-total, .spend-value, .spend-links button")
+      .count(),
     0,
   );
-  assert.match(
-    await spending.locator(".spend-value small").first().textContent(),
-    /^≈ R\$/,
+  const spendRow = spending.locator("button.quote").first();
+  const labels = await spending
+    .locator(".quote.labels > span")
+    .allTextContents();
+  assert.deepEqual(labels.slice(1), [
+    "Today · Est.",
+    "Per second",
+    "Share",
+    "Annual trend",
+    "YTD change",
+  ]);
+  assert.equal(await spendRow.locator(".spark").count(), 1);
+  assert.doesNotMatch(await spendRow.innerText(), /≈/);
+  const growth = await spendRow.locator(":scope > span").last().innerText();
+  for (const id of ["#collections", "#spending"]) {
+    const controls = p.locator(id + " .sub .switch");
+    assert.deepEqual(await controls.locator("button").allTextContents(), [
+      "Today",
+      "24h",
+      "30D",
+      "YTD",
+    ]);
+    for (const period of ["24h", "30D", "YTD"]) {
+      await controls.getByRole("button", { name: period, exact: true }).click();
+      assert.equal(
+        await p
+          .locator(id + " .quotes .labels > span")
+          .nth(1)
+          .innerText(),
+        period + " · Est.",
+      );
+      assert.doesNotMatch(await p.locator(id).innerText(), /NaN|Infinity/);
+    }
+  }
+  assert.equal(
+    await spendRow.locator(":scope > span").last().innerText(),
+    growth,
   );
+  await spendRow.click();
+  await spending.locator(".expand").waitFor();
+  await spendRow.click();
   await spending.getByText("Others", { exact: true }).waitFor();
   for (const label of ["Health", "Education", "Defense"])
     await spending.getByText(label, { exact: true }).waitFor();

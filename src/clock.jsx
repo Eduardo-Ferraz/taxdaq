@@ -1,3 +1,12 @@
+import {
+  Amount,
+  Change,
+  Spark,
+  lossSign,
+  EstimateControls,
+  EstimateLabels,
+  estimateWindows,
+} from "./quotes.jsx";
 import { SpendingClock } from "./spending.jsx";
 import { brazilGroups } from "./brazil.js";
 import { useLocale } from "./locale.js";
@@ -43,18 +52,6 @@ export const tape = [
   "ES",
   "KR",
 ];
-function Change({ a, b }) {
-  const { num } = useLocale();
-
-  if (!(b > 0) || a == null) return <span>—</span>;
-  const v = 100 * (a / b - 1);
-  if (v === 0) return <span className="flat">{num(0, 2)}%</span>;
-  return (
-    <span className={v >= 0 ? "up" : "down"}>
-      {v >= 0 ? "▲" : "▼"} {num(Math.abs(v), 2)}%
-    </span>
-  );
-}
 export function Ticker({ clocks, now }) {
   const { tr, names, short, link, pt, num } = useLocale();
   const [paused, P] = useState(false),
@@ -202,37 +199,6 @@ export function Ticker({ clocks, now }) {
     </div>
   );
 }
-function Spark({ series = [], up }) {
-  const lo = Math.min(...series),
-    span = Math.max(...series) - lo || 1;
-  if (series.length < 2) return "—";
-  let path = series
-    .map(
-      (v, i) =>
-        (i ? "L" : "M") +
-        ((i * 116) / (series.length - 1)).toFixed(2) +
-        " " +
-        (29 - (26 * (v - lo)) / span).toFixed(2),
-    )
-    .join("");
-  return (
-    <svg
-      className={
-        "spark " + (lo === Math.max(...series) ? "flat" : up ? "up" : "down")
-      }
-      viewBox="0 0 116 32"
-    >
-      <path d={path + "L116 32H0Z"} fill="currentColor" opacity=".08" />
-      <path
-        d={path}
-        fill="none"
-        stroke="currentColor"
-        strokeLinejoin="round"
-        strokeWidth="1.7"
-      />
-    </svg>
-  );
-}
 function icon(name) {
   return /withheld|personal/i.test(name)
     ? Users
@@ -254,28 +220,6 @@ function icon(name) {
                     ? Globe2
                     : Coins;
 }
-// Losses stay positive in the model so that an increase still points up.
-function lossSign(amount) {
-  return amount >= 0.005 ? "−" : "";
-}
-function Amount({ v, cur, loss = false }) {
-  const { money, short } = useLocale();
-
-  const prefix = loss ? lossSign(v) : "";
-  const full =
-    prefix + money(v, cur, v != null && v !== 0 && Math.abs(v) < 10 ? 2 : 0);
-  return full.length < 13 ? (
-    full
-  ) : (
-    <span className="wideAmount" title={full}>
-      <span>{full}</span>
-      <small>
-        {prefix}
-        {short(v, cur)}
-      </small>
-    </span>
-  );
-}
 function Board({ code, r, daily, ratio, fractions, amounts, rate }) {
   const { tr, date, money, num, url, pt } = useLocale();
 
@@ -291,13 +235,13 @@ function Board({ code, r, daily, ratio, fractions, amounts, rate }) {
       ? rolling(daily, duration, agency === "agency")
       : r[view],
     cur = r.currency;
-  let scale = estimated === "today" ? ratio : Number(estimated) / r.days;
-  const windowName = {
-    today: tr("Today"),
-    1: tr("24H"),
-    30: tr("30D"),
-    49: tr("7W"),
-  }[estimated];
+  const scale =
+    estimated === "today"
+      ? ratio
+      : estimated === "ytd"
+        ? fractions.current
+        : Number(estimated) / r.days;
+  const windowName = estimateWindows(pt)[estimated];
   let total = reported ? rows.reduce((s, t) => s + t[1], 0) : r.total;
   const prev = reported ? tr("Previous period") : r.year - 1,
     window = duration === 1 ? tr("Last report") : duration + " " + tr("days");
@@ -336,23 +280,12 @@ function Board({ code, r, daily, ratio, fractions, amounts, rate }) {
             />
           </>
         ) : (
-          <>
-            <span>
-              {pt ? "No ano" : "YTD"} · {r.year}
-              {r.prior != null && " vs. " + (r.year - 1)} {tr("· estimates")}
-            </span>
-            <Switch
-              label={tr("Estimated time window")}
-              value={estimated}
-              set={E}
-              options={{
-                today: tr("Today"),
-                1: tr("24H"),
-                30: tr("30D"),
-                49: tr("7W"),
-              }}
-            />
-          </>
+          <EstimateControls
+            year={r.year}
+            comparable={r.prior != null}
+            value={estimated}
+            set={E}
+          />
         )}
       </div>
       {reported && agency === "agency" && (
@@ -365,30 +298,27 @@ function Board({ code, r, daily, ratio, fractions, amounts, rate }) {
       {rows.length ? (
         <>
           <div className="quotes">
-            <div className="quote labels">
-              <span>
-                {view === "levels"
-                  ? tr("Government level")
-                  : reported
-                    ? agency === "agency"
-                      ? tr("Department")
-                      : tr("Treasury line")
-                    : tr("Tax category")}
-              </span>
-              <span>{reported ? window : windowName + " " + tr("· Est.")}</span>
-              <span>
-                {reported
-                  ? tr("Prior total")
-                  : estimated === "today"
-                    ? tr("Per second")
-                    : tr("Prior pace")}
-              </span>
-              <span>{tr("Share")}</span>
-              <span>{reported ? tr("Daily trend") : tr("Annual trend")}</span>
-              <span>
-                {reported ? tr("Change") : pt ? "Var. no ano" : "YTD change"}
-              </span>
-            </div>
+            {reported ? (
+              <div className="quote labels">
+                <span>
+                  {agency === "agency" ? tr("Department") : tr("Treasury line")}
+                </span>
+                <span>{window}</span>
+                <span>{tr("Prior total")}</span>
+                <span>{tr("Share")}</span>
+                <span>{tr("Daily trend")}</span>
+                <span>{tr("Change")}</span>
+              </div>
+            ) : (
+              <EstimateLabels
+                label={
+                  view === "levels"
+                    ? tr("Government level")
+                    : tr("Tax category")
+                }
+                period={estimated}
+              />
+            )}
             {rows.map(([name, v, b, series]) => {
               const included =
                 code === "BR" &&
@@ -431,9 +361,11 @@ function Board({ code, r, daily, ratio, fractions, amounts, rate }) {
                               ? b
                               : estimated === "today"
                                 ? v / r.days / 86400
-                                : b == null
-                                  ? null
-                                  : b * scale
+                                : estimated === "ytd"
+                                  ? prior
+                                  : b == null
+                                    ? null
+                                    : b * scale
                           }
                           cur={cur}
                         />
@@ -746,7 +678,8 @@ export function Clock({
         gdp={forecasts}
         year={year}
         days={days}
-        fraction={fractions.current}
+        fractions={fractions}
+        seconds={seconds}
       />
     </>
   );
@@ -792,7 +725,13 @@ function Leak(props) {
             {windowName} {tr("· Est.")}
           </span>
           <span>
-            {period === "today" ? tr("Per second") : tr("Prior pace")}
+            {period === "today"
+              ? tr("Per second")
+              : period === "ytd"
+                ? pt
+                  ? "Ano anterior"
+                  : "Prior YTD"
+                : tr("Prior pace")}
           </span>
           <span>{t("% of taxes", "% dos tributos")}</span>
           <span>{pt ? "No ano" : "YTD trend"}</span>
@@ -859,14 +798,18 @@ function LossRow({
   const amount =
     share == null
       ? null
-      : share * (today ? amounts.today : (r.total * Number(period)) / r.days);
+      : period === "ytd"
+        ? ytd
+        : share * (today ? amounts.today : (r.total * Number(period)) / r.days);
   const pace = today
     ? share == null
       ? null
       : rate * share
-    : previous == null
-      ? null
-      : (r.priorGDP * model.fraction * Number(period)) / r.days;
+    : period === "ytd"
+      ? previous
+      : previous == null
+        ? null
+        : (r.priorGDP * model.fraction * Number(period)) / r.days;
   return (
     <>
       <button
