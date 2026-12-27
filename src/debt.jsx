@@ -1498,20 +1498,24 @@ function DebtPanel({ code, debt, now }) {
         if (expanded) return closeChart();
         setSelected(key);
         window.history.replaceState(null, "", "#" + key);
-        // Reveal the chart while keeping its trigger on screen.
-        const top = event.currentTarget.getBoundingClientRect().top;
-        const chartTop = document
-          .getElementById("nd-history")
-          .getBoundingClientRect().top;
-        const delta = Math.min(top - 12, chartTop + 210 - window.innerHeight);
-        if (delta > 0)
-          window.scrollBy({
-            top: delta,
-            behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-              .matches
-              ? "instant"
-              : "smooth",
-          });
+        // Measure the rendered chart so its time axis and the active card stay visible.
+        const trigger = event.currentTarget;
+        requestAnimationFrame(() => {
+          const axis = document.querySelector("#nd-chart .nd-axis");
+          if (!axis || trigger.getAttribute("aria-expanded") !== "true") return;
+          const delta = Math.min(
+            trigger.getBoundingClientRect().top - 12,
+            axis.getBoundingClientRect().bottom + 16 - window.innerHeight,
+          );
+          if (delta > 0)
+            window.scrollBy({
+              top: delta,
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                .matches
+                ? "instant"
+                : "smooth",
+            });
+        });
       },
       onKeyDown(event) {
         if (expanded && event.key === "Escape") closeChart();

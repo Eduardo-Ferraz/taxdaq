@@ -3271,8 +3271,8 @@ html:lang(pt) .ticker-tip .ticker-math {
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   scroll-margin-top: 18px;
 }
-.nd-insights:only-child {
-  grid-column: 1 / -1;
+#nd-history {
+  grid-template-columns: minmax(0, 1fr);
 }
 .nd-history > .nd-flex {
   flex-wrap: wrap;
@@ -3281,13 +3281,13 @@ html:lang(pt) .ticker-tip .ticker-math {
   margin-left: auto;
 }
 @media (min-width: 961px) {
-  .nd-insights:only-child:has(.nd-scenario) {
+  .nd-insights:has(.nd-scenario) {
     display: grid;
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
     align-items: center;
     gap: 32px;
   }
-  .nd-insights:only-child .nd-scenario {
+  .nd-insights .nd-scenario {
     border-top: 0;
     border-left: 1px solid var(--rule);
     margin: 0;
@@ -3339,8 +3339,9 @@ html:lang(pt) .ticker-tip .ticker-math {
   touch-action: pan-y;
 }
 .nd-plot svg {
+  display: block;
   width: 100%;
-  height: 180px;
+  height: clamp(180px, 23vw, 320px);
   overflow: visible;
 }
 .nd-axis,
@@ -3585,9 +3586,6 @@ html:lang(pt) .ticker-tip .ticker-math {
   }
   .nd .nd-decisions > .nd-flex {
     flex-wrap: wrap;
-  }
-  .nd-plot svg {
-    height: 140px;
   }
   .nd-options button {
     padding: 6px;

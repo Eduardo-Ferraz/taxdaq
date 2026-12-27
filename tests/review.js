@@ -175,6 +175,16 @@ try {
     assert.equal(await expanded.count(), 1);
     assert.equal(await expanded.getAttribute("id"), id);
     assert.equal(await chart.count(), 1);
+    const layout = await chart.evaluate((element) => {
+      const plot = element.getBoundingClientRect();
+      const insights = element.nextElementSibling.getBoundingClientRect();
+      return {
+        fullWidth:
+          plot.width === element.parentElement.getBoundingClientRect().width,
+        stacked: insights.top >= plot.bottom,
+      };
+    });
+    assert.deepEqual(layout, { fullWidth: true, stacked: true });
   }
   await p.locator("#fx .nd-chart-action").click();
   assert.equal(
