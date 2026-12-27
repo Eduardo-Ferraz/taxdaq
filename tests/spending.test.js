@@ -1,0 +1,101 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { spendingToDate, budgets } from "../src/spending.js";
+import { projectClock } from "../src/projection.js";
+import { brazilClock } from "../src/brazil.js";
+import { forLanguage } from "../src/locale.js";
+const data = (name) => JSON.parse(readFileSync("data/" + name + ".json"));
+const profiles = Object.fromEntries(
+  ["US", "BR", "CA", "MX"].map((k) => [k, data(k)]),
+);
+const clocks = data("clocks"),
+  gdp = data("gdp"),
+  feed = data("spending");
+function inputs(code) {
+  const record = projectClock(
+    code,
+    code === "BR" ? brazilClock : clocks[code],
+    gdp[code],
+    2026,
+  );
+  return {
+    code,
+    year: 2026,
+    record,
+    gdp: gdp[code],
+    feed: feed[code],
+    profile: profiles[code],
+  };
+}
+const near = (a, b) =>
+  assert.ok(Math.abs(a - b) < Math.max(0.01, b * 1e-10), a + " != " + b);
+test("Each clock starts spending at zero and reconciles categories and financing independently", () => {
+  let count = 0;
+  for (const code of Object.keys(clocks)) {
+    const base = inputs(code);
+    assert.equal(spendingToDate({ ...base, fraction: 0 }).total, 0, code);
+    const { total, items, funding } = spendingToDate({
+      ...base,
+      fraction: 0.72,
+    });
+    assert.ok(total > 0 && Number.isFinite(total), code);
+    if (items.length) {
+      count++;
+      near(
+        items.reduce((a, [, v]) => a + v, 0),
+        total,
+      );
+      for (const [name, value] of items) {
+        assert.ok(value >= 0 && Number.isFinite(value), code + name);
+        assert.notEqual(forLanguage("pt-BR").tr(name), name);
+      }
+    }
+    if (funding?.length)
+      near(
+        funding.reduce((a, [name, v]) => a + (name === "Surplus" ? -v : v), 0),
+        total,
+      );
+  }
+  assert.ok(count >= 100);
+});
+test("Brazil uses the same tax receipts and spending total across views", () => {
+  const base = { ...inputs("BR"), fraction: 0.6 };
+  const a = spendingToDate(base),
+    b = spendingToDate({ ...base, byService: true });
+  assert.equal(a.total, b.total);
+  assert.notDeepEqual(a.items, b.items);
+  near(a.funding[0][1], base.record.total * base.fraction);
+  near(
+    b.total,
+    ((profiles.BR.spending.total * base.record.forecast) /
+      base.gdp[2025].forecast) *
+      base.fraction,
+  );
+});
+test("July fiscal years and missing data are handled explicitly", () => {
+  for (const code of ["NU", "CK"]) {
+    const base = inputs(code),
+      [a, b] = budgets[code].totals;
+    near(
+      spendingToDate({ ...base, fraction: 181 / 365 }).total,
+      (a * 181) / 365,
+    );
+    near(
+      spendingToDate({ ...base, fraction: 182 / 365 }).total,
+      (a * 181 + b) / 365,
+    );
+  }
+  const de = inputs("DE");
+  assert.equal(spendingToDate({ ...de, feed: null, fraction: 1 }), null);
+  assert.equal(
+    spendingToDate({
+      ...de,
+      feed: { years: { 2022: { pct: 35 } } },
+      fraction: 1,
+    }),
+    null,
+  );
+  const imf = spendingToDate({ ...de, fraction: 0.5 });
+  near(imf.total, (de.record.forecast * de.feed.years[2026].pct) / 200);
+});

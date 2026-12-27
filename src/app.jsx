@@ -24,13 +24,11 @@ import { Debt } from "./debt.jsx";
 import { SalaryComparison } from "./salary.jsx";
 export const nav = {
   "/": "Clock",
-  "/my-taxes": "My Taxes",
-  "/salary": "Salaries",
-  "/spending": "Spending",
   "/debt": "National debt",
+  "/my-taxes": "My Taxes",
+  "/salary": "Calculator",
   "/countries": "Countries",
-  "/correlation": "Correlation",
-  "/history": "History",
+  "/correlation": "Efficiency",
   "/sources": "Sources",
 };
 export const pages = {
@@ -49,14 +47,15 @@ export const pages = {
 };
 export const routeNames = {
   ...nav,
-  "/salary": "Salary comparison",
+  "/history": "History",
+  "/spending": "Spending",
   "/sitemap": "Search the TAXDAQ site map",
   "/efficiency": "Government efficiency",
   "/hidden-tax": "Hidden tax calculator",
 };
 export const directory = Object.fromEntries(codes.map((k) => [link(k), k]));
-export const restricted = ["/history", "/hidden-tax"];
-const studies = ["/my-taxes", "/spending", ...restricted];
+export const restricted = ["/hidden-tax"];
+const studies = ["/my-taxes", "/spending", "/history", ...restricted];
 export const researchRoutes = Object.fromEntries(
   studies.flatMap((path) =>
     supported.map((code) => [path + "/" + slug(code), { section: path, code }]),
@@ -123,6 +122,7 @@ function Shell({
   daily,
   gdp,
   impostometro,
+  spending,
   updated,
   start,
   geo,
@@ -133,13 +133,22 @@ function Shell({
   let [now, N] = useState(start),
     [opened, O] = useState(start),
     [menu, M] = useState(false),
-    [feeds, D] = useState({ clocks, daily, gdp, impostometro, updated });
+    [feeds, D] = useState({
+      clocks,
+      daily,
+      gdp,
+      impostometro,
+      spending,
+      updated,
+    });
   const section =
       researchRoutes[path]?.section || (directory[path] ? "/" : path),
     Content = pages[section],
     active =
       {
         "/efficiency": "/correlation",
+        "/history": "/sources",
+        "/spending": "/",
         "/hidden-tax": "/my-taxes",
       }[section] || section;
   useEffect(() => {
@@ -247,6 +256,19 @@ function Shell({
       </header>
       <Ticker clocks={feeds.clocks} now={now} />
       <main className={"wrap " + (section === "/" ? "home" : "page")}>
+        {active === "/sources" && (
+          <div className="source-tabs" role="group" aria-label={tr("Sources")}>
+            {["/sources", "/history"].map((item) => (
+              <a
+                key={item}
+                href={href(item)}
+                aria-current={section === item ? "page" : undefined}
+              >
+                {tr(item === "/sources" ? "Methodology" : "History")}
+              </a>
+            ))}
+          </div>
+        )}
         {geo && restricted.includes(section) && geo !== code && (
           <p>
             {tr("No detailed study yet for")} {names[geo].name}
@@ -274,9 +296,9 @@ function Shell({
           <b>TAXDAQ</b> &nbsp; {tr("Follow the money.")}
         </div>
         <div className="footer-links">
-          <a href={href("/salary")}>{tr("Salary comparison")}</a>
+          <a href={href("/salary")}>{tr("Calculator")}</a>
           <a href={href("/hidden-tax")}>{tr("Hidden taxes")}</a>
-          <a href={href("/efficiency")}>{tr("Efficiency")}</a>
+          <a href={href("/efficiency")}>{tr("Government efficiency")}</a>
           <a href={href("/sources")}>{tr("Method & sources")}</a>
           <a href={url("/sitemap")}>{tr("Site map")}</a>
         </div>
@@ -299,7 +321,10 @@ function profileLinks(section, code, { tr, names, url }) {
   const links =
     section === "/"
       ? profiles[code]
-        ? studies.map((p) => [route(p, code), routeNames[p]])
+        ? ["/my-taxes", "/hidden-tax"].map((p) => [
+            route(p, code),
+            routeNames[p],
+          ])
         : []
       : supported.map((k) => [route(section, k), names[k].name]);
   if (!links.length) return null;

@@ -45,7 +45,9 @@ try {
     .getByText("Personal calculator unavailable.", { exact: false })
     .waitFor();
   assert.match(await p.locator(".tax-days").innerText(), /UNU-WIDER/);
-  await p.locator("nav").getByText("Spending").click();
+  await p.locator("nav").getByText("Clock").click();
+  await p.locator("#collections + #spending .spend-total").waitFor();
+  await go("/spending?country=IN");
   await p.locator(".efficiency-ratio").waitFor();
   assert.match(await p.locator("header .picker").innerText(), /India/);
   await go("/sitemap");

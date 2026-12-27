@@ -47,7 +47,7 @@ try {
     await shot(k, ".leak");
     const rows = p.locator(".leak button.quote");
     assert.equal(await rows.count(), 2);
-    assert.equal(await p.locator(".leak h2 img").count(), 1);
+    assert.equal(await p.locator(".leak-source img").count(), 1);
     assert.equal(await rows.locator("i svg").count(), 2);
     assert.match(
       await rows.first().innerText(),
@@ -58,7 +58,10 @@ try {
       await line.innerText(),
       /Stolen public money|Dinheiro público desviado/,
     );
-    assert.match(await p.locator(".leak .labels").innerText(), /2026 vs. 2025/);
+    assert.match(
+      await p.locator("#collections .sub").innerText(),
+      /2026 vs. 2025/,
+    );
     const v = line.locator(":scope > span").nth(1);
     assert.notEqual(await v.innerText(), "—");
     if (k === "niue")
@@ -83,13 +86,13 @@ try {
       { timeout: 4500 },
     );
     assert.ok(
-      (await p.locator(".leak img").evaluate((e) => e.currentSrc)).endsWith(
-        ".gif",
-      ),
+      (
+        await p.locator(".leak-source img").evaluate((e) => e.currentSrc)
+      ).endsWith(".gif"),
     );
     await p.emulateMedia({ reducedMotion: "reduce" });
     await p.waitForFunction(() =>
-      document.querySelector(".leak img").currentSrc.endsWith(".png"),
+      document.querySelector(".leak-source img").currentSrc.endsWith(".png"),
     );
     await p.emulateMedia({ reducedMotion: "no-preference" });
     if (k === "br" || k === "pt") {

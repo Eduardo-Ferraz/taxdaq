@@ -1,3 +1,4 @@
+import { SpendingClock } from "./spending.jsx";
 import { brazilGroups } from "./brazil.js";
 import { useLocale } from "./locale.js";
 import React, { useState, useEffect } from "react";
@@ -275,7 +276,7 @@ function Amount({ v, cur, loss = false }) {
     </span>
   );
 }
-function Board({ code, r, daily, ratio, fractions }) {
+function Board({ code, r, daily, ratio, fractions, amounts, rate }) {
   const { tr, date, money, num, url, pt } = useLocale();
 
   const [view, V] = useState("categories"),
@@ -334,7 +335,7 @@ function Board({ code, r, daily, ratio, fractions }) {
               options={{ 24: tr("24H"), 30: tr("30D"), 49: tr("7W") }}
             />
           </>
-        ) : rows.length ? (
+        ) : (
           <>
             <span>
               {pt ? "No ano" : "YTD"} · {r.year}
@@ -352,7 +353,7 @@ function Board({ code, r, daily, ratio, fractions }) {
               }}
             />
           </>
-        ) : null}
+        )}
       </div>
       {reported && agency === "agency" && (
         <Note>
@@ -485,12 +486,6 @@ function Board({ code, r, daily, ratio, fractions }) {
               );
             })}
           </div>
-          <a
-            className="board-method"
-            href={url("/sources?country=" + code + "#annual")}
-          >
-            {tr("Method & sources")} →
-          </a>
         </>
       ) : (
         <Note>
@@ -498,6 +493,34 @@ function Board({ code, r, daily, ratio, fractions }) {
           <a href={url("/countries")}>{tr("Explore available indicators")}</a>
         </Note>
       )}
+      <Leak
+        key={code}
+        {...{ r, code, amounts, cur, rate, fractions }}
+        standalone={reported || !rows.length}
+        period={reported ? "today" : estimated}
+        windowName={reported ? tr("Today") : windowName}
+      />
+      <div className="line board-links">
+        <a
+          className="board-method"
+          href={url("/sources?country=" + code + "#annual")}
+        >
+          {tr("Method & sources")} →
+        </a>
+        <a
+          className="leak-source"
+          href={url("/sources?country=" + code + "#leak")}
+        >
+          <picture>
+            <source
+              media="(prefers-reduced-motion: reduce)"
+              srcSet="/bucket.png"
+            />
+            <img src="/bucket.gif" width="27" height="31" alt="" />
+          </picture>
+          {pt ? "Cenários de perdas" : "Loss scenarios"} <Info size={14} />
+        </a>
+      </div>
     </section>
   );
 }
@@ -572,7 +595,16 @@ const CollectionRates = React.memo(function CollectionRates({ rate, cur }) {
   );
 });
 
-export function Clock({ code, clocks, daily, now, opened, gdp: forecasts }) {
+export function Clock({
+  code,
+  clocks,
+  daily,
+  now,
+  opened,
+  gdp: forecasts,
+  profile,
+  spending,
+}) {
   const { tr, pt, num, sign, magnitude, names, url } = useLocale();
 
   const [period, P] = useState("today"),
@@ -700,10 +732,21 @@ export function Clock({ code, clocks, daily, now, opened, gdp: forecasts }) {
         code={code}
         r={{ ...r, days }}
         daily={daily}
+        amounts={amounts}
+        rate={rate}
         ratio={seconds / (days * 86400)}
         fractions={fractions}
       />
-      <Leak key={code} {...{ r, code, amounts, cur, rate, fractions }} />
+      <SpendingClock
+        key={code}
+        code={code}
+        record={r}
+        profile={profile}
+        feed={spending}
+        gdp={forecasts}
+        year={year}
+        fraction={fractions.current}
+      />
     </>
   );
 }
@@ -736,75 +779,53 @@ function ThiefIcon() {
 }
 
 function Leak(props) {
-  const { code, r } = props;
-  const { tr, pt, url } = useLocale();
+  const { code, standalone, windowName, period } = props;
+  const { tr, pt } = useLocale();
   const t = (en, br) => (pt ? br : en);
   return (
-    <section className="leak">
-      <div className="line">
-        <h2>
-          <picture>
-            <source
-              media="(prefers-reduced-motion: reduce)"
-              srcSet="/bucket.png"
-            />
-            <img
-              src="/bucket.gif"
-              width="46"
-              height="52"
-              alt={t("Leak", "Vazamento")}
-            />
-          </picture>
-        </h2>
-        <a
-          className="leak-source"
-          href={url("/sources?country=" + code + "#leak")}
-        >
-          {t("Model & sources", "Modelo e fontes")} <Info size={14} />
-        </a>
-      </div>
-      <div className="quotes">
+    <div className="leak">
+      {standalone && (
         <div className="quote labels">
+          <span>{t("Loss scenarios", "Cenários de perdas")}</span>
           <span>
-            {r.year}
-            {r.priorGDP && " vs. " + (r.year - 1)}
+            {windowName} {tr("· Est.")}
           </span>
           <span>
-            {tr("Today")} {tr("· Est.")}
+            {period === "today" ? tr("Per second") : tr("Prior pace")}
           </span>
-          <span>{tr("Per second")}</span>
           <span>{t("% of taxes", "% dos tributos")}</span>
           <span>{pt ? "No ano" : "YTD trend"}</span>
           <span>{pt ? "Var. no ano" : "YTD change"}</span>
         </div>
-        <LossRow
-          {...props}
-          Icon={ReceiptText}
-          model={revenueGap(code)}
-          label={t("Tax evasion", "Sonegação fiscal")}
-          detail={t("Revenue gap scenario", "Cenário de arrecadação")}
-          description={t(
-            "This broader revenue gap cannot isolate deliberate evasion.",
-            "A lacuna de arrecadação inclui outros fatores além da sonegação.",
-          )}
-        />
-        <LossRow
-          {...props}
-          Icon={ThiefIcon}
-          model={procurementScenario(code)}
-          label={t("Stolen public money", "Dinheiro público desviado")}
-          detail={t("Kickback scenario", "Cenário de propinas")}
-          description={t(
-            "Assumes contractors pass all kickbacks to taxpayers through higher prices. Actual losses are unknown.",
-            "Supõe repasse integral das propinas aos preços dos contratos públicos. As perdas reais são desconhecidas.",
-          )}
-        />
-      </div>
-    </section>
+      )}
+      <LossRow
+        {...props}
+        Icon={ReceiptText}
+        model={revenueGap(code)}
+        label={t("Tax evasion", "Sonegação fiscal")}
+        detail={t("Revenue gap scenario", "Cenário de arrecadação")}
+        description={t(
+          "This broader revenue gap cannot isolate deliberate evasion.",
+          "A lacuna de arrecadação inclui outros fatores além da sonegação.",
+        )}
+      />
+      <LossRow
+        {...props}
+        Icon={ThiefIcon}
+        model={procurementScenario(code)}
+        label={t("Stolen public money", "Dinheiro público desviado")}
+        detail={t("Kickback scenario", "Cenário de propinas")}
+        description={t(
+          "Assumes contractors pass all kickbacks to taxpayers through higher prices. Actual losses are unknown.",
+          "Supõe repasse integral das propinas aos preços dos contratos públicos. As perdas reais são desconhecidas.",
+        )}
+      />
+    </div>
   );
 }
 
 function LossRow({
+  period,
   r,
   amounts,
   cur,
@@ -833,6 +854,18 @@ function LossRow({
       ? r.priorGDP * model.fraction * fractions.previous
       : null;
   const series = previous == null ? [] : [previous, ytd];
+  const today = period === "today";
+  const amount =
+    share == null
+      ? null
+      : share * (today ? amounts.today : (r.total * Number(period)) / r.days);
+  const pace = today
+    ? share == null
+      ? null
+      : rate * share
+    : previous == null
+      ? null
+      : (r.priorGDP * model.fraction * Number(period)) / r.days;
   return (
     <>
       <button
@@ -856,14 +889,10 @@ function LossRow({
           </span>
         </span>
         <span>
-          <Amount
-            loss
-            v={share == null ? null : amounts.today * share}
-            cur={cur}
-          />
+          <Amount loss v={amount} cur={cur} />
         </span>
         <span>
-          <Amount loss v={share == null ? null : rate * share} cur={cur} />
+          <Amount loss v={pace} cur={cur} />
         </span>
         <span>{share == null ? "—" : num(share * 100, 2) + "%"}</span>
         <span>

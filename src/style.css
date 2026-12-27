@@ -2205,14 +2205,11 @@ html:lang(pt) .ticker-tip .ticker-math {
 .flat {
   color: var(--dim);
 }
-.leak {
-  margin-top: 32px;
+.board-links {
+  margin-top: 12px;
 }
-.leak h2,
-.leak h2 img {
-  display: block;
-  margin: 0;
-}
+.board-links .board-method { margin: 0 }
+.leak-source img { display: block }
 .leak button.quote {
   height: auto;
   min-height: 70px;
@@ -2231,9 +2228,6 @@ html:lang(pt) .ticker-tip .ticker-math {
 }
 .loss-details .line > span:first-child {
   flex: 1 1 270px;
-}
-.leak .quotes {
-  margin-top: 7px;
 }
 .leak .quote.labels {
   border-bottom: 1px solid var(--rule);
@@ -2328,9 +2322,6 @@ html:lang(pt) .ticker-tip .ticker-math {
   .leak .line {
     gap: 10px;
   }
-  .leak h2 {
-    font-size: 19px;
-  }
   .leak-source {
     font-size: 12px;
   }
@@ -2347,10 +2338,6 @@ html:lang(pt) .ticker-tip .ticker-math {
     height: 28px;
     background: none;
     border: none;
-  }
-  .leak h2 img {
-    width: 39px;
-    height: 44px;
   }
   .leak .quote > span:first-child {
     gap: 5px;
@@ -4238,4 +4225,165 @@ body:has(.sal-audit[open]) {
 .compare-table .credit-total td b {
   color: var(--gold);
   font-weight: 600;
+}
+
+.source-tabs {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 30px;
+  border-bottom: 1px solid var(--rule);
+}
+.source-tabs a {
+  color: var(--dim);
+  font-weight: 550;
+  font-size: 15px;
+  padding-bottom: 14px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+}
+.source-tabs a[aria-current],
+.source-tabs a:hover {
+  color: var(--gold);
+  border-bottom-color: currentColor;
+}
+.page .line:has(+ h2) + h2 {
+  margin-top: 24px;
+}
+.outlays {
+  margin-top: 32px;
+  padding-top: 32px;
+  border-top: 1px solid var(--rule);
+}
+.spend-total {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 15px;
+  color: var(--dim);
+  margin: 18px 0 12px;
+  font-size: 14px;
+}
+.spend-total strong {
+  font-size: min(clamp(24px, 2.4vw, 36px), var(--fit));
+  white-space: nowrap;
+  font-weight: 580;
+  color: var(--fg);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.spend-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.65fr) minmax(155px, 1fr);
+  gap: 25px;
+  align-items: center;
+  text-align: right;
+  padding: 13px 6px;
+  min-height: 54px;
+  border-bottom: 1px solid var(--rule);
+  font: 15px var(--mono);
+}
+.spend-row > span:first-child {
+  text-align: left;
+  font: 500 15px Inter;
+}
+.spend-row > span:nth-child(2) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #c6cad1;
+}
+.spend-row i {
+  display: block;
+  background: var(--rule);
+  width: calc(100% - 88px);
+  border-radius: 2px;
+  height: 6px;
+}
+.spend-row i b {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  border-radius: inherit;
+}
+.spend-head,
+.spend-head > span:first-child,
+.spend-head > span:nth-child(2) {
+  display: grid;
+  justify-content: normal;
+  font: 500 12px Inter;
+  color: var(--dim);
+  min-height: 0;
+}
+.spend-links {
+  margin-top: 18px;
+  justify-content: flex-start;
+  gap: 15px 25px;
+}
+.spend-links a,
+.spend-links button {
+  color: var(--gold);
+  font-size: 13px;
+}
+.spend-links a:hover,
+.spend-links button:hover {
+  color: white;
+}
+.spend-links a:last-child {
+  margin-left: auto;
+}
+.spend-missing {
+  color: var(--dim);
+  font-size: 14px;
+}
+#spending {
+  scroll-margin-top: 24px;
+}
+.page #spending {
+  margin-top: 35px;
+}
+@media (max-width: 740px) {
+  .outlays {
+    margin-top: 22px;
+    padding-top: 24px;
+  }
+  .spend-total {
+    font-size: 13px;
+  }
+  .spend-row {
+    grid-template-columns: 1fr 50px minmax(94px, auto);
+    font-size: 12px;
+    gap: 9px;
+    padding: 12px 0;
+  }
+  .spend-row > span:first-child {
+    font-size: 12px;
+  }
+  .spend-row > span:nth-child(2) {
+    justify-content: end;
+  }
+  .spend-row i {
+    display: none;
+  }
+  .spend-head,
+  .spend-head > span:first-child,
+  .spend-head > span:nth-child(2) {
+    font-size: 11px;
+  }
+  .outlays .switch {
+    width: 100%;
+  }
+  .spend-links {
+    gap: 15px;
+  }
+  .spend-links a:last-child {
+    margin-left: 0;
+  }
+  .board .board-links {
+    gap: 6px;
+  }
+  .board-links .board-method,
+  .board-links a.leak-source {
+    font-size: 12px;
+  }
 }

@@ -55,6 +55,19 @@ async function check() {
           body.includes('rel="canonical" href="' + canonical + '"') &&
           body.includes("application/ld+json"),
       );
+      const menu = body.match(/<nav[^>]*>(.*?)<\/nav>/s)[1];
+      assert.deepEqual(
+        [...menu.matchAll(/<a [^>]+>(.*?)<\/a>/g)].map((m) => m[1]),
+        [
+          "Clock",
+          "National debt",
+          "My Taxes",
+          "Calculator",
+          "Countries",
+          "Efficiency",
+          "Sources",
+        ].map(forLanguage(lang).tr),
+      );
       const title = body.match(/<title>(.*?)<\/title>/)?.[1];
       assert.ok(title && !titles.has(title));
       titles.add(title);
@@ -63,6 +76,20 @@ async function check() {
           body.match(
             /<script type="application\/json" id="initial">(.*?)<\/script>/s,
           )[1],
+        );
+        const board = body.match(/id="collections">(.*?)<\/section>/s)?.[1];
+        assert.ok(board?.includes('class="leak"'));
+        assert.ok(
+          board.includes(lang === "en" ? "Tax evasion" : "Sonegação fiscal"),
+        );
+        assert.ok(
+          board.includes(
+            lang === "en" ? "Stolen public money" : "Dinheiro público desviado",
+          ),
+        );
+        assert.ok(
+          body.includes('id="spending"') &&
+            body.includes('class="spend-total"'),
         );
         const r = clocks[code];
         const period = time(start, code);

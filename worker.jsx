@@ -22,6 +22,8 @@ import { refresh, currencyFor } from "./src/feed.js";
 import { comparisonCountry } from "./src/comparison.js";
 import debtData from "./data/debt.json";
 import { debtNews } from "./src/debt-news.js";
+import spending from "./data/spending.json";
+import { fetchSpending } from "./src/spending-feed.js";
 import clocks from "./data/clocks.json";
 import daily from "./data/daily.json";
 import gdp from "./data/gdp.json";
@@ -30,7 +32,7 @@ import { fetchGDP, fetchCounter } from "./src/current.js";
 import manifest from "./dist/.vite/manifest.json";
 const client = manifest["src/client.jsx"];
 const host = "https://taxdaq.org";
-const fallback = { clocks, daily, gdp, impostometro },
+const fallback = { clocks, daily, gdp, impostometro, spending },
   paths = [
     ...Object.keys(routeNames),
     ...Object.keys(directory),
@@ -41,7 +43,7 @@ const titles = {
   "/my-taxes": "Your life in taxes calculator",
   "/spending": "Where does my tax money go?",
   "/countries": "Global tax rankings and world map",
-  "/correlation": "Tax vs. quality of life",
+  "/correlation": "Efficiency",
   "/history": "History of taxation and temporary taxes",
   "/sources": "Tax data sources and methodology",
 };
@@ -99,6 +101,7 @@ async function feeds(env, code) {
     ),
     daily: code === "US" ? data.daily : [],
     gdp: data.gdp[code] || {},
+    spending: data.spending[code] || null,
     impostometro: code === "BR" ? data.impostometro : null,
     updated: data.updated,
   };
@@ -111,7 +114,9 @@ export async function publish(env, key) {
       ? await fetchCounter()
       : key === "gdp"
         ? await fetchGDP(data.clocks, old)
-        : await refresh(key);
+        : key === "spending"
+          ? await fetchSpending(old)
+          : await refresh(key);
   if (key === "impostometro" && next.stamp < old.stamp)
     throw Error("Old counter observation");
   if (key === "daily" && next[0][0] < old[0][0]) throw Error("Old report");
@@ -141,6 +146,7 @@ export default {
     const jobs = {
       "17 * * * *": "daily",
       "41 4 * * 1": "clocks",
+      "27 6 * * 2": "spending",
       "12 5 * * *": "gdp",
       "0 * * * *": "impostometro",
     };
