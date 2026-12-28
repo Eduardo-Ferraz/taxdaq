@@ -1,4 +1,4 @@
-import { spendingReports } from "./spending-signals.js";
+import { signalYear, spendingReports } from "./spending-signals.js";
 import React, { useState, useMemo } from "react";
 import { useLocale } from "./locale.js";
 import { Switch, SourceList } from "./common.jsx";
@@ -342,7 +342,7 @@ export function SpendingSources({ code, profile, clocks, gdp, spending }) {
                     "A receita tributária usa a estimativa do relógio. A base de 2025 por área usa a distribuição do Tesouro de 2024.",
                   )}
               </p>
-              {+year === 2026 && spendingReports[code] && (
+              {+year >= signalYear && spendingReports[code] && (
                 <>
                   <p>
                     {code === "BR"
@@ -360,6 +360,12 @@ export function SpendingSources({ code, profile, clocks, gdp, spending }) {
                       "For each category we apply federal growth to the matched amount, capped at the annual base, and nominal GDP growth to the rest. We rescale these weights to the projected total. The classifications differ across levels of government. These are modeled changes in spending, with a minus sign for outflows. A rising percentage means more spent.",
                       "Aplicamos a variação federal à parcela correspondente de cada categoria, limitada à base anual, e o crescimento nominal do PIB ao restante. Reajustamos esses pesos ao total projetado. As classificações variam entre esferas. As variações são estimativas. O sinal negativo indica saída de recursos. Uma alta percentual indica aumento do gasto.",
                     )}
+                    {+year > signalYear &&
+                      " " +
+                        t(
+                          `These reports end in ${signalYear}. Later years keep the ${signalYear} category shares, so every category grows at the same rate as total spending.`,
+                          `Esses relatórios vão até ${signalYear}. Os anos seguintes mantêm as parcelas de ${signalYear} por categoria, e todas crescem no mesmo ritmo do gasto total.`,
+                        )}
                   </p>
                   <SourceList items={spendingReports[code]} />
                 </>

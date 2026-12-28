@@ -18,16 +18,16 @@ const profiles = Object.fromEntries(
 const clocks = data("clocks"),
   gdp = data("gdp"),
   feed = data("spending");
-function inputs(code) {
+function inputs(code, year = 2026) {
   const record = projectClock(
     code,
     code === "BR" ? brazilClock : clocks[code],
     gdp[code],
-    2026,
+    year,
   );
   return {
     code,
-    year: 2026,
+    year,
     record,
     gdp: gdp[code],
     feed: feed[code],
@@ -164,6 +164,21 @@ test("Category forecasts combine federal changes and national totals", () => {
         (health.annual / health.previous).toFixed(4),
         (defense.annual / defense.previous).toFixed(4),
       );
+    }
+  }
+});
+test("Years after the last federal report keep its spending mix", () => {
+  for (const code of ["BR", "US"]) {
+    for (const year of [2027, 2028]) {
+      const growth = gdp[code][year].forecast / gdp[code][year - 1].forecast;
+      for (const mode of ["services", "items"]) {
+        const { rows } = spendingSeries(inputs(code, year), mode);
+        for (const { name, annual, previous } of rows)
+          assert.ok(
+            Math.abs(annual / previous - growth) < 1e-9,
+            [code, year, mode, name, annual / previous, growth].join(" "),
+          );
+      }
     }
   }
 });

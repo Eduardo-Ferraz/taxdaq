@@ -38,8 +38,12 @@ const signals = {
   },
 };
 
+// Last year covered by the reports above. Later years keep its mix.
+export const signalYear = 2026;
+
+// `growth` is nominal GDP growth from 2025 to `year`, or to signalYear if later.
 export function spendingWeights(code, year, items, baseTotal, growth) {
-  const pairs = +year === 2026 && signals[code];
+  const pairs = +year >= signalYear && signals[code];
   if (!pairs) return items.map(([, v]) => v);
   const sum = items.reduce((a, [, v]) => a + v, 0);
   return items.map(([name, v]) => {
