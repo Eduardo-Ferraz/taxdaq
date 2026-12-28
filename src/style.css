@@ -2282,6 +2282,9 @@ html:lang(pt) .ticker-tip .ticker-math {
   color: var(--red);
   margin-top: 12px;
 }
+.loss-note {
+  margin-top: 12px;
+}
 .efficiency-ratio .switch {
   margin-top: 18px;
 }

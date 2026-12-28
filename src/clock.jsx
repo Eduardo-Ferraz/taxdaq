@@ -840,9 +840,9 @@ function LossRow({
         </span>
         <span>{share == null ? "—" : num(share * 100, 2) + "%"}</span>
         <span>
-          <Spark series={series} up={ytd >= previous} />
+          <Spark series={series} up={ytd >= previous} flat />
         </span>
-        <Change a={ytd} b={previous} />
+        <Change a={ytd} b={previous} flat />
       </button>
       {expanded && (
         <div className="loss-details">
@@ -901,6 +901,14 @@ function LossRow({
                 </span>
               ))}
             </div>
+          )}
+          {previous > 0 && (
+            <p className="loss-note">
+              {t(
+                `Both years use the same share of GDP. The change from ${r.year - 1} follows nominal GDP and is not a measured change in losses.`,
+                `Os dois anos usam a mesma proporção do PIB. A variação em relação a ${r.year - 1} acompanha o PIB nominal e não é uma mudança medida nas perdas.`,
+              )}
+            </p>
           )}
         </div>
       )}

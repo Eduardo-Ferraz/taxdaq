@@ -17,6 +17,7 @@ try {
     ["denmark", "en", 1360, true],
   ]) {
     const page = await browser.newPage({
+      locale: lang === "en" ? "en-US" : "pt-BR",
       viewport: { width, height: 900 },
       deviceScaleFactor: 1,
     });
@@ -40,7 +41,8 @@ try {
     await screen("");
     const rows = page.locator(".leak button.quote");
     assert.equal(await rows.count(), 2);
-    const color = rising ? "rgb(252, 113, 119)" : "rgb(73, 217, 163)";
+    // Both years use one rate, so the change follows GDP and carries no color.
+    const color = "rgb(161, 167, 176)";
     const getColor = (node) =>
       node.evaluate((el) => getComputedStyle(el).color);
     for (const [i, row] of (await rows.all()).entries()) {
@@ -72,6 +74,10 @@ try {
     assert.ok(
       values.slice(1).every((v) => v.startsWith("−")),
       values.join(" / "),
+    );
+    assert.match(
+      await page.locator(".loss-note").innerText(),
+      lang === "en" ? /follows nominal GDP/ : /acompanha o PIB nominal/,
     );
     await page.locator(".leak input").fill("0");
     assert.doesNotMatch(await rows.last().innerText(), /−/);

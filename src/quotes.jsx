@@ -2,19 +2,20 @@ import React from "react";
 import { useLocale } from "./locale.js";
 import { Switch } from "./common.jsx";
 
-export function Change({ a, b }) {
+// `flat` drops the good or bad color when the change carries no such meaning.
+export function Change({ a, b, flat }) {
   const { num } = useLocale();
 
   if (!(b > 0) || a == null) return <span>—</span>;
   const v = 100 * (a / b - 1);
   if (v === 0) return <span className="flat">{num(0, 2)}%</span>;
   return (
-    <span className={v >= 0 ? "up" : "down"}>
+    <span className={flat ? "flat" : v >= 0 ? "up" : "down"}>
       {v >= 0 ? "▲" : "▼"} {num(Math.abs(v), 2)}%
     </span>
   );
 }
-export function Spark({ series = [], up, domain }) {
+export function Spark({ series = [], up, domain, flat }) {
   const lo = domain?.[0] ?? Math.min(...series),
     span = (domain?.[1] ?? Math.max(...series)) - lo || 1;
   if (series.length < 2) return "—";
@@ -31,7 +32,7 @@ export function Spark({ series = [], up, domain }) {
     <svg
       className={
         "spark " +
-        (Math.min(...series) === Math.max(...series)
+        (flat || Math.min(...series) === Math.max(...series)
           ? "flat"
           : up
             ? "up"
