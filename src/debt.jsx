@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useLocale } from "./locale.js";
 import { CountryComparison } from "./comparison.jsx";
-import { Flag } from "./common.jsx";
+import { External, Flag } from "./common.jsx";
 import {
   projection,
   householdRows,
@@ -40,13 +40,6 @@ function useLabels() {
             year: "numeric",
           });
   return { ...locale, t, pct, pp, date };
-}
-function External({ href, children }) {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer">
-      {children} <ArrowUpRight size={14} />
-    </a>
-  );
 }
 function Counter({ code, debt, start }) {
   const { t, money, magnitude } = useLabels();

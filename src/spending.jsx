@@ -72,9 +72,11 @@ const symbols = [
   [/Current spending|Prior bills|Other expenses/, Wallet],
   [/funds/, Building2],
 ];
+export const areaIcon = (name) =>
+  symbols.find(([match]) => match.test(name))?.[1] ?? Layers;
 
 // Keep source classifications intact for the annual reports and methodology.
-const plainNames = {
+export const plainNames = {
   Healthcare: "Health",
   "Old-age benefits": "Pensions & senior benefits",
   "Old age": "Pensions & senior benefits",
@@ -190,8 +192,7 @@ export function SpendingClock(props) {
                   period,
                   props,
                 );
-                const Icon =
-                  symbols.find(([match]) => match.test(name))?.[1] ?? Layers;
+                const Icon = areaIcon(name);
                 const expanded = focus === name;
                 return (
                   <React.Fragment key={name}>
@@ -269,6 +270,14 @@ export function SpendingClock(props) {
             {profile && (
               <a href={url("/spending/" + slug(code))}>
                 {pt ? "Relatório anual" : "Annual report"} →
+              </a>
+            )}
+            {feed?.mix && !feed.mix.type && (
+              <a href={url("/pragmatism?country=" + code)}>
+                {pt
+                  ? "O que seus impostos mudaram?"
+                  : "What did your taxes change?"}{" "}
+                →
               </a>
             )}
             <a href={detail}>{tr("Method & sources")} →</a>

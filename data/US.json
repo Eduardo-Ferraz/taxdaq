@@ -40,6 +40,13 @@
       ["Recreation & culture", 57921000000]
     ]
   },
+  "capital": {
+    "period": "Calendar 2025",
+    "note": "BEA total expenditures for all levels add gross investment and capital transfers to current spending and subtract depreciation.",
+    "total": 11105044000000,
+    "gross": 1098667000000,
+    "consumption": 842177000000
+  },
   "personal": {
     "label": "2026 · Texas, single",
     "income": 100000,
@@ -101,6 +108,9 @@
     ["OECD Revenue Statistics 2026 · Tables 4.75–4.76, government levels","https://www.oecd.org/en/publications/revenue-statistics-2026_a8a96038-en/full-report/country-tables-1990-2024_716b2a9a.html"],
     ["US Census Bureau · QuickFacts, July 2024 (V2024)","https://www.census.gov/quickfacts/fact/table/US/PST045224"],
     ["BEA via FRED · 2025 current expenditure, Table 3.16","https://fred.stlouisfed.org/release/tables?eid=1228625&rid=53"],
+    ["BEA via FRED · Total government expenditures","https://fred.stlouisfed.org/series/W068RC1A027NBEA"],
+    ["BEA via FRED · Gross government investment","https://fred.stlouisfed.org/series/A782RC1A027NBEA"],
+    ["BEA via FRED · Consumption of fixed capital","https://fred.stlouisfed.org/series/A264RC1A027NBEA"],
     ["BEA via FRED · Current receipts","https://fred.stlouisfed.org/series/W021RC1A027NBEA"],
     ["BEA via FRED · Current taxes","https://fred.stlouisfed.org/series/W054RC1A027NBEA"],
     ["BEA via FRED · Social insurance contributions","https://fred.stlouisfed.org/series/W782RC1A027NBEA"],

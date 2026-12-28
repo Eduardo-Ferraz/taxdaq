@@ -53,6 +53,19 @@ try {
   await go("/sitemap");
   await p.getByRole("searchbox").fill("Brazil");
   assert.equal(await p.locator(".directory a").count(), 5);
+  await go("/pragmatism?country=US");
+  const request = p.locator(".prag textarea");
+  assert.match(await request.inputValue(), /^Program: Medicaid\n/);
+  await p.getByRole("button", { name: /^Education/ }).click();
+  await click("Ask for the records on education");
+  assert.match(await request.inputValue(), /^Program: Federal Pell Grants\n/);
+  assert.match(
+    await p.locator(".prag-steps").innerText(),
+    /Department of Education/,
+  );
+  await p.getByLabel("Or name another program").fill("Head Start");
+  assert.match(await request.inputValue(), /^Program: Head Start\n/);
+  await shot("pragmatism");
   await go("/countries/united-states");
   const quote = p.locator(".marquee a").first();
   const box = await quote.boundingBox();

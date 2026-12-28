@@ -312,6 +312,13 @@ export function Picker({ code, list, onChange, path, trigger }) {
     </>
   );
 }
+export function External({ href, children }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children} <ArrowUpRight size={14} />
+    </a>
+  );
+}
 export function Note({ children }) {
   return (
     <div className="note">
