@@ -20,7 +20,7 @@ import { projectClock } from "./src/projection.js";
 import { names, time } from "./src/model.js";
 import { refresh, currencyFor } from "./src/feed.js";
 import { comparisonCountry } from "./src/comparison.js";
-import { portfolio } from "./src/pragmatism.js";
+import { portfolio } from "./src/public-outcomes.js";
 import debtData from "./data/debt.json";
 import { debtNews } from "./src/debt-news.js";
 import spending from "./data/spending.json";
@@ -45,7 +45,6 @@ const titles = {
   "/spending": "Where does my tax money go?",
   "/countries": "Global tax rankings and world map",
   "/correlation": "Efficiency",
-  "/pragmatism": "Pragmatism in public spending",
   "/history": "History of taxation and temporary taxes",
   "/sources": "Tax data sources and methodology",
 };
@@ -160,6 +159,11 @@ export default {
       localized = u.pathname === "/pt-br" || u.pathname.startsWith("/pt-br/"),
       lang = localized ? "pt-BR" : "en",
       path = localized ? u.pathname.slice(6) || "/" : u.pathname;
+    if (path === "/pragmatism")
+      return new Response(null, {
+        status: 308,
+        headers: { Location: pagePath("/public-outcomes", lang) + u.search },
+      });
     if (
       !localized &&
       paths.includes(path) &&
@@ -296,7 +300,7 @@ export default {
         debt: snapshot(code),
         ...(compare && { peerDebt: snapshot(compare) }),
       }),
-      ...(path === "/pragmatism" && {
+      ...(path === "/public-outcomes" && {
         portfolio: portfolio((await read(env)).spending, code),
       }),
       indicator: u.searchParams.get("indicator")?.slice(0, 24),

@@ -53,7 +53,9 @@ try {
   await go("/sitemap");
   await p.getByRole("searchbox").fill("Brazil");
   assert.equal(await p.locator(".directory a").count(), 5);
-  await go("/pragmatism?country=US");
+  await go("/public-outcomes?country=US");
+  assert.equal(await p.locator("h1").innerText(), "Public Outcomes");
+  assert.equal(await p.title(), "Public Outcomes | TAXDAQ");
   const request = p.locator(".prag textarea");
   assert.match(await request.inputValue(), /^Program: Medicaid\n/);
   await p.getByRole("button", { name: /^Education/ }).click();
@@ -65,7 +67,7 @@ try {
   );
   await p.getByLabel("Or name another program").fill("Head Start");
   assert.match(await request.inputValue(), /^Program: Head Start\n/);
-  await shot("pragmatism");
+  await shot("public-outcomes");
   await go("/countries/united-states");
   const quote = p.locator(".marquee a").first();
   const box = await quote.boundingBox();

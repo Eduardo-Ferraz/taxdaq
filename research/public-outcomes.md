@@ -1,4 +1,4 @@
-# Pragmatism
+# Public Outcomes
 
 Verified on 27 December 2026. The page applies one question to public spending. In [Pragmatism](https://www.gutenberg.org/ebooks/5116) (1907), William James asked what concrete difference an idea makes in anyone’s actual life. Each spending area gets three answers: what it delivered, what it left behind and which records a citizen can demand.
 
@@ -78,6 +78,6 @@ Two field studies explain why the page sends people to an agency that has to ans
 
 - Run `python3 scripts/pisa.py` to rebuild `data/pisa.json`. Pass the path of a saved CSV to work offline. Review the caution list with each PISA release.
 - Edit `data/reviews.json` by hand, newest evaluation first. Copy the year from “Ano de publicação” on each CMAP page and the count from each GAO letter.
-- Change `costYear` in `src/pragmatism.js` once the IMF total for a new year is final for most countries.
+- Change `costYear` in `src/public-outcomes.js` once the IMF total for a new year is final for most countries.
 - Update `capital` in `data/US.json` together with the BEA spending table.
 - To add a country, check its accounts, evaluations and request law, then extend `returns`, `reviewCounts`, `channels` and `requestText`.

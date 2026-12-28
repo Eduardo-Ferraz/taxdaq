@@ -25,7 +25,7 @@ import {
   returns,
   reviewCounts,
   suggestions,
-} from "./pragmatism.js";
+} from "./public-outcomes.js";
 
 const repository = "https://github.com/Tokens4Humanity/taxdaq";
 
@@ -79,8 +79,8 @@ function useResults() {
   };
 }
 
-export function Pragmatism({ code, now, portfolio }) {
-  const { t } = useText();
+export function PublicOutcomes({ code, now, portfolio }) {
+  const { t, tr } = useText();
   const [area, setArea] = useState("Healthcare");
   const form = useRef(null);
   const channel = channels[code];
@@ -95,9 +95,7 @@ export function Pragmatism({ code, now, portfolio }) {
   }
   return (
     <div className="prag">
-      <h1>
-        {t("What did your taxes change?", "O que seus impostos mudaram?")}
-      </h1>
+      <h1>{tr("Public Outcomes")}</h1>
       <p>
         {t(
           "In 1907 the philosopher William James asked what concrete difference an idea makes in anyone’s actual life. Ask the same of public spending. See what each area delivered, what was left when the year ended and which records you can demand.",

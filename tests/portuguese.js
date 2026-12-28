@@ -113,7 +113,9 @@ try {
   await go("/pt-br/sitemap");
   await p.getByRole("searchbox").fill("mexico");
   assert.equal(await p.locator(".directory a").count(), 5);
-  await go("/pt-br/pragmatism?country=BR");
+  await go("/pt-br/public-outcomes?country=BR");
+  assert.equal(await p.locator("h1").innerText(), "Resultados do gasto público");
+  assert.equal(await p.title(), "Resultados do gasto público | TAXDAQ");
   await choose(0, "Education");
   const request = p.locator(".prag textarea");
   const letter = await request.inputValue();
@@ -122,7 +124,7 @@ try {
   await lang("en");
   assert.equal(await request.inputValue(), letter);
   await lang("pt-BR");
-  await shot("pragmatism");
+  await shot("public-outcomes");
   await go("/pt-br/countries?country=BR");
   await choose(0, "capita");
   assert.match(await p.locator(".rank").innerText(), /US\$/);
@@ -175,8 +177,8 @@ try {
     await go("/pt-br/" + path);
     await shot(path.replace("/", "-"));
   }
-  await go("/pt-br/pragmatism?country=BR");
-  await shot("pragmatism-mobile");
+  await go("/pt-br/public-outcomes?country=BR");
+  await shot("public-outcomes-mobile");
   assert.deepEqual(errors, []);
   console.log("Portuguese review passed", host);
 } finally {

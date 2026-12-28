@@ -19,7 +19,7 @@ import {
   reviewCounts,
   reviews,
   suggestions,
-} from "../src/pragmatism.js";
+} from "../src/public-outcomes.js";
 import { indicator } from "../src/insights.js";
 import { codes } from "../src/model.js";
 

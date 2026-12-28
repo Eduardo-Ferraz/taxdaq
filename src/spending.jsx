@@ -273,7 +273,7 @@ export function SpendingClock(props) {
               </a>
             )}
             {feed?.mix && !feed.mix.type && (
-              <a href={url("/pragmatism?country=" + code)}>
+              <a href={url("/public-outcomes?country=" + code)}>
                 {pt
                   ? "O que seus impostos mudaram?"
                   : "What did your taxes change?"}{" "}

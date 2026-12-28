@@ -21,7 +21,7 @@ import {
 } from "./profiles.jsx";
 import { Countries, Correlation, Efficiency } from "./explore.jsx";
 import { Debt } from "./debt.jsx";
-import { Pragmatism } from "./pragmatism.jsx";
+import { PublicOutcomes } from "./public-outcomes.jsx";
 import { SalaryComparison } from "./salary.jsx";
 export const nav = {
   "/": "Clock",
@@ -42,7 +42,7 @@ export const pages = {
   "/countries": Countries,
   "/correlation": Correlation,
   "/efficiency": Efficiency,
-  "/pragmatism": Pragmatism,
+  "/public-outcomes": PublicOutcomes,
   "/history": History,
   "/hidden-tax": Hidden,
   "/sources": Sources,
@@ -53,7 +53,7 @@ export const routeNames = {
   "/spending": "Spending",
   "/sitemap": "Search the TAXDAQ site map",
   "/efficiency": "Government efficiency",
-  "/pragmatism": "Pragmatism",
+  "/public-outcomes": "Public Outcomes",
   "/hidden-tax": "Hidden tax calculator",
 };
 export const directory = Object.fromEntries(codes.map((k) => [link(k), k]));
@@ -162,7 +162,7 @@ function Shell({
     O(begin);
     const saved = localStorage.getItem("taxdaq-region");
     if (
-      ["/", "/salary", "/debt", "/pragmatism"].includes(path) &&
+      ["/", "/salary", "/debt", "/public-outcomes"].includes(path) &&
       !new URLSearchParams(location.search).has("country") &&
       saved &&
       Object.hasOwn(names, saved) &&
@@ -306,7 +306,7 @@ function Shell({
           <a href={href("/salary")}>{tr("Calculator")}</a>
           <a href={href("/hidden-tax")}>{tr("Hidden taxes")}</a>
           <a href={href("/efficiency")}>{tr("Government efficiency")}</a>
-          <a href={href("/pragmatism")}>{tr("Pragmatism")}</a>
+          <a href={href("/public-outcomes")}>{tr("Public Outcomes")}</a>
           <a href={href("/sources")}>{tr("Method & sources")}</a>
           <a href={url("/sitemap")}>{tr("Site map")}</a>
         </div>
