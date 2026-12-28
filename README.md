@@ -8,6 +8,8 @@
 
 The browser’s language preferences select English or Brazilian Portuguese on the first visit. The language switch remembers a choice for one year. Cloudflare’s country code selects the initial clock independently, with the US as the fallback. Visitors can change either setting.
 
+See [Contributing](CONTRIBUTING.md) for pull requests, data verification and sitemap checks.
+
 ## Data
 
 The [Clock](https://taxdaq.org/countries/brazil#spending) shows tax collections and spending for today, 24 hours, 30 days or the year to date in the selected country’s time zone. Yellow amounts with a minus sign show outflows. A rising spending percentage means more money spent than at the same point last year. The 2026 snapshot covers all 189 clocks, with a breakdown by function or expense type for 102. The remaining clocks show available funding figures. The two loss scenarios in Tax collections are separate estimates and never affect either total.
