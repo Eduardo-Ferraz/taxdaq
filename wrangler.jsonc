@@ -5,9 +5,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "preview_urls": false,
   "workers_dev": false,
-  "routes": [
-    { "pattern": "taxdaq.org", "custom_domain": true },
-  ],
+  // taxdaq.org is already bound in Cloudflare. CI only edits the Worker.
   "assets": { "directory": "dist", "binding": "ASSETS" },
   "triggers": {
     "crons": ["17 * * * *", "41 4 * * 1", "27 6 * * 2", "12 5 * * *", "0 * * * *"],
