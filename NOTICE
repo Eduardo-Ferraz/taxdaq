@@ -18,6 +18,8 @@ International Corruption Perceptions Index 2025, US Treasury
 Fiscal Data Daily Treasury Statement. GDP estimates use IMF World Economic
 Outlook, IMF Quarterly National Economic Accounts, IBGE SIDRA table 1846,
 and the national and World Bank sources linked in src/supplements.js.
+PISA 2025 mathematics scores come from the OECD via Our World in Data. Program
+review data come from Brazil’s CMAP and the US Government Accountability Office.
 Brazil’s independent counter comparison uses the Impostômetro national
 estimate published by Associação Comercial de São Paulo (ACSP).
  See /sources for series and methodology.

@@ -20,6 +20,7 @@ import { projectClock } from "./src/projection.js";
 import { names, time } from "./src/model.js";
 import { refresh, currencyFor } from "./src/feed.js";
 import { comparisonCountry } from "./src/comparison.js";
+import { portfolio } from "./src/pragmatism.js";
 import debtData from "./data/debt.json";
 import { debtNews } from "./src/debt-news.js";
 import spending from "./data/spending.json";
@@ -44,6 +45,7 @@ const titles = {
   "/spending": "Where does my tax money go?",
   "/countries": "Global tax rankings and world map",
   "/correlation": "Efficiency",
+  "/pragmatism": "Pragmatism in public spending",
   "/history": "History of taxation and temporary taxes",
   "/sources": "Tax data sources and methodology",
 };
@@ -293,6 +295,9 @@ export default {
       ...(path === "/debt" && {
         debt: snapshot(code),
         ...(compare && { peerDebt: snapshot(compare) }),
+      }),
+      ...(path === "/pragmatism" && {
+        portfolio: portfolio((await read(env)).spending, code),
       }),
       indicator: u.searchParams.get("indicator")?.slice(0, 24),
       yearFilter: u.searchParams.get("year")?.slice(0, 4),

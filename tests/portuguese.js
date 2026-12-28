@@ -113,6 +113,16 @@ try {
   await go("/pt-br/sitemap");
   await p.getByRole("searchbox").fill("mexico");
   assert.equal(await p.locator(".directory a").count(), 5);
+  await go("/pt-br/pragmatism?country=BR");
+  await choose(0, "Education");
+  const request = p.locator(".prag textarea");
+  const letter = await request.inputValue();
+  assert.match(letter, /^Programa: .+\n\nCom base na Lei nº 12\.527/);
+  // The request keeps the language of the government that answers it.
+  await lang("en");
+  assert.equal(await request.inputValue(), letter);
+  await lang("pt-BR");
+  await shot("pragmatism");
   await go("/pt-br/countries?country=BR");
   await choose(0, "capita");
   assert.match(await p.locator(".rank").innerText(), /US\$/);
@@ -165,6 +175,8 @@ try {
     await go("/pt-br/" + path);
     await shot(path.replace("/", "-"));
   }
+  await go("/pt-br/pragmatism?country=BR");
+  await shot("pragmatism-mobile");
   assert.deepEqual(errors, []);
   console.log("Portuguese review passed", host);
 } finally {

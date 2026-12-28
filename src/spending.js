@@ -1,5 +1,5 @@
 import { spendingWeights } from "./spending-signals.js";
-const functions = [
+export const functions = [
   "General public services",
   "Defense",
   "Public order and safety",

@@ -26,9 +26,11 @@ For the 2026 release, 182 clocks have IMF nominal GDP forecasts. Seven additiona
 
 [My Taxes](https://taxdaq.org/my-taxes/brazil) shows the selected 2026 tax bands and a personal calendar. Monthly spending scales with gross income using each example’s starting ratio. Brazil starts at R$96,000 a year and R$5,000 a month (62.5%). Editing spending updates that ratio. Turn off scaling for a fixed monthly budget. If spending exceeds take-home pay, the calendar pauses until the figures fit. The IBPT benchmark covers an additional set of Brazilian consumption and property taxes. The [annual spending report](https://taxdaq.org/spending/brazil) includes the tax-to-HDI trend. The full calculators and spending studies cover the US, Brazil, Canada and Mexico. Other countries retain available benchmarks and ratios.
 
+[Pragmatism](https://taxdaq.org/pragmatism?country=BR) asks what the spending changed. It compares spending per person on health, education and public safety with life expectancy, PISA mathematics scores and homicides in countries with a similar income. For Brazil and the US, it also shows how much of 2025 spending became new public assets, counts official program reviews and writes a freedom of information request. The text stays in the browser and the visitor sends it on the government’s site. The [method note](research/pragmatism.md) lists sources and limits.
+
 The initial extract covers 189 clocks. 141 have OECD category detail. Missing values are separate from reported zeroes. International indicators cover 1990 through 2025 where available. Comparative rankings use same-year pairs, unweighted Pearson correlation and adjustable peer percentiles. The profiles cover selected historical changes and local tax scenarios. They are educational and cannot determine individual liabilities.
 
-- [US](research/US.md) · [Canada](research/CA.md) · [Mexico](research/MX.md) · [Brazil](research/BR.md)
+- [US](research/US.md) · [Canada](research/CA.md) · [Mexico](research/MX.md) · [Brazil](research/BR.md) · [Pragmatism](research/pragmatism.md)
 - [Data sources and assumptions](https://taxdaq.org/sources) · [Series URLs](data/sources.json)
 - [Search the site](https://taxdaq.org/sitemap) · [Crawler sitemap](https://taxdaq.org/sitemap.xml)
 
@@ -40,7 +42,7 @@ Use Node 22.12 or newer and Chrome. Install with `npm ci`. Initialize local D1 w
 
 The Worker server-renders each page, selects the country from the Cloudflare location hint or explicit route and serves data from D1 with a bundled fallback. Income and spending inputs remain local to the page. Clients check for new observations every 15 minutes. The scheduled Worker checks US Treasury Table II hourly at minute 17 and OECD general-government revenue weekly on Monday at 04:41 UTC. It checks Impostômetro hourly on the hour and IMF and IBGE estimates daily at 05:12 UTC. The Worker refreshes the IMF spending series on Tuesdays at 06:27 UTC. Run `node scripts/spending.js` to rebuild the bundled snapshot. All schedules validate feeds before replacing a D1 row. The first homepage request can bootstrap empty rows. The `/api/feeds?country=US` response includes successful update times. Upstream reporting can lag. No GitHub Actions or redeployment is involved in those refreshes.
 
-The federal spending comparisons, historical panel, governance indicators, country tax rules, product scenarios and budget documents are reviewed snapshots. They require source review before a release. To regenerate the research snapshot, start with a clean work directory, then run `node scripts/catalog.cjs`, `python3 scripts/download.py`, `python3 scripts/world.py`, `python3 scripts/governance.py` and `node scripts/seed.js`. The downloader reuses files already present in work. Review changes in units, coverage and publication dates. Coordinate the OECD snapshot with D1 before releasing schema changes.
+The federal spending comparisons, historical panel, governance indicators, country tax rules, product scenarios, budget documents, PISA scores and program reviews are reviewed snapshots. They require source review before a release. To regenerate the research snapshot, start with a clean work directory, then run `node scripts/catalog.cjs`, `python3 scripts/download.py`, `python3 scripts/world.py`, `python3 scripts/governance.py` and `node scripts/seed.js`. The downloader reuses files already present in work. Review changes in units, coverage and publication dates. Coordinate the OECD snapshot with D1 before releasing schema changes.
 
 ## Revenue gap scenario
 
@@ -56,4 +58,4 @@ The production Worker and D1 binding are in wrangler.jsonc. Apply schema.sql to 
 
 ### Reproducing the audit
 
-Run `python3 scripts/download.py` and `python3 scripts/audit-baselines.py` from the repository root. The audit checks source units and matching observations and writes per-country CSVs and a JSON summary in `work/`. Upstream revisions can change the results. Run `npm test` to check the bundled calendar, projections and breakdowns offline. Rebuild procurement shares with `python3 scripts/procurement.py`.
+Run `python3 scripts/download.py` and `python3 scripts/audit-baselines.py` from the repository root. The audit checks source units and matching observations and writes per-country CSVs and a JSON summary in `work/`. Upstream revisions can change the results. Run `npm test` to check the bundled calendar, projections and breakdowns offline. Rebuild procurement shares with `python3 scripts/procurement.py` and PISA scores with `python3 scripts/pisa.py`.
