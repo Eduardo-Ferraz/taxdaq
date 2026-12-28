@@ -56,6 +56,10 @@ The annual scenario multiplies this fraction by current-year forecast GDP. The d
 
 ## Deployment
 
+Every push to `main` starts [Deploy TAXDAQ](https://github.com/Tokens4Humanity/taxdaq/actions/workflows/deploy.yml). GitHub Actions runs the tests, builds the site, checks the sitemap and bundles the Worker. Only the current head of `main` can publish. After deployment, the workflow checks the live commit and client assets in English and Brazilian Portuguese. Use **Run workflow** on `main` to retry the latest release.
+
+Configure `CLOUDFLARE_ACCOUNT_ID` as an Actions secret and `CLOUDFLARE_API_TOKEN` as a secret in the `production` environment restricted to `main`. Give the token [Editor access to the existing taxdaq Worker](https://developers.cloudflare.com/workers/authorization/workers/). Domain changes require separate permissions. Cloudflare schedules continue to refresh D1 independently.
+
 The production Worker and D1 binding are in wrangler.jsonc. Apply schema.sql to the target database before first release. Use `npm run build`, `npx wrangler deploy --dry-run` and `npx wrangler deploy` with an account authorized for the domain. Forks must supply their own database and domain. Only the compiled client and public assets are served as static files. See NOTICE for attribution.
 
 ### Reproducing the audit

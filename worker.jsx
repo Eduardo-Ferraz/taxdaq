@@ -325,6 +325,7 @@ export default {
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           "Content-Language": lang,
+          ...(env.RELEASE_SHA && { "X-TAXDAQ-Revision": env.RELEASE_SHA }),
           Vary: "Accept-Language, Cookie",
           "Cache-Control": "private,no-store",
           "X-Content-Type-Options": "nosniff",
