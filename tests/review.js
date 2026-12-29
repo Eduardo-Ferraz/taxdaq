@@ -292,6 +292,24 @@ try {
     "YTD change",
   ]);
   assert.equal(await spendRow.locator(".spark").count(), 1);
+  const amountColors = (row) =>
+    row.evaluate((el) =>
+      [el.children[1], el.children[2]].map(
+        (cell) => getComputedStyle(cell).color,
+      ),
+    );
+  assert.deepEqual(
+    await amountColors(spendRow),
+    await amountColors(p.locator("#collections button.quote").first()),
+  );
+  for (const selector of [".spark", ":scope > span:last-child"]) {
+    assert.equal(
+      await spendRow
+        .locator(selector)
+        .evaluate((el) => getComputedStyle(el).color),
+      "rgb(234, 190, 121)",
+    );
+  }
   assert.doesNotMatch(await spendRow.innerText(), /≈/);
   const growth = await spendRow.locator(":scope > span").last().innerText();
   for (const id of ["#collections", "#spending"]) {

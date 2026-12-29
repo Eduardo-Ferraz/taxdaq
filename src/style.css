@@ -4335,8 +4335,6 @@ body:has(.sal-audit[open]) {
   padding-top: 32px;
   border-top: 1px solid var(--rule);
 }
-.outlays .outflow > span:nth-child(2),
-.outlays .outflow > span:nth-child(3),
 .outlays .outflow .spark,
 .outlays .outflow > span:last-child {
   color: var(--gold);
