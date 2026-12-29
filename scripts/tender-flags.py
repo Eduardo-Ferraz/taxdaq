@@ -6,7 +6,9 @@ to November 2018 and today's copies of two registers of sanctions, CNEP and
 CEIS, from work/tenders. Missing files are downloaded one at a time. Prints
 counts and rates only: no company is named and no identifier is written.
 Needs numpy. Pass --explore for checks that were not in the plan; the last of
-them needs scikit-learn. Pass --min-bid and --min-won to change who is included.
+them needs scikit-learn. Pass --donations to cross the companies with the
+donors of the 2014 elections, from the accounts published by the electoral
+court. Pass --min-bid and --min-won to change who is included.
 """
 
 from collections import Counter, defaultdict
@@ -24,6 +26,7 @@ import numpy as np
 
 SITE = "https://portaldatransparencia.gov.br/download-de-dados/%s/%s"
 AGENT = "taxdaq research script (https://github.com/Tokens4Humanity/taxdaq)"
+ACCOUNTS = "https://cdn.tse.jus.br/estatistica/sead/odsele/prestacao_contas/prestacao_final_2014.zip"
 MONTHS = ["%d%02d" % (y, m) for y in (2017, 2018) for m in range(1, 13)][:23]
 CUT = date(2019, 1, 1)
 COMPETITIVE = ("pregao", "concorrencia", "tomada de precos", "convite", "concurso")
@@ -211,7 +214,7 @@ def features():
         "Eligible, with %d or more items bid and %d or more won: %d. Removed for an entry before 2019: %d."
         % (MIN_BID, MIN_WON, len(eligible), len(eligible & early))
     )
-    return np.array(rows), np.array([[who in group for group in later] for who in kept], dtype=int)
+    return np.array(rows), np.array([[who in group for group in later] for who in kept], dtype=int), kept
 
 
 def fit(inputs, outcome):
@@ -262,9 +265,9 @@ def held(scores, outcome, share):
     return outcome[first].sum() / outcome.sum()
 
 
-def compare(table_, outcome, repeats=20):
+def compare(table_, outcome, repeats=20, added=FLAGS, label="size and flags"):
     result = {}
-    for name, columns in (("size only", SIZE), ("size and flags", SIZE + FLAGS)):
+    for name, columns in (("size only", SIZE), (label, SIZE + added)):
         runs = []
         for seed in range(repeats):
             scores = out_of_fold(table_[:, columns], outcome, seed)
@@ -387,7 +390,64 @@ def explore(table_, outcomes):
         )
 
 
-table_, outcomes = features()
+def donations(table_, outcomes, kept):
+    """A second plan: does a company's record as a donor in the 2014 elections add to its size?"""
+    path = work / "tse-2014.zip"
+    if not path.exists():
+        urllib.request.urlretrieve(ACCOUNTS, path)
+    pack = zipfile.ZipFile(path)
+    given = Counter()
+    for part in ("candidatos", "comites", "partidos"):
+        # The donor column only: money that a party passes on is not counted again.
+        for row in table(pack, "receitas_%s_2014_brasil" % part):
+            who = company(row["CPF/CNPJ do doador"])
+            if who:
+                given[who] += float(row["Valor receita"].replace(",", "."))
+    amount = np.array([given[who] for who in kept])
+    donor = amount > 0
+    wide = np.c_[table_, donor, np.log1p(amount)]
+    edges = np.quantile(table_[:, 2], np.linspace(0, 1, 11))
+    tenth = np.clip(np.searchsorted(edges, table_[:, 2], side="right") - 1, 0, 9)
+    print(
+        "\nDonors in the 2014 elections: %d of %d companies, %.1f%%. They gave %.0f million reais."
+        % (donor.sum(), len(donor), 100 * donor.mean(), amount.sum() / 1e6)
+    )
+    for column in range(3):
+        outcome = outcomes[:, column]
+        expected = sum(
+            (donor & (tenth == k)).sum() * outcome[~donor & (tenth == k)].mean() for k in range(10)
+        )
+        print(
+            "%s: %d of %d donors (%.2f%%), %d of %d others (%.2f%%). Expected among donors from others of the same tenth of value won: %.1f."
+            % (
+                OUTCOMES[column],
+                outcome[donor].sum(), donor.sum(), 100 * outcome[donor].mean(),
+                outcome[~donor].sum(), (~donor).sum(), 100 * outcome[~donor].mean(),
+                expected,
+            )
+        )
+        result = compare(wide, outcome, added=[11, 12], label="size and donations")
+        for name in ("size only", "size and donations"):
+            runs = result[name]
+            print(
+                "  %-18s AUC %.3f (20 repeats: %.3f to %.3f). The top 1%% holds %.1f%% of them."
+                % (name, runs[:, 0].mean(), runs[:, 0].min(), runs[:, 0].max(), 100 * runs[:, 1].mean())
+            )
+        draw = np.random.default_rng(1)
+        gains = []
+        for _ in range(2000):
+            index = draw.integers(0, len(outcome), len(outcome))
+            if outcome[index].sum():
+                gains.append(
+                    auc(result["size and donations scores"][index], outcome[index])
+                    - auc(result["size only scores"][index], outcome[index])
+                )
+        print("  Gain in AUC when companies are drawn again 2,000 times: %.3f to %.3f." % tuple(np.quantile(gains, [0.025, 0.975])))
+
+
+table_, outcomes, kept = features()
 planned(table_, outcomes)
 if "--explore" in sys.argv:
     explore(table_, outcomes)
+if "--donations" in sys.argv:
+    donations(table_, outcomes, kept)

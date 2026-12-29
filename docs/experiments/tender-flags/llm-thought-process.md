@@ -14,6 +14,7 @@ Claude (`anthropic/claude-fable-5-2`) wrote and ran the test on 29 December 2026
 - **Outcome.** The company appears in [CNEP](https://portaldatransparencia.gov.br/download-de-dados/cnep), the register of companies punished under the [Anti-Corruption Law](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/lei/l12846.htm), with a sanction that starts in 2019 or later. The copy is of 29 December 2026. 102 of the 26,378 companies are there, 0.39%.
 - **Two other outcomes.** Declared unfit to contract in [CEIS](https://portaldatransparencia.gov.br/download-de-dados/ceis), 120 companies. Any entry in either register, 924 companies. Most of these are bans for not delivering or not signing a contract.
 - **The order in time.** Every input is from 2017 and 2018. Every outcome starts in 2019 or later. The acts that were punished may be older than the tenders.
+- **Campaign donors, for the cross below.** The [accounts of the 2014 elections](https://dadosabertos.tse.jus.br/dataset/prestacao-de-contas-eleitorais-2014) published by the electoral court, the last general election in which companies could donate. A donor is a company named as the donor in a receipt of a candidate, a committee or a party.
 
 ## Experiments
 
@@ -60,12 +61,24 @@ Checks that were not in the plan:
 - **More companies.** With at least 5 items bid and 1 won there are 37,633 companies and 138 later sanctioned: 0.794 and 0.785. Add `--min-bid 5 --min-won 1`.
 - **Inside each tenth of value won.** Companies above the median of their tenth for wins beside a never-winner were later sanctioned in 61 of 9,305 cases, 0.66%, against 41 of 17,073, 0.24%. Much of this gap is not the flag. The lower group holds the 7,872 companies with no contested win, and 0.09% of those were later sanctioned. Among the 18,506 companies with a contested win the gap is 59 of 8,725, 0.68%, against 36 of 9,781, 0.37%. The second agent also held the number of rivals fixed and found 50 of 8,169, 0.61%, against 45 of 10,337, 0.44%. It is a weak lead, not a result.
 
+## A cross with campaign donors
+
+A second plan was written before donations were joined to anything. It keeps the companies, the outcome, the model and the rule, and adds two inputs: whether the company donated in 2014, and how much.
+
+- **629 of the 26,378 companies donated in 2014,** 2.4%. Together they gave 501 million reais.
+- **5 of the 629 donors were later sanctioned under the Anti-Corruption Law,** 0.79%, against 97 of the 25,749 others, 0.38%.
+- **Size explains about a third of that gap, and the rest is within chance.** At the rate of the other companies, 2.4 donors would be expected. Donors are larger, and at the rate of the other companies in the same tenth of value won, 3.2 would be expected. 5 were seen. When 3.2 are expected, 5 or more turn up about 22 times in 100.
+- **The two inputs add nothing to the model.** AUC is 0.763 with size only and 0.760 with donations added. When companies are drawn again 2,000 times the change is between −0.002 and 0.001. Add `--donations` to repeat it.
+- **The test is weak.** With 5 cases, a rate from about half to about three and a half times the expected one fits the count. It could only have seen a large effect.
+- **The other outcomes.** Declared unfit: 4 donors seen, 3.7 expected. Any entry: 24 seen, 28.4 expected.
+
 ## Recommendation
 
 - **Do not build a tool that points at companies from these flags.** On this test they do not find the later-sanctioned companies better than size does. Two of the best-known signs, purchases without a tender and a high share of wins, mark a group of small sellers that was sanctioned less often.
 - **Size alone finds some.** The top 5% of companies by the size model is 1,319 companies. It holds about 28 of the 102 later sanctioned. About 98 in 100 of the companies on such a list were not later sanctioned.
 - **The same pipeline does find something when it is there.** For any entry in the registers, mostly bans for not delivering, the flags raise AUC by 0.016 in every one of the 20 splits. Companies that won under a tenth of their bids got an entry more often: 327 of 5,508, 5.9%, against 17 of 6,874, 0.2%, of those that won every bid.
 - **One weak lead may be worth a new test:** wins beside companies that never win, with the number of rivals held fixed and a plan written first.
+- **This test cannot tell whether donating in 2014 marks the companies later sanctioned:** 5 seen against 3.2 expected.
 
 What this test cannot say:
 
@@ -78,5 +91,7 @@ What this test cannot say:
 - **Only companies were scored.** Buyers, items and prices were not. A price check against earlier bids, as in [discussion 10](https://github.com/orgs/Tokens4Humanity/discussions/10), is a different test.
 
 The flags would be worth another look if, on other years, they raised AUC over size by more than 0.02 with an interval above zero.
+
+The donations cross counts only a donation made in the company's own name in 2014. A donation by an owner, by another company of the same group, or in another year is not seen. 15 of the companies appear only as the original donor of money that a party or a committee passed on, and are not counted as donors. None of them was later sanctioned.
 
 The registers are published again every day, and the portal offers only the current copy. A later run reads a later copy, so its counts will differ a little. The script writes no company name or number.
