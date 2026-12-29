@@ -7,9 +7,12 @@ names, SRP flags, active result status, quotes, and excluded records match the
 committed ledger.
 """
 
+import http.client
 import json
 from pathlib import Path
 import sys
+import time
+import urllib.error
 import urllib.request
 
 DATA_PATH = Path("data/procurement-prices.json")
@@ -17,6 +20,7 @@ HEADERS = {
     "User-Agent": "taxdaq-procurement-prices-check",
     "Accept": "application/json",
 }
+RETRYABLE_HTTP_CODES = {429, 500, 502, 503, 504}
 BENEFIT_TO_LOT_SCOPE = {
     "Não se aplica": "open",
     "Participação exclusiva para ME/EPP": "me_epp_exclusive",
@@ -24,13 +28,28 @@ BENEFIT_TO_LOT_SCOPE = {
 }
 
 
-def fetch_json(url: str, allow_empty: bool = False):
+def fetch_json(url: str, allow_empty: bool = False, attempts: int = 4):
     req = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        body = resp.read().decode("utf-8").strip()
-        if not body and allow_empty:
-            return []
-        return json.loads(body)
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                body = resp.read().decode("utf-8").strip()
+                if not body and allow_empty:
+                    return []
+                return json.loads(body)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in RETRYABLE_HTTP_CODES or attempt == attempts:
+                raise
+            time.sleep(1.5 * attempt)
+        except (
+            urllib.error.URLError,
+            http.client.HTTPException,
+            TimeoutError,
+            ConnectionError,
+        ):
+            if attempt == attempts:
+                raise
+            time.sleep(1.5 * attempt)
 
 
 def norm(text: str) -> str:

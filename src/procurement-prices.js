@@ -114,7 +114,17 @@ export function evaluateTender(record, targetId, options = {}) {
   ) {
     throw new Error(`Invalid flagRatio: ${flagRatio}`);
   }
+  const unusualRatio =
+    options.unusualRatio ?? record.rules?.unusual_ratio_vs_prior_median ?? 2;
+  if (
+    typeof unusualRatio !== "number" ||
+    !Number.isFinite(unusualRatio) ||
+    unusualRatio <= flagRatio
+  ) {
+    throw new Error(`Invalid unusualRatio: ${unusualRatio}`);
+  }
   const flagRatioScaled = Math.round(flagRatio * 10000);
+  const unusualRatioScaled = Math.round(unusualRatio * 10000);
 
   const preAwardOpts = { ...sharedOptions, stage: "pre_award" };
   if (preAwardCutoff !== undefined) {
@@ -136,7 +146,9 @@ export function evaluateTender(record, targetId, options = {}) {
   const priorPreAward = priorComparables(record, targetId, preAwardOpts);
   const priorPrePub = priorComparables(record, targetId, prePubOpts);
 
-  const summarize = (peers, candidatePrice) => {
+  // Two alert levels (look_again at 1.5x, unusual_price at 2.0x) apply to
+  // pre-award winning bids only; pre-publication estimates stay reference_only.
+  const summarize = (peers, candidatePrice, applyAlertLevels) => {
     const prices = peers.map((p) => micro(p.winning_unit_brl));
     if (prices.length < minPrior) {
       return {
@@ -149,6 +161,7 @@ export function evaluateTender(record, targetId, options = {}) {
         ratio_vs_median: null,
         ratio_vs_max_prior: null,
         flagged: null,
+        flag_level: null,
         ceiling_gap_vs_median_brl: null,
         ceiling_gap_vs_max_prior_brl: null,
       };
@@ -172,14 +185,29 @@ export function evaluateTender(record, targetId, options = {}) {
         ratio_vs_median: null,
         ratio_vs_max_prior: null,
         flagged: null,
+        flag_level: null,
         ceiling_gap_vs_median_brl: null,
         ceiling_gap_vs_max_prior_brl: null,
       };
     }
 
     const candMicro = micro(candidatePrice);
-    // Exact integer comparison: (candMicro / (medTwice / 2)) >= (flagRatioScaled / 10000)
-    const flagged = candMicro * 20000 >= medTwice * flagRatioScaled;
+    // Exact integer comparison: (candMicro / (medTwice / 2)) >= (ratioScaled / 10000)
+    const lookAgain =
+      applyAlertLevels && candMicro * 20000 >= medTwice * flagRatioScaled;
+    const unusualPrice =
+      applyAlertLevels && candMicro * 20000 >= medTwice * unusualRatioScaled;
+    const flagLevel = unusualPrice
+      ? "unusual_price"
+      : lookAgain
+        ? "look_again"
+        : null;
+    const flagged = applyAlertLevels ? lookAgain : false;
+    const status = !applyAlertLevels
+      ? "reference_only"
+      : flagged
+        ? "flagged"
+        : "ok";
     const ratioVsMedian = Number((candidatePrice / expectedMedian).toFixed(4));
     const ratioVsMax = Number((candidatePrice / expectedMax).toFixed(4));
     const ceilingGapMedian = roundCents(
@@ -190,7 +218,7 @@ export function evaluateTender(record, targetId, options = {}) {
     );
 
     return {
-      status: flagged ? "flagged" : "ok",
+      status,
       prior_count: prices.length,
       prior_ids: peers.map((p) => p.id),
       expected_median_brl: expectedMedian,
@@ -199,6 +227,7 @@ export function evaluateTender(record, targetId, options = {}) {
       ratio_vs_median: ratioVsMedian,
       ratio_vs_max_prior: ratioVsMax,
       flagged,
+      flag_level: flagLevel,
       ceiling_gap_vs_median_brl: ceilingGapMedian,
       ceiling_gap_vs_max_prior_brl: ceilingGapMax,
     };
@@ -218,8 +247,13 @@ export function evaluateTender(record, targetId, options = {}) {
     pre_publication_estimate_check: summarize(
       priorPrePub,
       target.estimated_unit_brl,
+      false,
     ),
-    pre_award_bid_check: summarize(priorPreAward, target.winning_unit_brl),
+    pre_award_bid_check: summarize(
+      priorPreAward,
+      target.winning_unit_brl,
+      true,
+    ),
     // Keep price-registration ceilings strictly separate from actual budget cash spent.
     budget_execution: {
       pncp_srp_flag: target.pncp_srp_flag,
