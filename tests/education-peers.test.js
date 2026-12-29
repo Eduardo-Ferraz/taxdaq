@@ -152,6 +152,19 @@ test("2025-blind school matching never reads exam outcomes and the gap survives 
   assert.equal(summary.baseline_2023.scored_ideb_pairs, 45);
   assert.equal(summary.baseline_2023.mean_ideb_diff_b_minus_a, 0.32);
   assert.equal(summary.baseline_2023.mean_math_diff_b_minus_a, 13.48);
+  assert.equal(summary.baseline_2023_common_with_2025.pair_count, 40);
+  assert.equal(
+    summary.baseline_2023_common_with_2025.mean_ideb_diff_b_minus_a,
+    0.27,
+  );
+  assert.equal(
+    summary.baseline_2023_common_with_2025.mean_math_diff_b_minus_a,
+    12.02,
+  );
+  assert.equal(
+    summary.baseline_2023_common_with_2025.mean_reading_diff_b_minus_a,
+    6.18,
+  );
   assert.equal(summary.followup_2025.scored_ideb_pairs, 40);
   assert.equal(summary.followup_2025.scored_math_pairs, 40);
   assert.equal(summary.followup_2025.scored_reading_pairs, 40);

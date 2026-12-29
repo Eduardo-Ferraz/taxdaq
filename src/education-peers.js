@@ -433,6 +433,35 @@ export function evaluateMatchedPairs(pairs, options = {}) {
     .map(({ b }) => b?.inse_respondents_2023)
     .filter(isPositive);
 
+  const common2023And2025 = pairs.filter(
+    ({ a, b }) =>
+      isFiniteNum(a?.ideb_2023) &&
+      isFiniteNum(b?.ideb_2023) &&
+      isFiniteNum(a?.ideb_2025) &&
+      isFiniteNum(b?.ideb_2025),
+  );
+
+  const summarizeSubset = (subset, year) => {
+    const ik = `ideb_${year}`;
+    const mk = `math_${year}`;
+    const rk = `reading_${year}`;
+    const idebA = mean(subset.map(({ a }) => a[ik]).filter(isFiniteNum));
+    const idebB = mean(subset.map(({ b }) => b[ik]).filter(isFiniteNum));
+    const mathA = mean(subset.map(({ a }) => a[mk]).filter(isFiniteNum));
+    const mathB = mean(subset.map(({ b }) => b[mk]).filter(isFiniteNum));
+    const readA = mean(subset.map(({ a }) => a[rk]).filter(isFiniteNum));
+    const readB = mean(subset.map(({ b }) => b[rk]).filter(isFiniteNum));
+    return {
+      pair_count: subset.length,
+      mean_ideb_diff_b_minus_a:
+        idebA !== null && idebB !== null ? roundTo(idebB - idebA, 2) : null,
+      mean_math_diff_b_minus_a:
+        mathA !== null && mathB !== null ? roundTo(mathB - mathA, 2) : null,
+      mean_reading_diff_b_minus_a:
+        readA !== null && readB !== null ? roundTo(readB - readA, 2) : null,
+    };
+  };
+
   const include2019 = options.include2019 ?? false;
   const result = {
     pair_count: pairs.length,
@@ -449,6 +478,7 @@ export function evaluateMatchedPairs(pairs, options = {}) {
         : null,
     },
     baseline_2023: summarizeCycle(2023),
+    baseline_2023_common_with_2025: summarizeSubset(common2023And2025, 2023),
     followup_2025: summarizeCycle(2025),
     context_2024: {
       paired_ird_count: pairedIrd.length,
