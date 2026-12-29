@@ -1,0 +1,60 @@
+# Pre-award procurement price check
+
+Verified on 29 December 2026. This is a first test for [Tokens4Humanity Discussion #10](https://github.com/orgs/Tokens4Humanity/discussions/10), which asks whether public bid records can flag an unusually high municipal medicine price **before** a city awards the contract, while keeping a price-registration ceiling distinct from actual cash leaving the public budget. `data/procurement-prices.json` holds all seven non-court-order competitive awards for **simvastatin 20 mg** (_Sinvastatina 20 mg_) published on Brazil's federal procurement portal ([PNCP](https://pncp.gov.br/)) across the seven Grande ABC municipalities in São Paulo (2025–2026). No public page uses this file yet, because one medicine in one metropolitan region cannot establish a city-wide or national overpayment rate.
+
+## What the blind pre-award test asks
+
+Hide each tender's winning price. Using **only** comparable bulk awards (`>= 50,000` tablets, same molecule, strength and tablet unit) whose PNCP award result became public strictly before the target tender's bid close timestamp (`result_published_at < bid_close_at`, normalized to `America/Sao_Paulo`, UTC-03:00), compute the prior median unit price. Flag the tender before award when the candidate price is at least `1.5x` the prior median (requiring at least two prior comparable awards). Then reveal the winning price.
+
+## Chronological replay (all five bulk Grande ABC awards)
+
+| Tender (City)                                                                                  | Bid close  | Prior bulk comparables public before close |       Expected median (range) |        City estimate (flag?) | Revealed award | Ratio vs. prior median | Pre-award verdict      | Registered ceiling |
+| ---------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------ | ----------------------------: | ---------------------------: | -------------: | ---------------------: | ---------------------- | -----------------: |
+| [MAU-2025-61-2](https://pncp.gov.br/app/editais/46522959000198/2025/61) (Mauá)                 | 2025-06-30 | 0                                          |                             — |                    R$ 0.2108 |      R$ 0.0475 |                      — | `insufficient_history` |         R$ 237,500 |
+| [SA-2025-268-19](https://pncp.gov.br/app/editais/46522942000130/2025/268) (Santo André)        | 2025-09-25 | 1 (Mauá)                                   |                             — |                    R$ 0.0967 |      R$ 0.0689 |                      — | `insufficient_history` |         R$ 768,924 |
+| [SBC-2026-70-6](https://pncp.gov.br/app/editais/46523239000147/2026/70) (São Bernardo)         | 2026-03-13 | 2 (Mauá, Santo André)                      | **R$ 0.0582** (0.0475–0.0689) | R$ 0.1500 (`2.58x`, flagged) |  **R$ 0.1260** |            **`2.16x`** | **Flagged**            |       R$ 1,946,700 |
+| [RGS-2026-17-65](https://pncp.gov.br/app/editais/46522975000180/2026/17) (Rio Grande da Serra) | 2026-04-07 | 3 (Mauá, Santo André, SBC)                 |     R$ 0.0689 (0.0475–0.1260) | R$ 0.1900 (`2.76x`, flagged) |      R$ 0.0599 |                `0.87x` | Not flagged            |          R$ 21,564 |
+| [RPI-2026-48-29](https://pncp.gov.br/app/editais/46522967000134/2026/48) (Ribeirão Pires)      | 2026-04-13 | 3 (Mauá, Santo André, SBC)                 |     R$ 0.0689 (0.0475–0.1260) | R$ 0.1700 (`2.47x`, flagged) |      R$ 0.0600 |                `0.87x` | Not flagged            |          R$ 72,000 |
+
+### What the check found
+
+- **Caught before award:** Before São Bernardo do Campo closed bids on 13 March 2026 for 15,450,000 tablets, two neighboring bulk awards were already public on PNCP: Mauá at R$ 0.0475 (published 5 August 2025) and Santo André at R$ 0.0689 (awarded 12 December 2025, published 19 December 2025 — a seven-day publication lag). Their median was **R$ 0.0582**. São Bernardo's winning price of **R$ 0.1260** was **`2.16x`** that prior median (`1.83x` the highest prior bulk award), putting the registered price ceiling **R$ 1,047,510** above the prior median (`R$ 882,195` above Santo André's R$ 0.0689).
+- **Pre-publication estimates are noisy:** Checking each city's own pre-auction estimate before bidding opens flagged São Bernardo (`R$ 0.1500 = 2.58x`), but also flagged Rio Grande da Serra (`R$ 0.1900`) and Ribeirão Pires (`R$ 0.1700`), both of which then received competitive winning bids at R$ 0.0599–R$ 0.0600 (`65%–68%` below their own estimates). Screening the **pre-award winning bid** (before homologation) caught São Bernardo with zero false alarms on the two June 2026 neighbors.
+- **No evidence of a 2026 market price spike:** Three months after São Bernardo's March award, two much smaller neighboring lots (360,000 tablets in Rio Grande da Serra, a reserved small-business lot, and 1,200,000 tablets in Ribeirão Pires) cleared at **R$ 0.0599–R$ 0.0600**, with Ribeirão Pires buying from Inovamed, the same supplier that won Mauá and Diadema.
+- **Sensitivity with small lots:** Including Diadema's two May 2025 small lots (24,000 tablets open at R$ 0.0600 and 6,000 tablets small-business exclusive at R$ 0.0790) moves São Bernardo's prior median to R$ 0.06445 (`1.96x`) and leaves the flag unchanged.
+
+## Price ceiling vs. actual budget execution (TCESP)
+
+A registered award on PNCP is **not** automatically cash paid out of the municipal treasury. Every bulk tender in this file is a 12-month price-registration framework (_Ata de Registro de Preços_, SRP), where the city registers a maximum quantity ceiling and issues purchase orders as needed.
+
+- **PNCP metadata quirk caught:** São Bernardo's `2026/70` sets `srp: false` in the PNCP boolean field, even though its official tender object reads `"MEDICAMENTOS - ATA DE REGISTRO DE PREÇOS - FARMACOS COM REGISTRO ANVISA"`. Reading the text prevents mislabeling a R$ 1.95 million ceiling as a binding lump-sum expenditure.
+- **What TCESP budget execution shows (and does not show):** All TCESP rows below cover the checked period `2025-01..2026-10` for the exact 14-digit winning supplier CNPJ; active PNCP totals exclude duplicate uploads and canceled or in-progress result rows.
+
+| City & winning supplier (14-digit CNPJ)      | Simvastatin PNCP ceiling |                  All active 2025–2026 PNCP awards to same supplier in city |                  TCESP net committed (2026 Jan–Oct) |                      TCESP cash paid (2026 Jan–Oct) | Simvastatin-only cash spent                                  |
+| -------------------------------------------- | -----------------------: | -------------------------------------------------------------------------: | --------------------------------------------------: | --------------------------------------------------: | ------------------------------------------------------------ |
+| São Bernardo · Dimaster (`02520829000493`)   |             R$ 1,946,700 | R$ 10,624,324.50 (35 active items; 8 items / R$ 5.02M in tender `2026/70`) | R$ 4,489,551.63 _(+R$ 21k in 2025; active Apr–Oct)_ | R$ 3,579,111.22 _(+R$ 21k in 2025; active Apr–Oct)_ | **Unknown** _(bounded `<= R$ 1.95M`)_                        |
+| Santo André · Ferrari Med (`28004857000107`) |               R$ 768,924 |                                     R$ 1,397,248.40 (8 deduplicated items) |      R$ 810,348.86 _(R$ 0 in 2025; active Feb–Oct)_ |      R$ 799,028.66 _(R$ 0 in 2025; active Feb–Oct)_ | **Unknown** _(bounded `<= R$ 769k`)_                         |
+| Mauá · Inovamed (`12889035000293`)           |               R$ 237,500 |                                                 R$ 1,242,395.91 (17 items) |                  R$ 659,212.03 _(+R$ 712k in 2025)_ |                  R$ 472,112.01 _(+R$ 712k in 2025)_ | **Unknown**                                                  |
+| Ribeirão Pires · Inovamed (`12889035000293`) |                R$ 72,000 |                          R$ 1,459,137.00 (22 items: 9 in 2025, 13 in 2026) |     R$ 125,428.74 _(+R$ 354k in 2025; 97% Jan–May)_ |     R$ 125,037.24 _(+R$ 354k in 2025; 76% Jan–May)_ | **Unknown**                                                  |
+| Rio Grande da Serra · EPG (`60860141000106`) |                R$ 21,564 |                                                      R$ 21,564.00 (1 item) |              R$ 3,594.00 _(R$ 0 in 2025; Jul only)_ |                         **R$ 0.00** _(through Oct)_ | **Unknown** _(TCESP upper bound `R$ 0.00` through Oct 2026)_ |
+
+Rio Grande da Serra illustrates the ceiling gap directly: EPG won only one 2025–2026 PNCP-published item (`R$ 21,564` ceiling in June 2026), yet through October 2026 TCESP shows `R$ 3,594` committed (`16.7%` of ceiling) and `R$ 0` paid (`item_cash_spent_brl` stays `null` in JSON because the 12-month ARP remains open and item-level invoices are absent, while TCESP upper-bounds cash paid through October 2026 at `R$ 0.00`). In Ribeirão Pires, `97%` of Inovamed's 2026 net commitments (`R$ 121,837.40`) and `76%` of 2026 cash paid (`R$ 95,687.24`) occurred in January–May 2026 — before `RPI-2026-48-29` was awarded on 11 June 2026 — largely executing 2025 frameworks. In São Bernardo, Dimaster's active PNCP total excludes 5 canceled or in-progress rows (`R$ 301,476.00` across `2026/99` and `2026/389`), and payments jumped from `R$ 21,280` in all of 2025 to `R$ 3,579,111.22` paid between April and October 2026 — confirming active post-award execution — while exact simvastatin-only cash spent remains `null` (`unknown`) in `data/procurement-prices.json` because public TCESP records aggregate by supplier rather than by medicine SKU. Isolating simvastatin-only cash requires item-level purchase orders (_notas de empenho_ and invoices for `PE 040/2026`, item 6) via municipal freedom-of-information request.
+
+## Excluded records
+
+- **Duplicate upload (`SA-2025-269-19`):** Santo André uploaded process `21299/2024` twice (`2025/268` with award result, `2025/269` without result). The same duplicate-upload pattern appeared in Ferrari Med's supplier total (`2025/276` and `2025/277`, both process `21300/2024`, deduplicated to 8 items).
+- **Unawarded prior tender (`SBC-2025-66-78`):** São Bernardo published an earlier 15,450,000-tablet tender on 2 June 2025 (estimate R$ 0.27) with no awarded result on PNCP.
+- **Court-order lot (`DIA-2026-62-2158074`):** Diadema bought 1,600 tablets under judicial order (`AJ`, R$ 0.20, total R$ 320), excluded as non-bulk emergency supply.
+- **São Caetano do Sul (`59307595000175`):** No simvastatin 20 mg tender appeared under São Caetano do Sul's main PNCP CNPJ in 2025–2026, where main-CNPJ drug tenders cover high-cost and oncology items (such as rosuvastatin 20 mg) while primary-care delivery is largely contracted to separate health entities such as Fundação do ABC (FUABC).
+
+## Limits
+
+- **One medicine in one region.** Five bulk tenders cannot measure false-alarm rates across all municipal procurement categories.
+- **Price dispersion is not proof of irregularity.** Packaging specifications, shelf-life rules, delivery schedules, payment delays, or bidder participation can all move prices; a pre-award flag only marks a bid for buyer review before signing.
+- **Small prior window.** Waiting for two prior Grande ABC bulk awards leaves the first two tenders unscored (`insufficient_history`); expanding the comparable pool to all São Paulo municipalities on PNCP would test earlier coverage and wider false-alarm rates.
+- **Supplier-level budget ceiling only.** Public TCESP APIs cannot prove how many of São Bernardo's 15,450,000 registered tablets were actually ordered and paid for.
+
+## Updating
+
+- Run `npm test` to run the offline unit tests in `tests/procurement-prices.test.js`.
+- Run `python3 scripts/procurement-prices-check.py` to verify every date, publication timestamp, modality, lot scope, price, quantity, supplier CNPJ and name, SRP flag, quote, and excluded record directly against the live PNCP API.

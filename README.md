@@ -34,7 +34,7 @@ The initial extract covers 189 clocks. 141 have OECD category detail. Missing va
 
 - [US](research/US.md) · [Canada](research/CA.md) · [Mexico](research/MX.md) · [Brazil](research/BR.md) · [Public Outcomes](research/public-outcomes.md) · [Votes on taxes](research/votes.md)
 - [Data sources and assumptions](https://taxdaq.org/sources) · [Series URLs](data/sources.json)
-- [Corruption cases, first check](research/cases.md)
+- [Corruption cases, first check](research/cases.md) · [Pre-award medicine price check](research/procurement-prices.md)
 - [Search the site](https://taxdaq.org/sitemap) · [Crawler sitemap](https://taxdaq.org/sitemap.xml)
 
 ## Run locally
