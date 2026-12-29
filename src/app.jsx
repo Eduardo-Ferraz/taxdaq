@@ -219,6 +219,7 @@ function Shell({
       document.removeEventListener("visibilitychange", updateFeeds);
     };
   }, []);
+  const showLoans = code === "BR";
   const href = (p) => url(route(p, code));
   return (
     <>
@@ -229,15 +230,17 @@ function Shell({
             TAXDAQ
           </a>
           <nav className={menu ? "open" : ""}>
-            {Object.entries(nav).map(([k, t]) => (
-              <a
-                key={k}
-                className={k === active ? "active" : ""}
-                href={href(k)}
-              >
-                {tr(t)}
-              </a>
-            ))}
+            {Object.entries(nav)
+              .filter(([path]) => path !== "/installments" || showLoans)
+              .map(([k, t]) => (
+                <a
+                  key={k}
+                  className={k === active ? "active" : ""}
+                  href={href(k)}
+                >
+                  {tr(t)}
+                </a>
+              ))}
           </nav>
           <div className="preferences">
             <Select
@@ -315,7 +318,7 @@ function Shell({
         <div className="footer-links">
           <a href={href("/salary")}>{tr("Calculator")}</a>
           <a href={href("/hidden-tax")}>{tr("Hidden taxes")}</a>
-          <a href={href("/installments")}>{tr("Loan X-ray")}</a>
+          {showLoans && <a href={href("/installments")}>{tr("Loan X-ray")}</a>}
           <a href={href("/efficiency")}>{tr("Government efficiency")}</a>
           <a href={href("/public-outcomes")}>{tr("Public Outcomes")}</a>
           <a href={href("/sources")}>{tr("Method & sources")}</a>
