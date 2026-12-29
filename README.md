@@ -52,7 +52,7 @@ We rank [World Bank control of corruption](https://www.worldbank.org/en/publicat
 
 The [2019 IMF comparison](https://www.imf.org/-/media/files/publications/fiscal-monitor/2019/april/english/ch2.pdf#page=5) found different revenue gaps across groups. TAXDAQ uses the [rounded four-point comparison](https://www.imf.org/en/blogs/articles/2019/04/04/blog-fm-ch2-tackling-corruption-in-government) as a scenario anchor. The income groups, equal weights and linear interpolation are TAXDAQ assumptions. We model the GDP fraction as 0.04 × clamp((0.875 − rank) / 0.75, 0, 1). The endpoints represent the middle ranks of the highest and lowest quartiles. A zero gap means the benchmark is met. It says nothing about whether corruption exists. Differences in tax policy, institutions and economic structure can also explain revenue differences.
 
-The annual scenario multiplies this fraction by current-year forecast GDP. The displayed share divides that amount by the annual tax clock. Daily and shorter periods follow the same clock. The sparkline and annual change track the modeled fraction of GDP over consecutive years with the same indicator set. The model cannot identify causation or individual losses and is separate from tax category totals.
+The annual scenario multiplies this fraction by current-year forecast GDP. The displayed share divides that amount by the annual tax clock. Daily and shorter periods follow the same clock. The sparkline and year-to-date change hold this fraction fixed across both years, so they follow nominal GDP. They are shown without a rising or falling color because they are not a measured change in losses. The model cannot identify causation or individual losses and is separate from tax category totals.
 
 ## Deployment
 
