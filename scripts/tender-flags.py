@@ -121,10 +121,12 @@ def items(month):
 
 def features():
     """One row for each eligible company, and whether each outcome came later."""
-    bid, won, seen = Counter(), Counter(), 0
+    bid, won, seen, no_tender, no_tender_single = Counter(), Counter(), 0, 0, 0
     for month in MONTHS:
-        for _, _, group, winners, _ in items(month):
+        for kind, _, group, winners, _ in items(month):
             seen += 1
+            no_tender += kind == "direct"
+            no_tender_single += kind == "direct" and len(group) == 1
             for who in group:
                 if who[0] != "?":
                     bid[who] += 1
@@ -154,12 +156,16 @@ def features():
                     if len(others) <= 30:
                         partners[who].update(others)
 
-    early, later = set(), [set() for _ in OUTCOMES]
+    early, later, registers = set(), [set() for _ in OUTCOMES], Counter()
     for register in ("cnep", "ceis"):
         pack = archive(register, date.today().strftime("%Y%m%d"))
         for row in table(pack, register.upper()):
             who = company(row["CPF OU CNPJ DO SANCIONADO"])
             day = row["DATA INÍCIO SANÇÃO"].strip()
+            if row["TIPO DE PESSOA"] == "J":
+                registers[register] += 1
+                registers[register + " from 2025"] += day[6:] >= "2025"
+                registers[register + " open"] += not row["DATA FINAL SANÇÃO"].strip()
             if who is None or len(day) != 10:
                 continue
             if date(int(day[6:]), int(day[3:5]), int(day[:2])) < CUT:
@@ -193,6 +199,14 @@ def features():
         for who in kept
     ]
     print("Items with a participant on record: %d. Companies: %d." % (seen, len(bid)))
+    print(
+        "Items bought without a tender: %d. With one participant on record: %.1f%%."
+        % (no_tender, 100 * no_tender_single / no_tender)
+    )
+    print(
+        "Company rows in CEIS: %d, of which %.1f%% start in 2025 or later. Company rows in CNEP: %d, of which %d have no end date."
+        % (registers["ceis"], 100 * registers["ceis from 2025"] / registers["ceis"], registers["cnep"], registers["cnep open"])
+    )
     print(
         "Eligible, with %d or more items bid and %d or more won: %d. Removed for an entry before 2019: %d."
         % (MIN_BID, MIN_WON, len(eligible), len(eligible & early))
@@ -313,6 +327,32 @@ def explore(table_, outcomes):
             % (OUTCOMES[column], outcome.sum(), result["size only"][:, 0].mean(), result["size and flags"][:, 0].mean())
         )
     outcome = outcomes[:, 0]
+    only, all_won = table_[:, 5] == 1, table_[:, 3] == 1
+    print(
+        "Sold only without a tender: %d companies, median of %d items bid, %d later sanctioned. Won every bid: %d, of which %d are in that group."
+        % (only.sum(), round(math.exp(np.median(table_[only, 0]))), outcome[only].sum(), all_won.sum(), (only & all_won).sum())
+    )
+    entry, few = outcomes[:, 2], table_[:, 3] < 0.1
+    print(
+        "Any entry: %d of %d that won under a tenth of their bids (%.1f%%), %d of %d that won every bid (%.1f%%)."
+        % (entry[few].sum(), few.sum(), 100 * entry[few].mean(), entry[all_won].sum(), all_won.sum(), 100 * entry[all_won].mean())
+    )
+    contested = table_[:, 10] == 1
+    print(
+        "No contested win: %d companies, %.2f%% later sanctioned. Top 5%% of scores: %d companies."
+        % ((~contested).sum(), 100 * outcome[~contested].mean(), round(len(outcome) * 0.05))
+    )
+    part, part_outcome = table_[contested], outcome[contested]
+    part_edges = np.quantile(part[:, 2], np.linspace(0, 1, 11))
+    part_tenth = np.clip(np.searchsorted(part_edges, part[:, 2], side="right") - 1, 0, 9)
+    high = np.zeros(len(part), bool)
+    for k in range(10):
+        inside = part_tenth == k
+        high |= inside & (part[:, 7] > np.median(part[inside, 7]))
+    print(
+        "Beside a company that never wins, among companies with a contested win: above the median of its tenth %d of %d (%.2f%%). At or below: %d of %d (%.2f%%)."
+        % (part_outcome[high].sum(), high.sum(), 100 * part_outcome[high].mean(), part_outcome[~high].sum(), (~high).sum(), 100 * part_outcome[~high].mean())
+    )
     edges = np.quantile(table_[:, 2], np.linspace(0, 1, 11))
     tenth = np.clip(np.searchsorted(edges, table_[:, 2], side="right") - 1, 0, 9)
     print("Later sanctioned in each tenth of value won, lowest first:", [int(outcome[tenth == k].sum()) for k in range(10)])
