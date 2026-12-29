@@ -1586,7 +1586,7 @@
     align-items: center;
     padding-left: 14px;
     height: 100%;
-    width: 83.7%;
+    width: 83.3%;
     background: var(--interest);
     color: var(--pt);
     font-style: normal;
@@ -1705,7 +1705,7 @@
   }
   35%,
   100% {
-    width: 83.7%;
+    width: 83.3%;
   }
 }
 @keyframes loan-pula {

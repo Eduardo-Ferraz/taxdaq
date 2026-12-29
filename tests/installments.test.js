@@ -65,6 +65,39 @@ for (const [name, principal, n, v, cet] of [
     near(monthlyRate(principal, equal(n, v)) * 100, cet, 0.05),
   );
 
+test("Cents lost when a store rounds the installments down are not an error", () => {
+  for (const [principal, installment] of [
+    [1000, 333.33],
+    [100, 33.33],
+  ])
+    for (const paid of [0, 1, 3]) {
+      const loan = readLoan({
+          ...phone,
+          principal,
+          count: 3,
+          installment,
+          paid,
+        }),
+        cost = loanCost(principal, loan.paid, loan.due);
+      near(cost.rate, 0, 1e-9);
+      assert.equal(cost.interest, 0);
+    }
+  assert.equal(monthlyRate(1000, equal(3, 333.32)), null);
+});
+
+test("Extra days follow the interest, and the parts add up to the total", () => {
+  const days = (price, total) =>
+    installmentDays({ price, total, salary: MINIMUM_NET });
+  assert.equal(days(79, 80).extraDays, 0); // R$1 of interest
+  assert.equal(days(80, 132).extraDays, 1); // 0.98 day
+  for (let price = 20; price < 3000; price += 37)
+    for (const extra of [0, 1, 26, 27, 52, 900]) {
+      const d = days(price, price + extra);
+      assert.equal(d.cashDays + d.extraDays, d.totalDays);
+      near(d.extraDays, extra / ((MINIMUM_NET * 12) / 365), 0.5);
+    }
+});
+
 test("Known gaps against published rates stay visible", () => {
   near(monthlyRate(4108.96, equal(18, 430.75, 4)) * 100, 5.54, 0.01); // published 5.83
   near(monthlyRate(1000, equal(6, 237.91)) * 100, 11.22, 0.01); // published 13.10

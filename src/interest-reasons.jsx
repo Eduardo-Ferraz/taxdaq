@@ -13,8 +13,8 @@ import rates from "../data/loan-rates.json" with { type: "json" };
 
 const FEBRABAN =
   "https://cmsarquivos.febraban.org.br/Arquivos/documentos/PDF/Composi%C3%A7%C3%A3o%20Spread_Site.pdf";
-const ARREARS =
-  "https://melhorinvestimento.net/noticias/inadimplencia-recorde-novembro-2026-bc";
+const CREDIT =
+  "https://www.bcb.gov.br/content/estatisticas/hist_estatisticasmonetariascredito/202612_Texto_de_estatisticas_monetarias_e_de_credito.pdf";
 // Shares of each R$100 of interest: funding, defaults, bank expenses, taxes, bank margin.
 const shares = {
   personal: [17, 26, 21, 18, 18],
@@ -90,8 +90,13 @@ export function InterestReasons() {
             )}
           </p>
           <Source>
-            {t("arrears, Central Bank, via ", "atraso, Banco Central, via ")}
-            <a href={ARREARS}>Melhor Investimento</a>
+            {t("arrears, ", "atraso, ")}
+            <a href={CREDIT}>
+              {t(
+                "Central Bank, December 2026 credit report",
+                "Banco Central, nota de crédito de dezembro de 2026",
+              )}
+            </a>
             {t(". Families in debt, ", ". Famílias com dívida, ")}
             <a href="https://portaldocomercio.org.br/acoes-institucionais/cnc-endividamento-volta-a-subir-e-atinge-818-dos-brasileiros-em-novembro/">
               {t("CNC, November 2026", "CNC, novembro de 2026")}
@@ -454,10 +459,10 @@ function BankGame({ t, percent }) {
         </p>
         <Source>
           {t(
-            "our simulation. It assumes that people who default repay nothing. Average family rate in non-earmarked credit, November 2026: Central Bank, via ",
-            "simulação nossa. Supõe que quem não paga não devolve nada. Juro médio das famílias no crédito livre em novembro de 2026: Banco Central, via ",
+            "our simulation. It assumes that people who default repay nothing. Average family rate in non-earmarked credit, November 2026: ",
+            "simulação nossa. Supõe que quem não paga não devolve nada. Juro médio das famílias no crédito livre em novembro de 2026: ",
           )}
-          <a href={ARREARS}>Melhor Investimento</a>.
+          <a href={CREDIT}>{t("Central Bank", "Banco Central")}</a>.
         </Source>
       </div>
     </section>
@@ -527,11 +532,11 @@ function Collateral(context) {
           )}
           <a href={OPEN_DATA}>{t("open data", "dados abertos")}</a>
           {t(
-            ". Court recovery: World Bank, 2020, via ",
-            ". Recuperação na Justiça: Banco Mundial, 2020, via ",
+            ". Court recovery: World Bank, ",
+            ". Recuperação na Justiça: Banco Mundial, ",
           )}
-          <a href="https://www.gazetadopovo.com.br/economia/juros-cobrados-consumidor-40-vezes-maior-selic/">
-            Gazeta do Povo
+          <a href="https://subnational.doingbusiness.org/content/dam/doingBusiness/country/b/brazil/BRA.pdf">
+            Doing Business 2020
           </a>
           .
         </Source>
@@ -647,11 +652,14 @@ function PayrollLoan(context) {
         </div>
         <Source>
           {t(
-            "1.99% cap and collateral (up to 35% of severance, 10% of the FGTS and 100% of the penalty), CGCONSIG/MTE resolutions of 2026, via ",
-            "teto de 1,99% e garantias (até 35% das verbas rescisórias, 10% do FGTS e 100% da multa), Resoluções CGCONSIG/MTE de 2026, via ",
+            "1.99% cap and collateral (up to 35% of severance, 10% of the FGTS and 100% of the penalty), ",
+            "teto de 1,99% e garantias (até 35% das verbas rescisórias, 10% do FGTS e 100% da multa), ",
           )}
-          <a href="https://www.barbieriadvogados.com/credito-do-trabalhador-2025-guia-completo-dos-direitos-e-limites-do-novo-consignado-clt/">
-            Barbieri Advogados
+          <a href="https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/cgconsig-comite-gestor-das-operacoes-de-credito-consignado/resolucoes/resolucao-no-3-de-25-06-2026.pdf">
+            {t(
+              "Resolution CGCONSIG/MTE 3/2026, article 1",
+              "Resolução CGCONSIG/MTE 3/2026, artigo 1º",
+            )}
           </a>
           {t(
             `. Middle rates, ${percent(clt.middle)} (CLT) and ${percent(personal.middle)} (personal) a month, Central Bank, `,
@@ -760,12 +768,12 @@ function Selic({ t }) {
             </div>
             <p>
               {t(
-                "When it spends more than it collects, the government borrows money and pays interest. If Brazil produced R$100 in a year, the debt would be R$84:",
-                "Quando gasta mais do que arrecada, o governo pega dinheiro emprestado e paga juros. Se o Brasil produzisse R$ 100 em um ano, a dívida seria de R$\u00a084:",
+                "When it spends more than it collects, the government borrows money and pays interest. If Brazil produced R$100 in a year, the debt would be R$83:",
+                "Quando gasta mais do que arrecada, o governo pega dinheiro emprestado e paga juros. Se o Brasil produzisse R$ 100 em um ano, a dívida seria de R$\u00a083:",
               )}
             </p>
             <div className="pib">
-              <i>{t("R$84 of debt", "R$ 84 de dívida")}</i>
+              <i>{t("R$83 of debt", "R$ 83 de dívida")}</i>
             </div>
             <p style={{ margin: "14px 0 0" }}>
               {t(
@@ -814,15 +822,15 @@ function Selic({ t }) {
             "Selic at 13.75% a year in December 2026, ",
             "Selic de 13,75% ao ano em dezembro de 2026, ",
           )}
-          <a href="https://economicnewsbrasil.com.br/2026/12/09/taxa-selic-de-dezembro-2026/">
-            {t("Copom decision", "decisão do Copom")}
+          <a href="https://dadosabertos.bcb.gov.br/dataset/432-taxa-de-juros---meta-selic-definida-pelo-copom">
+            {t("Central Bank, series 432", "Banco Central, série 432")}
           </a>
           {t(
-            ". Debt of 83.7% of GDP in October 2026, Central Bank, via ",
-            ". Dívida de 83,7% do PIB em outubro de 2026, Banco Central, via ",
+            ". Debt of 83.3% of GDP in October 2026 (first released as 83.7%), ",
+            ". Dívida de 83,3% do PIB em outubro de 2026 (na primeira divulgação, 83,7%), ",
           )}
-          <a href="https://18horas.com.br/brasil/divida-bruta-do-governo-geral-avanca-para-837-do-pib-em-outubro-aponta-banco-central/">
-            18 Horas
+          <a href="https://dadosabertos.bcb.gov.br/dataset/13762-divida-bruta-do-governo-geral--pib---metodologia-utilizada-a-partir-de-2008">
+            {t("Central Bank, series 13762", "Banco Central, série 13762")}
           </a>
           {t(
             ". Opinions: government spending, ",
