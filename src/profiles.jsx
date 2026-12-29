@@ -9,7 +9,7 @@ import CA from "../data/CA.json";
 import MX from "../data/MX.json";
 import BR from "../data/BR.json";
 import { revenueGap, procurementScenario } from "./gap.js";
-import { calculate, taxInPrice, time } from "./model.js";
+import { calculate, forState, taxInPrice, time } from "./model.js";
 import {
   Picker,
   Flag,
@@ -93,7 +93,9 @@ export function Personal({ code, profile }) {
 function PersonalCalculator({ code, profile, compare }) {
   const { tr, num, money, url, pt } = useLocale();
 
-  const p = profile.personal,
+  const states = profile.personal.states;
+  const [state, setState] = useState(states && Object.keys(states)[0]);
+  const p = forState(profile.personal, state),
     [gross, G] = useState(p.income),
     [fixed, setFixed] = useState(p.monthly),
     [ratio, setRatio] = useState(p.monthly / p.income),
@@ -136,6 +138,16 @@ function PersonalCalculator({ code, profile, compare }) {
       {compare}
       <div className="split">
         <div className="panel inputs">
+          {states && (
+            <Select
+              label={pt ? "Estado" : "State"}
+              value={state}
+              set={setState}
+              options={Object.fromEntries(
+                Object.entries(states).map(([key, { name }]) => [key, name]),
+              )}
+            />
+          )}
           <NumericField
             currency={currencies[code]}
             label={tr("Annual gross income")}
@@ -198,8 +210,8 @@ function PersonalCalculator({ code, profile, compare }) {
               </p>
               <p>
                 {pt
-                  ? "Este cenário usa a alíquota padrão paulista na parte selecionada dos gastos. A comparação de salários estima vários tributos por categoria e já inclui o ICMS quando aplicável."
-                  : "This scenario uses São Paulo’s standard rate on the selected spending. The salary comparison includes multiple taxes by category, including ICMS where applicable."}
+                  ? `Este cenário usa a alíquota padrão do estado (${p.name}) na parte selecionada dos gastos. A comparação de salários é de São Paulo, estima vários tributos por categoria e já inclui o ICMS quando aplicável.`
+                  : `This scenario uses the standard rate of the state (${p.name}) on the selected spending. The salary comparison is for São Paulo and includes multiple taxes by category, including ICMS where applicable.`}
               </p>
             </details>
           )}

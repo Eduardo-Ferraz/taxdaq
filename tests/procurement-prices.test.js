@@ -140,25 +140,27 @@ test("missing or invalid cutoffs fail closed and unknown stages throw", () => {
   );
 });
 
-test("São Bernardo simvastatin 20 mg is flagged as unusual_price before award while estimates stay reference_only", () => {
+test("São Bernardo simvastatin 20 mg is flagged as unusual_price against its bid-close benchmark while estimates stay reference_only", () => {
   const res = evaluateTender(record, "SBC-2026-70-6");
 
-  // Pre-award blind check: hides R$ 0.1260, expects R$ 0.0582 median from Mauá + Santo André.
-  const pre = res.pre_award_bid_check;
-  assert.equal(pre.status, "flagged");
-  assert.equal(pre.flagged, true);
-  assert.equal(pre.flag_level, "unusual_price");
-  assert.equal(pre.prior_count, 2);
-  assert.equal(pre.expected_median_brl, 0.0582);
-  assert.equal(pre.expected_min_brl, 0.0475);
-  assert.equal(pre.expected_max_brl, 0.0689);
-  assert.equal(pre.ratio_vs_median, 2.1649);
-  assert.equal(pre.ratio_vs_max_prior, 1.8287);
-  assert.equal(pre.ceiling_gap_vs_median_brl, 1047510);
-  assert.equal(pre.ceiling_gap_vs_max_prior_brl, 882195);
+  // Retrospective award check against the benchmark frozen at bid close (2026-03-13):
+  // Mauá + Santo André were already public on PNCP with a R$ 0.0582 median;
+  // PNCP published São Bernardo's R$ 0.1260 winning price on 2026-03-20.
+  const award = res.retrospective_award_check;
+  assert.equal(award.status, "flagged");
+  assert.equal(award.flagged, true);
+  assert.equal(award.flag_level, "unusual_price");
+  assert.equal(award.prior_count, 2);
+  assert.equal(award.expected_median_brl, 0.0582);
+  assert.equal(award.expected_min_brl, 0.0475);
+  assert.equal(award.expected_max_brl, 0.0689);
+  assert.equal(award.ratio_vs_median, 2.1649);
+  assert.equal(award.ratio_vs_max_prior, 1.8287);
+  assert.equal(award.ceiling_gap_vs_median_brl, 1047510);
+  assert.equal(award.ceiling_gap_vs_max_prior_brl, 882195);
 
-  // Pre-publication city estimates report ratio_vs_median for reference without triggering alert levels.
-  const est = res.pre_publication_estimate_check;
+  // Initial city estimates report ratio_vs_median for reference without triggering alert levels.
+  const est = res.publication_estimate_check;
   assert.equal(est.status, "reference_only");
   assert.equal(est.flagged, false);
   assert.equal(est.flag_level, null);
@@ -184,8 +186,8 @@ test("chronological bulk replay has no false alarms on later June 2026 awards", 
   assert.deepEqual(
     rows.map((r) => [
       r.id,
-      r.pre_award_bid_check.status,
-      r.pre_award_bid_check.flag_level,
+      r.retrospective_award_check.status,
+      r.retrospective_award_check.flag_level,
     ]),
     [
       ["MAU-2025-61-2", "insufficient_history", null],
@@ -200,18 +202,18 @@ test("chronological bulk replay has no false alarms on later June 2026 awards", 
   // and their high city estimates remain unflagged (reference_only).
   const rgs = rows.find((r) => r.id === "RGS-2026-17-65");
   const rpi = rows.find((r) => r.id === "RPI-2026-48-29");
-  assert.equal(rgs.pre_award_bid_check.expected_median_brl, 0.0689);
-  assert.equal(rgs.pre_award_bid_check.flagged, false);
-  assert.equal(rgs.pre_award_bid_check.flag_level, null);
-  assert.equal(rgs.pre_publication_estimate_check.status, "reference_only");
-  assert.equal(rgs.pre_publication_estimate_check.flagged, false);
-  assert.equal(rgs.pre_publication_estimate_check.flag_level, null);
-  assert.equal(rpi.pre_award_bid_check.expected_median_brl, 0.0689);
-  assert.equal(rpi.pre_award_bid_check.flagged, false);
-  assert.equal(rpi.pre_award_bid_check.flag_level, null);
-  assert.equal(rpi.pre_publication_estimate_check.status, "reference_only");
-  assert.equal(rpi.pre_publication_estimate_check.flagged, false);
-  assert.equal(rpi.pre_publication_estimate_check.flag_level, null);
+  assert.equal(rgs.retrospective_award_check.expected_median_brl, 0.0689);
+  assert.equal(rgs.retrospective_award_check.flagged, false);
+  assert.equal(rgs.retrospective_award_check.flag_level, null);
+  assert.equal(rgs.publication_estimate_check.status, "reference_only");
+  assert.equal(rgs.publication_estimate_check.flagged, false);
+  assert.equal(rgs.publication_estimate_check.flag_level, null);
+  assert.equal(rpi.retrospective_award_check.expected_median_brl, 0.0689);
+  assert.equal(rpi.retrospective_award_check.flagged, false);
+  assert.equal(rpi.retrospective_award_check.flag_level, null);
+  assert.equal(rpi.publication_estimate_check.status, "reference_only");
+  assert.equal(rpi.publication_estimate_check.flagged, false);
+  assert.equal(rpi.publication_estimate_check.flag_level, null);
 
   // Rio Grande da Serra shows a price ceiling (R$ 21,564) with R$ 0 paid on TCESP.
   assert.equal(rgs.budget_execution.ceiling_total_brl, 21564);
@@ -238,28 +240,28 @@ test("chronological bulk replay has no false alarms on later June 2026 awards", 
 
 test("sensitivity check including Diadema small 2025 lots keeps São Bernardo flagged at look_again", () => {
   const res = evaluateTender(record, "SBC-2026-70-6", { minQuantity: 1 });
-  assert.equal(res.pre_award_bid_check.prior_count, 4);
-  assert.equal(res.pre_award_bid_check.expected_median_brl, 0.06445);
-  assert.equal(res.pre_award_bid_check.flagged, true);
-  assert.equal(res.pre_award_bid_check.flag_level, "look_again");
-  assert.equal(res.pre_award_bid_check.ratio_vs_median, 1.955);
+  assert.equal(res.retrospective_award_check.prior_count, 4);
+  assert.equal(res.retrospective_award_check.expected_median_brl, 0.06445);
+  assert.equal(res.retrospective_award_check.flagged, true);
+  assert.equal(res.retrospective_award_check.flag_level, "look_again");
+  assert.equal(res.retrospective_award_check.ratio_vs_median, 1.955);
 });
 
-test("missing or non-positive prices return missing_price and never pass as ok", () => {
+test("hiding the published winning price returns missing_price and no alert (retrospective check)", () => {
   for (const badPrice of [null, undefined, 0, -0.05]) {
     const mutated = structuredClone(record);
     const sbc = mutated.tenders.find((t) => t.id === "SBC-2026-70-6");
     sbc.estimated_unit_brl = badPrice;
     sbc.winning_unit_brl = badPrice;
     const res = evaluateTender(mutated, "SBC-2026-70-6");
-    assert.equal(res.pre_award_bid_check.status, "missing_price");
-    assert.equal(res.pre_award_bid_check.flagged, null);
-    assert.equal(res.pre_award_bid_check.flag_level, null);
-    assert.equal(res.pre_award_bid_check.ratio_vs_median, null);
-    assert.equal(res.pre_award_bid_check.expected_median_brl, 0.0582);
-    assert.equal(res.pre_publication_estimate_check.status, "missing_price");
-    assert.equal(res.pre_publication_estimate_check.flagged, null);
-    assert.equal(res.pre_publication_estimate_check.flag_level, null);
+    assert.equal(res.retrospective_award_check.status, "missing_price");
+    assert.equal(res.retrospective_award_check.flagged, null);
+    assert.equal(res.retrospective_award_check.flag_level, null);
+    assert.equal(res.retrospective_award_check.ratio_vs_median, null);
+    assert.equal(res.retrospective_award_check.expected_median_brl, 0.0582);
+    assert.equal(res.publication_estimate_check.status, "missing_price");
+    assert.equal(res.publication_estimate_check.flagged, null);
+    assert.equal(res.publication_estimate_check.flag_level, null);
   }
 
   // Peers with zero or undefined winning_unit_brl are excluded from comparables.
@@ -338,34 +340,34 @@ test("two-level winning-bid thresholds use exact scaled integer comparison and r
 
   // 0.9002 has exact ratio 1.4999583... (< 1.5), which rounds to 1.5000 at 4 decimals.
   const below15 = evaluateTender(synthetic, "TARGET-BELOW-15");
-  assert.equal(below15.pre_award_bid_check.expected_median_brl, 0.60015);
-  assert.equal(below15.pre_award_bid_check.ratio_vs_median, 1.5);
-  assert.equal(below15.pre_award_bid_check.flagged, false);
-  assert.equal(below15.pre_award_bid_check.flag_level, null);
-  assert.equal(below15.pre_award_bid_check.status, "ok");
+  assert.equal(below15.retrospective_award_check.expected_median_brl, 0.60015);
+  assert.equal(below15.retrospective_award_check.ratio_vs_median, 1.5);
+  assert.equal(below15.retrospective_award_check.flagged, false);
+  assert.equal(below15.retrospective_award_check.flag_level, null);
+  assert.equal(below15.retrospective_award_check.status, "ok");
 
   // City estimate at 1.5000 (2.4994x) stays reference_only without alert levels.
-  assert.equal(below15.pre_publication_estimate_check.status, "reference_only");
-  assert.equal(below15.pre_publication_estimate_check.flagged, false);
-  assert.equal(below15.pre_publication_estimate_check.flag_level, null);
+  assert.equal(below15.publication_estimate_check.status, "reference_only");
+  assert.equal(below15.publication_estimate_check.flagged, false);
+  assert.equal(below15.publication_estimate_check.flag_level, null);
 
   // 0.9003 exceeds 0.900225 => look_again.
   const lookAgain = evaluateTender(synthetic, "TARGET-LOOK-AGAIN");
-  assert.equal(lookAgain.pre_award_bid_check.status, "flagged");
-  assert.equal(lookAgain.pre_award_bid_check.flagged, true);
-  assert.equal(lookAgain.pre_award_bid_check.flag_level, "look_again");
+  assert.equal(lookAgain.retrospective_award_check.status, "flagged");
+  assert.equal(lookAgain.retrospective_award_check.flagged, true);
+  assert.equal(lookAgain.retrospective_award_check.flag_level, "look_again");
 
   // 1.2002 is strictly below exact 2.0x (1.2003) => stays look_again.
   const below20 = evaluateTender(synthetic, "TARGET-BELOW-20");
-  assert.equal(below20.pre_award_bid_check.status, "flagged");
-  assert.equal(below20.pre_award_bid_check.flagged, true);
-  assert.equal(below20.pre_award_bid_check.flag_level, "look_again");
+  assert.equal(below20.retrospective_award_check.status, "flagged");
+  assert.equal(below20.retrospective_award_check.flagged, true);
+  assert.equal(below20.retrospective_award_check.flag_level, "look_again");
 
   // 1.2003 hits exact 2.0x => unusual_price.
   const unusual = evaluateTender(synthetic, "TARGET-UNUSUAL");
-  assert.equal(unusual.pre_award_bid_check.status, "flagged");
-  assert.equal(unusual.pre_award_bid_check.flagged, true);
-  assert.equal(unusual.pre_award_bid_check.flag_level, "unusual_price");
+  assert.equal(unusual.retrospective_award_check.status, "flagged");
+  assert.equal(unusual.retrospective_award_check.flagged, true);
+  assert.equal(unusual.retrospective_award_check.flag_level, "unusual_price");
 
   // Invalid or inverted thresholds fail fast.
   assert.throws(
@@ -381,13 +383,10 @@ test("two-level winning-bid thresholds use exact scaled integer comparison and r
     /Invalid unusualRatio/,
   );
 
-  // Passing { cutoff } without stage overrides only pre_award_bid_check.
-  const withPreAwardCutoff = evaluateTender(record, "SBC-2026-70-6", {
+  // Passing { cutoff } without stage overrides only retrospective_award_check.
+  const withBidCloseCutoff = evaluateTender(record, "SBC-2026-70-6", {
     cutoff: "2025-12-15T00:00:00",
   });
-  assert.equal(withPreAwardCutoff.pre_award_bid_check.prior_count, 1);
-  assert.equal(
-    withPreAwardCutoff.pre_publication_estimate_check.prior_count,
-    2,
-  );
+  assert.equal(withBidCloseCutoff.retrospective_award_check.prior_count, 1);
+  assert.equal(withBidCloseCutoff.publication_estimate_check.prior_count, 2);
 });

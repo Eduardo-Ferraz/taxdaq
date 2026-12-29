@@ -8,7 +8,7 @@ const isPositivePrice = (value) =>
 const ISO_WITH_TZ =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 const ISO_NAIVE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/;
-const VALID_STAGES = new Set(["pre_award", "pre_publication"]);
+const VALID_STAGES = new Set(["bid_close", "publication"]);
 
 // Parse ISO-8601 timestamps to epoch milliseconds. Naive PNCP timestamps without
 // an offset default to America/Sao_Paulo (-03:00, fixed since Brazil ended DST in 2019).
@@ -45,7 +45,7 @@ export function priorComparables(record, targetId, options = {}) {
   const target = record.tenders.find((t) => t.id === targetId);
   if (!target) throw new Error(`Unknown tender id: ${targetId}`);
 
-  const stage = options.stage ?? "pre_award";
+  const stage = options.stage ?? "bid_close";
   if (!VALID_STAGES.has(stage)) {
     throw new Error(`Unknown stage: ${stage}`);
   }
@@ -53,7 +53,7 @@ export function priorComparables(record, targetId, options = {}) {
   const cutoffRaw =
     options.cutoff !== undefined
       ? options.cutoff
-      : stage === "pre_publication"
+      : stage === "publication"
         ? target.published_at
         : target.bid_close_at;
   const cutoffMs = parseTimestampMs(cutoffRaw);
@@ -87,19 +87,15 @@ export function priorComparables(record, targetId, options = {}) {
     });
 }
 
-// Evaluate one tender blindly before award (and at publication using the
-// city's own pre-auction estimate) without reading future awards.
+// Evaluate one tender's later published winning bid retroactively against a
+// benchmark frozen at bid close (and check the city's initial estimate against
+// comparables frozen at publication) without reading future awards.
 export function evaluateTender(record, targetId, options = {}) {
   const target = record.tenders.find((t) => t.id === targetId);
   if (!target) throw new Error(`Unknown tender id: ${targetId}`);
 
-  const {
-    cutoff,
-    stage,
-    preAwardCutoff,
-    prePublicationCutoff,
-    ...sharedOptions
-  } = options;
+  const { cutoff, stage, bidCloseCutoff, publicationCutoff, ...sharedOptions } =
+    options;
   if (stage !== undefined && !VALID_STAGES.has(stage)) {
     throw new Error(`Unknown stage: ${stage}`);
   }
@@ -126,28 +122,28 @@ export function evaluateTender(record, targetId, options = {}) {
   const flagRatioScaled = Math.round(flagRatio * 10000);
   const unusualRatioScaled = Math.round(unusualRatio * 10000);
 
-  const preAwardOpts = { ...sharedOptions, stage: "pre_award" };
-  if (preAwardCutoff !== undefined) {
-    preAwardOpts.cutoff = preAwardCutoff;
+  const bidCloseOpts = { ...sharedOptions, stage: "bid_close" };
+  if (bidCloseCutoff !== undefined) {
+    bidCloseOpts.cutoff = bidCloseCutoff;
   } else if (
     cutoff !== undefined &&
-    (stage === undefined || stage === "pre_award")
+    (stage === undefined || stage === "bid_close")
   ) {
-    preAwardOpts.cutoff = cutoff;
+    bidCloseOpts.cutoff = cutoff;
   }
 
-  const prePubOpts = { ...sharedOptions, stage: "pre_publication" };
-  if (prePublicationCutoff !== undefined) {
-    prePubOpts.cutoff = prePublicationCutoff;
-  } else if (cutoff !== undefined && stage === "pre_publication") {
-    prePubOpts.cutoff = cutoff;
+  const pubOpts = { ...sharedOptions, stage: "publication" };
+  if (publicationCutoff !== undefined) {
+    pubOpts.cutoff = publicationCutoff;
+  } else if (cutoff !== undefined && stage === "publication") {
+    pubOpts.cutoff = cutoff;
   }
 
-  const priorPreAward = priorComparables(record, targetId, preAwardOpts);
-  const priorPrePub = priorComparables(record, targetId, prePubOpts);
+  const priorAtBidClose = priorComparables(record, targetId, bidCloseOpts);
+  const priorAtPublication = priorComparables(record, targetId, pubOpts);
 
   // Two alert levels (look_again at 1.5x, unusual_price at 2.0x) apply to
-  // pre-award winning bids only; pre-publication estimates stay reference_only.
+  // retrospective winning-bid checks only; city estimates stay reference_only.
   const summarize = (peers, candidatePrice, applyAlertLevels) => {
     const prices = peers.map((p) => micro(p.winning_unit_brl));
     if (prices.length < minPrior) {
@@ -244,13 +240,13 @@ export function evaluateTender(record, targetId, options = {}) {
     lot_scope: target.lot_scope,
     estimated_unit_brl: target.estimated_unit_brl,
     revealed_winning_unit_brl: target.winning_unit_brl,
-    pre_publication_estimate_check: summarize(
-      priorPrePub,
+    publication_estimate_check: summarize(
+      priorAtPublication,
       target.estimated_unit_brl,
       false,
     ),
-    pre_award_bid_check: summarize(
-      priorPreAward,
+    retrospective_award_check: summarize(
+      priorAtBidClose,
       target.winning_unit_brl,
       true,
     ),

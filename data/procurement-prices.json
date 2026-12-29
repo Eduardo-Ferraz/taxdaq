@@ -1,5 +1,5 @@
 {
- "about": "First pre-award procurement price-flag test for Tokens4Humanity Discussion #10. Covers all non-court-order competitive awards for simvastatin 20 mg (Sinvastatina 20 mg) across the seven Grande ABC municipalities in São Paulo, Brazil (2025–2026). No public page uses this file yet.",
+ "about": "First retrospective medicine price comparison against a benchmark frozen at bid close for Tokens4Humanity Discussion #10. Covers all non-court-order competitive awards for simvastatin 20 mg (Sinvastatina 20 mg) across the seven Grande ABC municipalities in São Paulo, Brazil (2025–2026). PNCP publishes winning prices only after award, so this check compares later published awards retroactively against prior comparables available before bid close. No public page uses this file yet.",
  "checked": "2026-12-29",
  "timezone": "America/Sao_Paulo",
  "item": {
@@ -14,7 +14,7 @@
   "min_prior_comparables": 2,
   "flag_ratio_vs_prior_median": 1.5,
   "unusual_ratio_vs_prior_median": 2,
-  "cutoff_note": "Prior comparables require result_published_at strictly before the target cutoff timestamp (published_at for pre-publication estimate checks; bid_close_at for pre-award checks) to prevent hindsight leakage. Two alert levels (1.5x look_again and 2.0x unusual_price) apply to pre-award winning bids only; pre-publication city estimates stay reference_only without alert levels. Naive PNCP timestamps without an explicit offset use America/Sao_Paulo (-03:00)."
+  "cutoff_note": "Prior comparables require result_published_at strictly before the target cutoff timestamp (published_at for city estimate checks; bid_close_at for retrospective winning-bid checks against the benchmark frozen at bid close) to prevent hindsight leakage. Two alert levels (1.5x look_again and 2.0x unusual_price) apply to winning bids only; city estimates stay reference_only without alert levels. Because PNCP publishes winning bids only after award, external PNCP checks are retrospective. Naive PNCP timestamps without an explicit offset use America/Sao_Paulo (-03:00)."
  },
  "sources": {
   "pncp": {
