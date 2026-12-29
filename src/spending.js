@@ -1,4 +1,4 @@
-import { spendingWeights } from "./spending-signals.js";
+import { signalYear, spendingWeights } from "./spending-signals.js";
 export const functions = [
   "General public services",
   "Defense",
@@ -168,7 +168,7 @@ export function spendingToDate({
           y,
           mix.items,
           s.total,
-          record.forecast / base.forecast,
+          gdp[Math.min(y, signalYear)].forecast / base.forecast,
         ),
         total,
       ),
