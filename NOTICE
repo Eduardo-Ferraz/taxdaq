@@ -22,4 +22,6 @@ PISA 2025 mathematics scores come from the OECD via Our World in Data. Program
 review data come from Brazil’s CMAP and the US Government Accountability Office.
 Brazil’s independent counter comparison uses the Impostômetro national
 estimate published by Associação Comercial de São Paulo (ACSP).
+Corruption case records come from the StAR Asset Recovery Watch of the World
+Bank and UNODC and from the official records linked in data/cases.json.
  See /sources for series and methodology.
