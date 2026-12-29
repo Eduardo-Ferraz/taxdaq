@@ -654,8 +654,8 @@ function problem(loan, { t, form, values, brl }) {
         "Tem pagamento com data igual ou anterior ao dia em que você pegou o dinheiro.",
       ),
       covered: t(
-        `The payments cover ${settled} installments, but the contract has ${count}. Check the “Covers” column.`,
-        `Os pagamentos somam ${settled} parcelas, mas o contrato tem ${count}. Confira a coluna “Quitou quantas?”.`,
+        `The payments cover ${settled} installments, but the contract has ${count}. Check “Covers how many?”.`,
+        `Os pagamentos somam ${settled} parcelas, mas o contrato tem ${count}. Confira “Quitou quantas?”.`,
       ),
       next: t(
         "Step 3 is missing: enter the next installment.",
@@ -775,8 +775,8 @@ function Payments({
       </div>
       <p className="small">
         {t(
-          "Paid a different amount or prepaid? Use one row per payment. If one payment settled 3 installments, type 3 in the last column. Paid only interest during the grace period? Type 0.",
-          "Pagou um valor diferente ou adiantou? Use uma linha para cada pagamento. Se um pagamento só quitou 3 parcelas, coloque 3 na última coluna. Pagou só os juros durante a carência? Coloque 0.",
+          "Paid a different amount or prepaid? Use one row per payment. If one payment settled 3 installments, type 3 under “Covers how many?”. Paid only interest during the grace period? Type 0.",
+          "Pagou um valor diferente ou adiantou? Use uma linha para cada pagamento. Se um pagamento só quitou 3 parcelas, coloque 3 em “Quitou quantas?”. Pagou só os juros durante a carência? Coloque 0.",
         )}
       </p>
       <div className="row h">
@@ -788,30 +788,39 @@ function Payments({
       <div id="rows">
         {rows.map((r, i) => (
           <div className="row" key={i}>
-            <input
-              type="date"
-              value={r.date}
-              aria-label={t("Date, row ", "Data, linha ") + (i + 1)}
-              onChange={(e) => edit(i, "date", e.target.value)}
-            />
-            <input
-              inputMode="decimal"
-              value={r.value}
-              aria-label={t("Amount, row ", "Valor, linha ") + (i + 1)}
-              onChange={(e) => edit(i, "value", e.target.value)}
-            />
-            <input
-              inputMode="numeric"
-              value={r.covers}
-              aria-label={
-                t(
-                  "Installments covered, row ",
-                  "Quitou quantas parcelas, linha ",
-                ) +
-                (i + 1)
-              }
-              onChange={(e) => edit(i, "covers", e.target.value)}
-            />
+            <label className="inteira">
+              <span>{t("Payment date", "Dia do pagamento")}</span>
+              <input
+                type="date"
+                value={r.date}
+                aria-label={t("Date, row ", "Data, linha ") + (i + 1)}
+                onChange={(e) => edit(i, "date", e.target.value)}
+              />
+            </label>
+            <label>
+              <span>{t("Amount paid", "Valor pago")}</span>
+              <input
+                inputMode="decimal"
+                value={r.value}
+                aria-label={t("Amount, row ", "Valor, linha ") + (i + 1)}
+                onChange={(e) => edit(i, "value", e.target.value)}
+              />
+            </label>
+            <label>
+              <span>{t("Covers how many?", "Quitou quantas?")}</span>
+              <input
+                inputMode="numeric"
+                value={r.covers}
+                aria-label={
+                  t(
+                    "Installments covered, row ",
+                    "Quitou quantas parcelas, linha ",
+                  ) +
+                  (i + 1)
+                }
+                onChange={(e) => edit(i, "covers", e.target.value)}
+              />
+            </label>
             <button
               type="button"
               className="lite"

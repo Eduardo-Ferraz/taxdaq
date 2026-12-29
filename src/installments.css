@@ -36,6 +36,8 @@
       Arial,
       sans-serif;
     overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
   h1,
   h2,
@@ -401,22 +403,6 @@
   .ps {
     margin: 26px 0 4px;
   }
-  @media (max-width: 600px) {
-    #rows input {
-      font-size: 16px;
-      padding-left: 5px;
-      padding-right: 3px;
-    }
-    #rows input[type="date"] {
-      font-size: 14px;
-      letter-spacing: -0.03em;
-    }
-    #rows input::-webkit-calendar-picker-indicator {
-      margin: 0;
-      padding: 0;
-      width: 14px;
-    }
-  }
   .larga {
     grid-column: 1/-1;
   }
@@ -479,6 +465,41 @@
     max-height: 340px;
     overflow-y: auto;
     padding: 3px;
+  }
+  .row label > span {
+    display: none;
+  }
+  /* On phones each payment is a card. Inputs stay at 16px, because Safari zooms the page on smaller ones. */
+  @media (max-width: 600px) {
+    .row.h {
+      display: none;
+    }
+    #rows {
+      max-height: 460px;
+    }
+    #rows .row {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px;
+      gap: 12px 10px;
+      align-items: end;
+      margin-bottom: 12px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    #rows .inteira {
+      grid-column: 1/-1;
+    }
+    #rows label > span {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+    #rows input {
+      -webkit-appearance: none;
+      appearance: none;
+      padding: 0 14px;
+      text-align: left;
+    }
   }
   .file {
     display: inline-flex;
@@ -671,12 +692,6 @@
   @media (max-width: 440px) {
     .form {
       padding: 16px;
-    }
-    .row {
-      grid-template-columns:
-        minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 0.6fr)
-        40px;
-      gap: 4px;
     }
   }
 
@@ -1619,10 +1634,6 @@
     }
   }
   @media (max-width: 400px) {
-    .row.h {
-      font-size: 12px;
-      letter-spacing: -0.03em;
-    }
     .nomes {
       font-size: 12px;
       letter-spacing: -0.03em;
@@ -1639,13 +1650,11 @@
     flex: none;
   }
   @media (max-width: 340px) {
-    .row {
-      grid-template-columns:
-        minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 0.8fr)
-        34px;
-    }
     .bl {
       font-size: 12px;
+    }
+    .palco em {
+      font-size: 18px;
     }
     .bl strong,
     .solta strong,
