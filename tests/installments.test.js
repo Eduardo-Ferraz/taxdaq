@@ -16,6 +16,7 @@ import {
   savingFrames,
   schedule,
   validContractRate,
+  yearlyCdi,
 } from "../src/installments.js";
 
 const phone = {
@@ -226,6 +227,24 @@ test("Saving the installment reaches the cash price first", () => {
     [0, 7, 13, 30],
   );
   assert.equal(frames.at(-1).paid, 4650);
+});
+
+test("A CDI of zero is honored and only an empty field uses the published rate", () => {
+  const zero = yearlyCdi("0", 0, 13.65);
+  assert.equal(zero, 0);
+  assert.equal(saved(155, 30, zero), 4650);
+  assert.equal(monthsToSave(2000, 155, zero), 13);
+  near(yearlyCdi("", NaN, 13.65), 0.1365, 1e-12);
+  near(yearlyCdi("  ", NaN, 13.65), 0.1365, 1e-12);
+  near(yearlyCdi("10", 10, 13.65), 0.1, 1e-12);
+  assert.equal(yearlyCdi("100", 100, 13.65), 1);
+  for (const [raw, typed] of [
+    ["abc", NaN],
+    ["-1", NaN],
+    ["-1", -1],
+    ["101", 101],
+  ])
+    assert.equal(yearlyCdi(raw, typed, 13.65), null);
 });
 
 test("Break-even rate rises with defaults", () => {

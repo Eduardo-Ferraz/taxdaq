@@ -1,8 +1,9 @@
-/* Layout of Raio-x do empréstimo (https://github.com/jessianedholanda/raio-x-emprestimo, Apache 2.0) in TAXDAQ colors
-   and type. Scoped to its own page. --interest is interest, --saved is money saved, --link is links and focus. */
+/* This page uses its own styles for each element. */
+/* Layout adapted from https://github.com/jessianedholanda/raio-x-emprestimo (Apache 2.0), with TAXDAQ's colors and type. */
+/* Scoped to its own page. --interest is interest, --saved is money saved, --link is links and focus. */
 .raiox.raiox {
-  /* Drop the site-wide element styles inside this page. */
-  :where(:not(svg, svg *)) {
+  /* Drop the site-wide element styles inside this page, except in TAXDAQ's dropdowns. */
+  :where(:not(svg, svg *, .select, .select *)) {
     all: revert;
   }
 
@@ -137,7 +138,6 @@
     font-size: 16px;
   }
   input,
-  select,
   button {
     font:
       500 16px Inter,
@@ -146,8 +146,7 @@
     min-height: 52px;
     border-radius: 12px;
   }
-  input:not([type="radio"], [type="checkbox"], [type="file"]),
-  select {
+  input:not([type="radio"], [type="checkbox"], [type="file"]) {
     width: 100%;
     padding: 8px 10px;
     border: 1px solid var(--line);
@@ -313,23 +312,65 @@
     gap: 8px;
   }
   .g8 input,
-  .g8 select,
   .g input {
     height: 56px;
     margin: 0 !important;
     padding: 0 16px !important;
     font-size: 16px;
   }
-  select {
-    -webkit-appearance: none;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23a1a7b0' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E") !important;
-    background-repeat: no-repeat !important;
-    background-position: right 14px center !important;
-    text-overflow: ellipsis;
+  /* The shared dropdown at the size of the other fields in this form. */
+  .select {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 8px;
+    height: 100%;
   }
-  .g8 select {
-    padding-right: 36px !important;
+  .select label {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    margin: 0;
+    color: var(--ink);
+  }
+  .select .ic {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+  .select-trigger {
+    height: 56px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    background: var(--campo);
+    color: var(--ink);
+    box-shadow: none;
+    font-weight: 500;
+  }
+  .dropdown {
+    min-width: 100%;
+  }
+  [aria-invalid="true"] {
+    border-color: var(--link) !important;
+  }
+  .brasil {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: fit-content;
+    max-width: calc(100% - 32px);
+    margin: 20px auto 0;
+    font-size: 15px;
+  }
+  .brasil .flag {
+    flex: none;
+    width: 22px;
+    height: 16px;
+    border-radius: 3px;
+  }
+  #cdi-error {
+    color: var(--ink);
   }
   @media (max-width: 900px) {
     .g8 {

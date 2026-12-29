@@ -200,6 +200,12 @@ export function installmentDays({ price, total, salary }) {
   return { cashDays, totalDays, extraDays: Math.max(0, totalDays - cashDays) };
 }
 
+// The CDI typed in the form, as a yearly rate. Only an empty field uses the published one. Null means invalid.
+export function yearlyCdi(raw, typed, published) {
+  if (!String(raw ?? "").trim()) return published / 100;
+  return typed >= 0 && typed <= 100 ? typed / 100 : null;
+}
+
 // Month-end deposits at 100% of the CDI, after Brazil's 22.5% to 15% income tax on the yield.
 export function saved(deposit, months, cdi) {
   const i = (1 + cdi) ** (1 / 12) - 1;

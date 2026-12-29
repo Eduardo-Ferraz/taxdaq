@@ -63,6 +63,7 @@ async function check() {
           "National debt",
           "My Taxes",
           "Calculator",
+          "Loans",
           "Countries",
           "Efficiency",
           "Sources",

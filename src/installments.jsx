@@ -12,7 +12,9 @@ import {
   saved,
   savingFrames,
   validContractRate,
+  yearlyCdi,
 } from "./installments.js";
+import { Flag, Select } from "./common.jsx";
 import { InterestReasons } from "./interest-reasons.jsx";
 import rates from "../data/loan-rates.json" with { type: "json" };
 
@@ -83,6 +85,10 @@ const Field = ({ icon, label, children, className }) => (
     </span>
     {children}
   </label>
+);
+// TAXDAQ's dropdown with the icon this form uses beside each label.
+const Choice = ({ icon, ...props }) => (
+  <Select {...props} icon={<Icon id={icon} />} />
 );
 export function Source({ children }) {
   const { pt } = useLocale();
@@ -176,6 +182,15 @@ export function Installments() {
   }, []);
   return (
     <div className="raiox">
+      <p className="brasil">
+        <Flag code="BR" />
+        <span>
+          <strong>{pt ? "Só para o Brasil." : "Brazil only."}</strong>{" "}
+          {pt
+            ? "Esta calculadora usa reais (R$), bancos e regras do Brasil."
+            : "This calculator uses Brazilian reais (R$), banks and rules."}
+        </span>
+      </p>
       <nav aria-label={pt ? "Abas" : "Views"}>
         <a href="#loan" aria-current={why ? undefined : "page"}>
           <Icon id="calc" />
@@ -297,15 +312,6 @@ function Calculator() {
       {...extra}
     />
   );
-  const select = (key, options) => (
-    <select value={form[key]} onChange={(e) => change(key, e.target.value)}>
-      {options.map(([value, name]) => (
-        <option key={value} value={value}>
-          {name}
-        </option>
-      ))}
-    </select>
-  );
   const financed = ["home", "vehicle"].includes(form.type);
   const context = {
     ...locale,
@@ -315,6 +321,7 @@ function Calculator() {
     loan,
     cost,
     contractRate,
+    cdi: yearlyCdi(form.cdi, values.cdi, rates.cdi),
     refused: asked && contractRate === null,
     box,
     plain,
@@ -350,26 +357,32 @@ function Calculator() {
                 </p>
               )}
               <div className="g8">
-                <Field
+                <Choice
                   icon="papel"
                   label={t("Type of loan", "Tipo de empréstimo")}
-                >
-                  {select("type", loanTypes(t))}
-                </Field>
-                <Field icon="predio" label={t("Bank", "Banco")}>
-                  {select("bank", [
+                  value={form.type}
+                  set={(v) => change("type", v)}
+                  options={Object.fromEntries(loanTypes(t))}
+                />
+                <Choice
+                  icon="predio"
+                  label={t("Bank", "Banco")}
+                  value={form.bank}
+                  set={(v) => change("bank", v)}
+                  options={Object.fromEntries([
                     ...banks.map((b) => [b, b]),
                     ["", t("Another bank", "Outro banco")],
                   ])}
-                </Field>
-                <Field
+                />
+                <Choice
                   icon="sacola"
                   label={t(
                     "What was the money for?",
                     "Para que foi o dinheiro?",
                   )}
-                >
-                  {select("use", [
+                  value={form.use}
+                  set={(v) => change("use", v)}
+                  options={Object.fromEntries([
                     ["phone", t("Phone", "Celular")],
                     ["tv", t("TV or appliance", "TV ou eletrodoméstico")],
                     ["motorcycle", t("Motorcycle", "Moto")],
@@ -380,7 +393,7 @@ function Calculator() {
                     ["bill", t("Bill or other debt", "Conta ou outra dívida")],
                     ["something", t("Something else", "Outra coisa")],
                   ])}
-                </Field>
+                />
                 <Field
                   icon="moedas"
                   label={
@@ -398,15 +411,15 @@ function Calculator() {
                   {box("count", "numeric")}
                 </Field>
                 {!custom && (
-                  <Field
+                  <Choice
                     icon="espera"
                     label={t(
                       "When is the first one due?",
                       "Quando vence a 1ª?",
                     )}
-                  >
-                    {select(
-                      "first",
+                    value={form.first}
+                    set={(v) => change("first", v)}
+                    options={Object.fromEntries(
                       Array.from({ length: 18 }, (_, i) => [
                         String(i + 1),
                         pt
@@ -418,16 +431,17 @@ function Calculator() {
                             : "1 month later",
                       ]),
                     )}
-                  </Field>
+                  />
                 )}
-                <Field
+                <Choice
                   icon="iguais"
                   label={t(
                     "How are the installments?",
                     "Como são as parcelas?",
                   )}
-                >
-                  {select("kind", [
+                  value={form.kind}
+                  set={(v) => change("kind", v)}
+                  options={Object.fromEntries([
                     ["equal", t("Always the same", "Sempre iguais")],
                     ["falling", t("Lower every month", "Diminuem todo mês")],
                     [
@@ -435,7 +449,7 @@ function Calculator() {
                       t("They changed or I prepaid", "Mudaram ou antecipei"),
                     ],
                   ])}
-                </Field>
+                />
                 {!custom && (
                   <>
                     <Field
@@ -460,31 +474,33 @@ function Calculator() {
                       {box("paid", "numeric")}
                     </Field>
                     {form.first !== "1" && (
-                      <Field
-                        icon="porcento"
-                        className="larga"
-                        label={t(
-                          "What do you pay before the first one?",
-                          "O que você paga antes da 1ª parcela?",
-                        )}
-                      >
-                        {select("grace", [
-                          [
-                            "added",
-                            t(
-                              "Nothing, interest joins the debt",
-                              "Nada, os juros entram na dívida",
-                            ),
-                          ],
-                          [
-                            "paid",
-                            t(
-                              "Only the interest, every month",
-                              "Só os juros, todo mês",
-                            ),
-                          ],
-                        ])}
-                      </Field>
+                      <div className="larga">
+                        <Choice
+                          icon="porcento"
+                          label={t(
+                            "What do you pay before the first one?",
+                            "O que você paga antes da 1ª parcela?",
+                          )}
+                          value={form.grace}
+                          set={(v) => change("grace", v)}
+                          options={Object.fromEntries([
+                            [
+                              "added",
+                              t(
+                                "Nothing, interest joins the debt",
+                                "Nada, os juros entram na dívida",
+                              ),
+                            ],
+                            [
+                              "paid",
+                              t(
+                                "Only the interest, every month",
+                                "Só os juros, todo mês",
+                              ),
+                            ],
+                          ])}
+                        />
+                      </div>
                     )}
                   </>
                 )}
@@ -1505,17 +1521,14 @@ function Goods({ t, num, brl, cost }) {
   );
 }
 
-const cdiOf = (values) =>
-  Math.min(100, values.cdi > 0 ? values.cdi : rates.cdi) / 100;
-
-function Growth({ t, brl, percent, values, cost }) {
-  const cdi = cdiOf(values);
+// "cdi" is null when the field has an invalid entry. Nothing that depends on it is shown then.
+function Growth({ t, brl, percent, cdi, cost }) {
   const points = [0, 3, 6, 9, 12].map((m) => [
     m,
     100 * (1 + cost.rate) ** m,
-    100 * (1 + cdi) ** (m / 12),
+    ...(cdi === null ? [] : [100 * (1 + cdi) ** (m / 12)]),
   ]);
-  const top = Math.max(points[4][1], points[4][2]);
+  const top = Math.max(...points[4].slice(1));
   return (
     <section className="band">
       <div className="in">
@@ -1536,10 +1549,12 @@ function Growth({ t, brl, percent, values, cost }) {
             <i />
             {t("Your debt, paying nothing", "Sua dívida, sem pagar nada")}
           </span>
-          <span>
-            <i />
-            {t("The same money in savings", "O mesmo dinheiro na caixinha")}
-          </span>
+          {cdi !== null && (
+            <span>
+              <i />
+              {t("The same money in savings", "O mesmo dinheiro na caixinha")}
+            </span>
+          )}
         </div>
         <div className="cresce">
           {points.map(([m, ...pair]) => (
@@ -1572,16 +1587,14 @@ function Growth({ t, brl, percent, values, cost }) {
   );
 }
 
-function savingPlan({ form, values, loan, cost }) {
-  const cdi = cdiOf(values),
-    average =
-      form.kind === "equal" ? values.installment : cost.total / loan.count;
+function savingPlan({ form, values, loan, cost, cdi }) {
+  const average =
+    form.kind === "equal" ? values.installment : cost.total / loan.count;
   const deposit = values.deposit > 0 ? values.deposit : average;
   return {
-    cdi,
     average,
     deposit,
-    months: monthsToSave(loan.principal, deposit, cdi),
+    months: cdi === null ? null : monthsToSave(loan.principal, deposit, cdi),
     term: Math.max(
       loan.count,
       Math.round(Math.max(...[...loan.paid, ...loan.due].map((c) => c.t))),
@@ -1590,8 +1603,8 @@ function savingPlan({ form, values, loan, cost }) {
   };
 }
 function Saving(context) {
-  const { t, brl, span, box, form, loan, cost } = context;
-  const { cdi, average, deposit, months, term, urgent } = savingPlan(context);
+  const { t, brl, span, box, form, loan, cost, cdi, plain } = context;
+  const { average, deposit, months, term, urgent } = savingPlan(context);
   const home = form.use === "home",
     vehicle = ["car", "motorcycle"].includes(form.use);
   const frames =
@@ -1649,46 +1662,56 @@ function Saving(context) {
     <section className="band paper">
       <div className="in">
         <h2>
-          {!months
+          {cdi === null
             ? t(
-                "At this amount, saving up would take too long",
-                "Guardando esse valor, demoraria demais para juntar",
+                "Correct the CDI to see how long saving takes",
+                "Corrija o CDI para ver em quanto tempo você junta",
               )
-            : urgent
+            : !months
               ? t(
-                  "Couldn’t wait? Then look ahead to next time",
-                  "Não dava para esperar? Então olhe para a próxima vez",
+                  "At this amount, saving up would take too long",
+                  "Guardando esse valor, demoraria demais para juntar",
                 )
-              : t(
-                  `Saving ${brl(deposit)} a month, you would have it all in ${span(months)}`,
-                  `Guardando ${brl(deposit)} por mês, você juntava tudo em ${span(months)}`,
-                )}
+              : urgent
+                ? t(
+                    "Couldn’t wait? Then look ahead to next time",
+                    "Não dava para esperar? Então olhe para a próxima vez",
+                  )
+                : t(
+                    `Saving ${brl(deposit)} a month, you would have it all in ${span(months)}`,
+                    `Guardando ${brl(deposit)} por mês, você juntava tudo em ${span(months)}`,
+                  )}
         </h2>
         <p style={{ margin: "10px 0 20px" }}>
-          {!months
+          {cdi === null
             ? t(
-                "Try a higher monthly amount.",
-                "Tente aumentar o valor guardado por mês.",
+                "The CDI field is just below.",
+                "O campo do CDI está logo abaixo.",
               )
-            : urgent
+            : !months
               ? t(
-                  `In an emergency, comparing with savings is unfair: you needed the money right away. A reserve helps. Saving ${brl(deposit)} a month after paying this off, in ${span(months)} you would have ${P} for the next squeeze.`,
-                  `Em emergência, comparar com investimento não é justo: você precisava do dinheiro na hora. O que ajuda é ter reserva. Guardando ${brl(deposit)} por mês depois de quitar, em ${span(months)} você teria ${P} para o próximo aperto.`,
+                  "Try a higher monthly amount.",
+                  "Tente aumentar o valor guardado por mês.",
                 )
-              : home
+              : urgent
                 ? t(
-                    "But a home is different: while you save, you pay rent, and the price may rise. Use this only as a reference. A larger down payment and prepaying when you can usually help.",
-                    "Mas casa é diferente: enquanto junta, você paga aluguel, e o imóvel pode subir de preço. Use só como referência. O que costuma ajudar é dar uma entrada maior e amortizar quando sobrar dinheiro.",
+                    `In an emergency, comparing with savings is unfair: you needed the money right away. A reserve helps. Saving ${brl(deposit)} a month after paying this off, in ${span(months)} you would have ${P} for the next squeeze.`,
+                    `Em emergência, comparar com investimento não é justo: você precisava do dinheiro na hora. O que ajuda é ter reserva. Guardando ${brl(deposit)} por mês depois de quitar, em ${span(months)} você teria ${P} para o próximo aperto.`,
                   )
-                : vehicle
+                : home
                   ? t(
-                      "That is the amount financed, owing nothing to anyone. If you needed the vehicle to work, the math changes: the income it brings also counts.",
-                      "Seria o valor financiado, sem dever nada a ninguém. Se você precisava do veículo para trabalhar, a conta muda: a renda que ele traz também entra.",
+                      "But a home is different: while you save, you pay rent, and the price may rise. Use this only as a reference. A larger down payment and prepaying when you can usually help.",
+                      "Mas casa é diferente: enquanto junta, você paga aluguel, e o imóvel pode subir de preço. Use só como referência. O que costuma ajudar é dar uma entrada maior e amortizar quando sobrar dinheiro.",
                     )
-                  : t(
-                      `That is the cash price, owing nothing to anyone. Keep saving for ${span(term)}, the length of the loan, and you would have about ${brl(saved(deposit, term, cdi))}.`,
-                      `Era o preço à vista, sem dever nada a ninguém. E se continuasse guardando por ${span(term)}, o prazo do empréstimo, teria cerca de ${brl(saved(deposit, term, cdi))} na caixinha.`,
-                    )}
+                  : vehicle
+                    ? t(
+                        "That is the amount financed, owing nothing to anyone. If you needed the vehicle to work, the math changes: the income it brings also counts.",
+                        "Seria o valor financiado, sem dever nada a ninguém. Se você precisava do veículo para trabalhar, a conta muda: a renda que ele traz também entra.",
+                      )
+                    : t(
+                        `That is the cash price, owing nothing to anyone. Keep saving for ${span(term)}, the length of the loan, and you would have about ${brl(saved(deposit, term, cdi))}.`,
+                        `Era o preço à vista, sem dever nada a ninguém. E se continuasse guardando por ${span(term)}, o prazo do empréstimo, teria cerca de ${brl(saved(deposit, term, cdi))} na caixinha.`,
+                      )}
         </p>
         <div className="hist" id="jb" ref={steps.ref} hidden={!f}>
           {f && (
@@ -1776,9 +1799,21 @@ function Saving(context) {
             icon="porcento"
             label={t("CDI per year (%)", "CDI ao ano (%)")}
           >
-            {box("cdi")}
+            {box("cdi", "decimal", {
+              placeholder: plain(rates.cdi),
+              "aria-invalid": cdi === null || undefined,
+              "aria-describedby": cdi === null ? "cdi-error" : undefined,
+            })}
           </Field>
         </div>
+        {cdi === null && (
+          <p className="small" id="cdi-error" role="alert">
+            {t(
+              `Type the CDI as a yearly percentage from 0 to 100, or leave it blank to use ${plain(rates.cdi)}%.`,
+              `Digite o CDI como porcentagem ao ano, de 0 a 100, ou deixe em branco para usar ${plain(rates.cdi)}%.`,
+            )}
+          </p>
+        )}
         <p className="small">
           {t(
             "Want to try another amount? Type it under “Save per month”. If you leave it blank, your installment is used.",
@@ -1936,32 +1971,37 @@ function Compare(context) {
 }
 
 function Next(context) {
-  const { t, percent, form, values, cost } = context;
+  const { t, percent, form, cost } = context;
   // Prepaying saves interest at the contract rate, because tax and fees were already charged.
-  const cdi = (1 + cdiOf(values)) ** (1 / 12) - 1,
+  const cdi = (1 + (context.cdi ?? 0)) ** (1 / 12) - 1,
     rate = context.contractRate ?? cost.rate,
     debt = percent(rate),
     savings = percent(cdi);
   const advice =
-    cost.remaining <= 0.005
+    cost.remaining <= 0.005 && context.cdi !== null
       ? t(
           `This debt is over. The installment can now become a reserve: savings yield about ${savings} a month before tax.`,
           `Essa dívida acabou. Agora a parcela pode virar reserva: a caixinha rende cerca de ${savings} ao mês antes do imposto.`,
         )
-      : form.type === "home"
+      : context.cdi === null
         ? t(
-            `Your debt costs ${debt} a month, plus the TR. Savings yield ${savings}, before tax. The two are close. Have an emergency reserve first. When prepaying, shortening the term usually cuts more interest than lowering the installment.`,
-            `Sua dívida custa ${debt} ao mês, mais a TR. A caixinha rende ${savings}, antes do imposto. As duas ficam perto. Tenha primeiro um dinheiro para emergência. Se for amortizar, reduzir o prazo costuma cortar mais juros do que reduzir a parcela.`,
+            "Correct the CDI above to compare your debt with savings.",
+            "Corrija o CDI acima para comparar sua dívida com a caixinha.",
           )
-        : rate > cdi
+        : form.type === "home"
           ? t(
-              `Your debt grows ${debt} a month. Savings yield ${savings}, before tax. Prepaying usually beats investing, as long as you keep some money for emergencies.`,
-              `Sua dívida cresce ${debt} ao mês. A caixinha rende ${savings}, antes do imposto. Antecipar parcela costuma valer mais do que investir, desde que você mantenha um dinheiro para emergência.`,
+              `Your debt costs ${debt} a month, plus the TR. Savings yield ${savings}, before tax. The two are close. Have an emergency reserve first. When prepaying, shortening the term usually cuts more interest than lowering the installment.`,
+              `Sua dívida custa ${debt} ao mês, mais a TR. A caixinha rende ${savings}, antes do imposto. As duas ficam perto. Tenha primeiro um dinheiro para emergência. Se for amortizar, reduzir o prazo costuma cortar mais juros do que reduzir a parcela.`,
             )
-          : t(
-              `Your debt costs ${debt} a month and savings yield ${savings}, before tax. The difference is small or favors saving. There is no rush to prepay.`,
-              `Sua dívida custa ${debt} ao mês e a caixinha rende ${savings}, antes do imposto. A diferença é pequena ou a favor de guardar. Não há pressa para antecipar.`,
-            );
+          : rate > cdi
+            ? t(
+                `Your debt grows ${debt} a month. Savings yield ${savings}, before tax. Prepaying usually beats investing, as long as you keep some money for emergencies.`,
+                `Sua dívida cresce ${debt} ao mês. A caixinha rende ${savings}, antes do imposto. Antecipar parcela costuma valer mais do que investir, desde que você mantenha um dinheiro para emergência.`,
+              )
+            : t(
+                `Your debt costs ${debt} a month and savings yield ${savings}, before tax. The difference is small or favors saving. There is no rush to prepay.`,
+                `Sua dívida custa ${debt} ao mês e a caixinha rende ${savings}, antes do imposto. A diferença é pequena ou a favor de guardar. Não há pressa para antecipar.`,
+              );
   return (
     <section className="band paper">
       <div className="in">

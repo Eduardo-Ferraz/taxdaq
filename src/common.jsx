@@ -42,6 +42,7 @@ export function Select({
   set,
   options,
   label,
+  icon,
   language = false,
   onOpen,
 }) {
@@ -159,7 +160,12 @@ export function Select({
   }, [cursor]);
   return (
     <div ref={root} className={language ? "language-select" : "select"}>
-      {!language && <label htmlFor={id}>{label}</label>}
+      {!language && (
+        <label htmlFor={id}>
+          {icon}
+          {label}
+        </label>
+      )}
       <button
         id={id}
         type="button"
