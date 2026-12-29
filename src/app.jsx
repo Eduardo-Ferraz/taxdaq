@@ -23,6 +23,7 @@ import { Countries, Correlation, Efficiency } from "./explore.jsx";
 import { Debt } from "./debt.jsx";
 import { PublicOutcomes } from "./public-outcomes.jsx";
 import { SalaryComparison } from "./salary.jsx";
+import { Installments } from "./installments.jsx";
 export const nav = {
   "/": "Clock",
   "/debt": "National debt",
@@ -37,6 +38,7 @@ export const pages = {
   "/": Clock,
   "/my-taxes": Personal,
   "/salary": SalaryComparison,
+  "/installments": Installments,
   "/spending": Spending,
   "/debt": Debt,
   "/countries": Countries,
@@ -55,6 +57,7 @@ export const routeNames = {
   "/efficiency": "Government efficiency",
   "/public-outcomes": "Public Outcomes",
   "/hidden-tax": "Hidden tax calculator",
+  "/installments": "Interest in work days",
 };
 export const directory = Object.fromEntries(codes.map((k) => [link(k), k]));
 export const restricted = ["/hidden-tax"];
@@ -305,6 +308,7 @@ function Shell({
         <div className="footer-links">
           <a href={href("/salary")}>{tr("Calculator")}</a>
           <a href={href("/hidden-tax")}>{tr("Hidden taxes")}</a>
+          <a href={href("/installments")}>{tr("Interest in work days")}</a>
           <a href={href("/efficiency")}>{tr("Government efficiency")}</a>
           <a href={href("/public-outcomes")}>{tr("Public Outcomes")}</a>
           <a href={href("/sources")}>{tr("Method & sources")}</a>
