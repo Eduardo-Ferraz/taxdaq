@@ -48,19 +48,22 @@ Of total revenue, R$3,794,740 million is the 2024 gross tax measure in the 2025 
 
 ## Household scenario for 2026
 
-A São Paulo private-sector employee earns twelve equal gross payments, with no dependents, investment income or separate thirteenth salary. This is a scenario for regular wages, not an individualized return.
+A private-sector employee in São Paulo or Espírito Santo earns twelve equal gross payments, with no dependents, investment income or separate thirteenth salary. This is a scenario for regular wages, not an individualized return.
 
 - Apply the [simplified deduction](https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/preenchimento/regimes/regimes-de-tributacao/) of 20% of gross, capped at R$17,640, in place of itemized deductions. Do not separately deduct employee contributions in this regime.
 - Apply the [annual IRPF schedule](https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026) to the reduced base. Marginal rates are 0%, 7.5%, 15%, 22.5% and 27.5% with thresholds in the country file. The calculator uses Receita’s fixed offsets for each band.
 - Apply [Law 15,270](https://planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm) on gross eligible annual earnings. Relief is capped at tax due. Through R$60,000 the maximum reduction is R$2,694.15. Above that and below R$88,200, subtract 9.5575% of gross from R$8,429.73. Relief ends at R$88,200. The generic credit field is zero because the relief is income-dependent.
 - Apply the [INSS employee brackets](https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal/tabela-de-contribuicao-mensal) separately to gross wages. Multiplying the monthly bands by twelve assumes level pay. No employer contributions, contribution top-ups, separate vacation payments or tax-minimum calculations on nonwage income are included.
 - For the selected expense share, the São Paulo scenario uses only ordinary ICMS. [State law 6,374](https://www.al.sp.gov.br/repositorio/legislacao/lei/1989/alteracao-lei-6374-01.03.1989.html), articles 33 and 34, and the [state’s tax-base ruling](https://legislacao.fazenda.sp.gov.br/Paginas/RC5141_2015.aspx) establish the inclusive convention. A rate of 18% on final price becomes 18/82 in a tax-exclusive calculator. The initial 60% share is adjustable and makes no claim about typical consumption.
+- Espírito Santo can be selected instead. The state treasury’s [consolidated law 7,000](https://sefaz.es.gov.br/media/Legisla%C3%A7%C3%A3o/Destaques/document-send-php-7.pdf), read on 28 December 2026 with amendments through July 2026, sets 17% in article 20, I, a, and includes the tax in its own base in article 11, § 1, I. That is 17/83 in a tax-exclusive calculator. A rise to 19.5% in law 11,981 was [announced as revoked](https://sefaz.es.gov.br/Noticia/governo-do-estado-vai-revogar-aumento-da-aliquota-de-icms-que-entraria-em-vigor-em-2024) before its 2024 start, and law 12,020 of 22 December 2023 revoked it. Only this rate changes with the state. The product examples and the salary comparison remain São Paulo scenarios.
 
-| Annual gross | IRPF after reduction | INSS before monthly rounding | ICMS at 62.5% of gross spent and 60% taxable |
-|---|---:|---:|---:|
-| R$60,000 | R$0 | R$6,018.17 | R$4,050 |
-| R$72,000 | R$3,387.01 | R$7,698.17 | R$4,860 |
-| R$96,000 | R$10,644.34 | R$11,058.17 | R$6,480 |
+The two ICMS columns use 62.5% of gross spent and 60% of it taxable.
+
+| Annual gross | IRPF after reduction | INSS before monthly rounding | ICMS, São Paulo | ICMS, Espírito Santo |
+|---|---:|---:|---:|---:|
+| R$60,000 | R$0 | R$6,018.17 | R$4,050 | R$3,825 |
+| R$72,000 | R$3,387.01 | R$7,698.17 | R$4,860 | R$4,590 |
+| R$96,000 | R$10,644.34 | R$11,058.17 | R$6,480 | R$6,120 |
 
 The [IBPT 2026 study](https://ibpt.org.br/brasileiro-trabalha-150-dias-por-ano-apenas-para-pagar-impostos-aponta-estudo-do-ibpt/) estimates 41.10% of annual income across income, property and consumption taxes, equivalent to 150 days out of 365. The personal calculator shows that study as an independent benchmark. The example uses IRPF, INSS and ICMS. It excludes IPTU and IPVA. Adding the entire IBPT burden to the personal estimate would double count overlapping taxes.
 
