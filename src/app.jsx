@@ -29,6 +29,7 @@ export const nav = {
   "/debt": "National debt",
   "/my-taxes": "My Taxes",
   "/salary": "Calculator",
+  "/installments": "Loans",
   "/countries": "Countries",
   "/correlation": "Efficiency",
   "/sources": "Sources",
@@ -57,7 +58,7 @@ export const routeNames = {
   "/efficiency": "Government efficiency",
   "/public-outcomes": "Public Outcomes",
   "/hidden-tax": "Hidden tax calculator",
-  "/installments": "Interest in work days",
+  "/installments": "Loan X-ray",
 };
 export const directory = Object.fromEntries(codes.map((k) => [link(k), k]));
 export const restricted = ["/hidden-tax"];
@@ -263,7 +264,13 @@ function Shell({
         </div>
       </header>
       <Ticker clocks={feeds.clocks} now={now} />
-      <main className={"wrap " + (section === "/" ? "home" : "page")}>
+      <main
+        className={
+          section === "/installments"
+            ? undefined
+            : "wrap " + (section === "/" ? "home" : "page")
+        }
+      >
         {active === "/sources" && (
           <div className="source-tabs" role="group" aria-label={tr("Sources")}>
             {["/sources", "/history"].map((item) => (
@@ -308,7 +315,7 @@ function Shell({
         <div className="footer-links">
           <a href={href("/salary")}>{tr("Calculator")}</a>
           <a href={href("/hidden-tax")}>{tr("Hidden taxes")}</a>
-          <a href={href("/installments")}>{tr("Interest in work days")}</a>
+          <a href={href("/installments")}>{tr("Loan X-ray")}</a>
           <a href={href("/efficiency")}>{tr("Government efficiency")}</a>
           <a href={href("/public-outcomes")}>{tr("Public Outcomes")}</a>
           <a href={href("/sources")}>{tr("Method & sources")}</a>

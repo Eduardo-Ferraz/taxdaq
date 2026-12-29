@@ -2,8 +2,12 @@ TAXDAQ · Tokens4Humanity
 Source code licensed under Apache 2.0. The visualization and statistics in
 src/babel.js and the percentile approach in src/model.js adapt the Babel project
 (https://github.com/Tokens4Humanity/babel, Apache 2.0).
-Font, flag and map licenses are in licenses/. Natural Earth map data are public domain.
+Font, icon, flag and map licenses are in licenses/. Natural Earth map data are public domain.
 The Roman coin image is original AI-generated illustrative artwork.
+
+The loan calculator (src/installments.*, src/interest-reasons.jsx, scripts/loan-rates.py)
+adapts Raio-x do empréstimo (https://github.com/jessianedholanda/raio-x-emprestimo,
+Apache 2.0). Most of its icons are Phosphor Icons (MIT).
 
 Third-party research data retain their source terms. See data/sources.json,
 data/{US,CA,MX,BR}.json and research/ for sources, scopes and transformations.

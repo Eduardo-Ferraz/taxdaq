@@ -1,47 +1,213 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
+  addMonths,
+  breakEven,
   installmentDays,
+  loanCost,
   MINIMUM_NET,
   MINIMUM_WAGE,
+  monthlyRate,
+  monthsToSave,
+  readLoan,
+  saved,
+  savingFrames,
+  schedule,
 } from "../src/installments.js";
 
-const example = {
-  price: 2000,
+const phone = {
+  kind: "equal",
+  principal: 2000,
   count: 30,
   installment: 155,
-  salary: MINIMUM_NET,
+  paid: 12,
+  first: 1,
 };
+const near = (a, b, tolerance) =>
+  assert.ok(Math.abs(a - b) <= tolerance, a + " is not near " + b);
+const equal = (n, v, first = 1) =>
+  Array.from({ length: n }, (_, i) => ({ t: i + first, v }));
+const monthly = (annual) => ((1 + annual / 100) ** (1 / 12) - 1) * 100;
 
-test("default pay is the minimum wage after INSS", () => {
-  assert.ok(Math.abs(MINIMUM_WAGE * 0.925 - MINIMUM_NET) < 0.01);
-});
-
-test("example in calendar days", () => {
-  assert.deepEqual(installmentDays(example), {
-    total: 4650,
-    interest: 2650,
+test("R$2,000 example: cost, split and days of pay", () => {
+  const loan = readLoan(phone),
+    cost = loanCost(loan.principal, loan.paid, loan.due);
+  assert.equal(cost.total, 4650);
+  assert.equal(cost.interest, 2650);
+  assert.equal(cost.paid, 1860);
+  assert.equal(Math.round(cost.paid - cost.interestPaid), 397);
+  const days = { price: 2000, total: cost.total, salary: MINIMUM_NET };
+  assert.deepEqual(installmentDays(days), {
     cashDays: 38,
     totalDays: 88,
     extraDays: 50,
   });
+  assert.equal(installmentDays({ ...days, salary: 3000 }).extraDays, 27);
+  assert.equal(installmentDays({ ...days, total: 2000 }).extraDays, 0);
+  assert.equal(installmentDays({ ...days, salary: NaN }), null);
+  near(MINIMUM_WAGE * 0.925, MINIMUM_NET, 0.01);
 });
 
-test("a higher salary needs fewer days", () => {
-  assert.equal(installmentDays({ ...example, salary: 3000 }).extraDays, 27);
+// Published total effective cost (CET), % a month. Sources are in the original project's README.
+for (const [name, principal, n, v, cet] of [
+  ["personal, Aro", 500, 4, 176.97, 15.52],
+  ["vehicle, BYD illustration", 95405.6, 48, 3191.84, monthly(28.74)],
+  ["INSS payroll, Agibank", 2332.08, 96, 53.27, monthly(25.99)],
+  ["civil servant payroll, Inter", 20000, 96, 408.17, 1.57],
+  ["private payroll, 48 installments", 5000, 48, 318.61, 5.98],
+  ["mortgage, Caixa, fixed", 350000, 360, 3425.45, monthly(12.44)],
+])
+  test("Published rate is reproduced: " + name, () =>
+    near(monthlyRate(principal, equal(n, v)) * 100, cet, 0.05),
+  );
+
+test("Known gaps against published rates stay visible", () => {
+  near(monthlyRate(4108.96, equal(18, 430.75, 4)) * 100, 5.54, 0.01); // published 5.83
+  near(monthlyRate(1000, equal(6, 237.91)) * 100, 11.22, 0.01); // published 13.10
 });
 
-test("installments without interest add no days", () => {
-  const free = installmentDays({ ...example, count: 10, installment: 200 });
-  assert.equal(free.extraDays, 0);
+test("Interest paid never exceeds the amount paid", () => {
+  const loan = equal(48, 318.61);
+  for (let k = 0; k <= 48; k++) {
+    const r = loanCost(5000, loan.slice(0, k), loan.slice(k));
+    assert.ok(r.interestPaid <= r.paid + 1e-9);
+  }
 });
 
-test("invalid input gives no result", () => {
-  for (const bad of [
-    { price: 0 },
-    { salary: 0 },
-    { count: 2.5 },
-    { installment: NaN },
+test("Schedules recover a known rate through grace periods", () => {
+  const i = 0.0095,
+    principal = 350000,
+    count = 360;
+  for (const kind of ["falling", "equal"])
+    for (const interestOnly of [true, false])
+      for (const grace of [0, 1, 6, 17]) {
+        let debt = principal;
+        const flows = [];
+        for (let m = 0; m < grace; m++) {
+          if (!interestOnly) debt *= 1 + i;
+          flows.push(interestOnly ? debt * i : 0);
+        }
+        const start = debt;
+        for (let x = 0; x < count; x++) {
+          const v =
+            kind === "falling"
+              ? start / count + debt * i
+              : (start * i) / (1 - (1 + i) ** -count);
+          debt = debt * (1 + i) - v;
+          flows.push(v);
+        }
+        near(debt, 0, 0.01);
+        for (const paid of [0, 1, 60, 359]) {
+          const p = schedule({
+            kind,
+            principal,
+            count,
+            installment: flows[grace + Math.max(1, paid) - 1],
+            paid,
+            grace,
+            interestOnly,
+          });
+          near(p.rate, i, 1e-7);
+          near(
+            monthlyRate(principal, [...p.grace, ...p.installments]),
+            i,
+            1e-7,
+          );
+        }
+      }
+});
+
+test("Payments typed one by one match the regular schedule", () => {
+  const rows = Array.from({ length: 12 }, () => ({ value: 155, covers: 1 }));
+  const custom = { ...phone, kind: "custom", rows };
+  const a = readLoan(phone),
+    b = readLoan(custom);
+  near(
+    loanCost(2000, a.paid, a.due).rate,
+    loanCost(2000, b.paid, b.due).rate,
+    1e-9,
+  );
+  const dated = readLoan({
+    ...custom,
+    start: "2026-01-31",
+    rows: rows.map((r, i) => ({ ...r, date: addMonths("2026-01-31", i + 1) })),
+  });
+  assert.equal(dated.due.length, 18);
+  near(loanCost(2000, dated.paid, dated.due).rate, 0.0671, 0.003);
+  assert.equal(addMonths("2026-01-31", 1), "2026-02-28");
+  assert.equal(addMonths("2026-11-30", 3), "2027-02-28");
+});
+
+test("Invalid forms name the field to fix", () => {
+  const row = { value: 155, covers: 1 };
+  for (const [change, error] of [
+    [{ principal: NaN }, "principal"],
+    [{ count: 0 }, "count"],
+    [{ installment: NaN }, "installment"],
+    [{ paid: 31 }, "paid"],
+    [{ installment: 60 }, "low"],
+    [{ kind: "falling", installment: 60 }, "falling"],
+    [{ kind: "custom", rows: [] }, "rows"],
+    [{ kind: "custom", rows: [{ ...row, covers: 31 }] }, "covered"],
+    [{ kind: "custom", rows: [{ ...row, covers: 3 }] }, "next"],
+    [
+      {
+        kind: "custom",
+        start: "2026-02-01",
+        rows: [{ ...row, date: "2026-01-01" }],
+      },
+      "dates",
+    ],
   ])
-    assert.equal(installmentDays({ ...example, ...bad }), null);
+    assert.equal(readLoan({ ...phone, ...change }).error, error);
+});
+
+test("Saving the installment reaches the cash price first", () => {
+  const months = monthsToSave(2000, 155, 0.1365);
+  assert.equal(months, 13);
+  assert.ok(saved(155, months, 0.1365) >= 2000);
+  assert.equal(monthsToSave(2000, 0, 0.1365), null);
+  const { paid, due } = readLoan(phone),
+    flows = [...paid, ...due],
+    { rate, total } = loanCost(2000, paid, due);
+  const frames = savingFrames({
+    principal: 2000,
+    deposit: 155,
+    months,
+    term: 30,
+    cdi: 0.1365,
+    rate,
+    flows,
+    total,
+  });
+  near(frames[0].debt, 2000, 0.01);
+  assert.deepEqual(
+    frames.map((f) => f.t),
+    [0, 7, 13, 30],
+  );
+  assert.equal(frames.at(-1).paid, 4650);
+});
+
+test("Break-even rate rises with defaults", () => {
+  near(breakEven(0.1375, 0), 0.1375, 1e-12);
+  near(breakEven(0.1375, 2), 0.2409, 0.0001);
+});
+
+test("Bundled Central Bank rates are complete and plausible", () => {
+  const { cdi, loans } = JSON.parse(readFileSync("data/loan-rates.json"));
+  assert.ok(cdi > 1 && cdi < 40);
+  assert.deepEqual(Object.keys(loans).sort(), [
+    "home",
+    "inss",
+    "personal",
+    "private",
+    "public",
+    "vehicle",
+  ]);
+  for (const { middle, banks, period } of Object.values(loans)) {
+    assert.ok(middle > 0 && period.length);
+    assert.ok(Object.keys(banks).length >= 5);
+    for (const v of Object.values(banks)) assert.ok(v > 0 && v < 30);
+  }
 });

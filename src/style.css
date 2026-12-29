@@ -4821,25 +4821,3 @@ body:has(.sal-audit[open]) {
     gap: 8px;
   }
 }
-
-.installments { max-width: 760px; margin: auto; }
-.installments h1 { font-size: clamp(30px, 6vw, 52px); line-height: 1.08; margin-bottom: 14px; }
-.installments .lead { font-size: 19px; color: var(--dim); margin-bottom: 26px; }
-.installment-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.installment-form label { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; font-size: 13px; color: var(--dim); }
-.installment-form input { width: 100%; background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; font-size: 18px; }
-.installments .hint { font-size: 12.5px; color: var(--dim); margin-top: 12px; line-height: 1.5; }
-.days-verdict { margin: 34px 0 20px; }
-.days-verdict strong { display: block; font-size: clamp(64px, 18vw, 128px); line-height: 1; color: var(--red); letter-spacing: -3px; }
-.days-verdict span { font-size: clamp(20px, 4vw, 28px); font-weight: 650; }
-.installments .days-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 30px; text-align: center; }
-.installments .days-compare > div { display: flex; flex-direction: column; justify-content: flex-end; }
-.installments .days-total { font-size: clamp(26px, 6vw, 40px); margin-bottom: 8px; }
-.installments .days-total small { display: block; font-size: 14px; }
-.installments .days-bar { border-bottom: 2px solid var(--rule); margin-bottom: 8px; }
-.installments .days-seg { display: flex; flex-direction: column; justify-content: center; align-items: center; background: #5d6b82; padding: 6px; line-height: 1.25; }
-.installments .days-seg:first-child { border-radius: 10px 10px 0 0; }
-.installments .days-seg.interest { background: #c73d52; border-bottom: 3px solid var(--bg); }
-.installments .days-seg b { font-size: clamp(21px, 6vw, 32px); }
-.installments .days-seg em { font-style: normal; font-weight: 600; font-size: 13.5px; }
-.installments .days-compare small { color: var(--dim); }
