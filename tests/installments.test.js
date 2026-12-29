@@ -10,10 +10,12 @@ import {
   MINIMUM_WAGE,
   monthlyRate,
   monthsToSave,
+  payoff,
   readLoan,
   saved,
   savingFrames,
   schedule,
+  validContractRate,
 } from "../src/installments.js";
 
 const phone = {
@@ -73,6 +75,43 @@ test("Interest paid never exceeds the amount paid", () => {
     const r = loanCost(5000, loan.slice(0, k), loan.slice(k));
     assert.ok(r.interestPaid <= r.paid + 1e-9);
   }
+});
+
+// R$5,000 received, with the IOF tax added to the debt. Reported by @Eduardo-Ferraz in the review of PR 16.
+test("Payoff at the contract rate matches the review of PR 16", () => {
+  for (const [rate, count, installment, paid, low, rule] of [
+    [0.0675, 24, 439.63, 6, 4392, 4503],
+    [0.035, 48, 223.73, 12, 4419, 4540],
+    [0.0182, 96, 114.35, 24, 4444, 4568],
+  ]) {
+    const loan = readLoan({
+      ...phone,
+      principal: 5000,
+      count,
+      installment,
+      paid,
+    });
+    const cost = loanCost(5000, loan.paid, loan.due);
+    near(cost.balance, low, 1);
+    near(payoff(loan.due, cost.last, rate), rule, 1);
+    assert.ok(validContractRate(rate, cost.rate));
+  }
+});
+
+test("Payoff during an unpaid grace period is counted on the first due date", () => {
+  const loan = readLoan({ ...phone, paid: 0, first: 4 }),
+    cost = loanCost(2000, loan.paid, loan.due);
+  near(payoff(loan.due, 4, cost.rate), 2000 * (1 + cost.rate) ** 4, 0.01);
+  assert.ok(
+    payoff(loan.due, 4, cost.rate - 0.005) > 2000 * (1 + cost.rate) ** 4,
+  );
+});
+
+test("A contract rate above the full cost of the loan is refused", () => {
+  assert.ok(validContractRate(0.0182, 0.0181)); // rounding
+  assert.ok(validContractRate(0, 0.02));
+  for (const typed of [0.0216, 0.24, NaN, -0.01])
+    assert.equal(validContractRate(typed, 0.0192), false);
 });
 
 test("Schedules recover a known rate through grace periods", () => {

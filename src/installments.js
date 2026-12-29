@@ -24,11 +24,20 @@ export function monthlyRate(principal, flows) {
   return (low + high) / 2;
 }
 
+// What is still due, discounted at a monthly rate to month "at".
+export const payoff = (due, at, rate) =>
+  due.reduce((s, c) => s + c.v / (1 + rate) ** (c.t - at), 0);
+
+// The rate found from the money received includes tax and fees, so the contract's rate cannot be higher.
+// The margin of 0.05 points covers rounding in the contract and in the installments.
+export const validContractRate = (rate, effective) =>
+  rate >= 0 && rate <= effective + 0.0005;
+
 export function loanCost(principal, paid, due) {
   const rate = monthlyRate(principal, [...paid, ...due]);
   if (rate === null) return null;
   const last = paid.reduce((m, c) => Math.max(m, c.t), 0);
-  const balance = due.reduce((s, c) => s + c.v / (1 + rate) ** (c.t - last), 0);
+  const balance = payoff(due, last, rate);
   const paidTotal = sum(paid),
     total = paidTotal + sum(due);
   return {
@@ -38,6 +47,7 @@ export function loanCost(principal, paid, due) {
     total,
     interest: total - principal,
     remaining: total - paidTotal,
+    last,
     balance,
     interestPaid: Math.min(
       paidTotal,

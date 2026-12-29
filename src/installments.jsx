@@ -7,15 +7,19 @@ import {
   MINIMUM_NET,
   monthsToSave,
   paymentHistory,
+  payoff,
   readLoan,
   saved,
   savingFrames,
+  validContractRate,
 } from "./installments.js";
 import { InterestReasons } from "./interest-reasons.jsx";
 import rates from "../data/loan-rates.json" with { type: "json" };
 
 export const OPEN_DATA =
   "https://dadosabertos.bcb.gov.br/dataset/taxas-de-juros-de-operacoes-de-credito";
+const PAYOFF_RULE =
+  "https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20CMN&numero=5004";
 const CDI_SOURCE = "https://www.boaconta.com.br/rendimento/nubank/caixinha/";
 const banks = [
   "Caixa",
@@ -57,6 +61,12 @@ export function readAmount(raw, pt) {
   const v = pt ? parseReal(digits) : parseEnglishAmount(digits);
   return typeof v === "number" ? v * (thousand ? 1000 : 1) : NaN;
 }
+
+// A rate has no thousands, so "1.825" and "1,825" both mean 1.825 in either language.
+export const readRate = (raw) => {
+  const text = String(raw ?? "").replace(/[\s%]/g, "");
+  return /^\d+([.,]\d*)?$/.test(text) ? Number(text.replace(",", ".")) : NaN;
+};
 
 export function Icon({ id, className = "", box = "0 0 256 256" }) {
   return (
@@ -206,6 +216,7 @@ function Calculator() {
       count: "30",
       installment: "155",
       paid: "12",
+      contract: "",
       next: "",
       deposit: "",
       cdi: plain(rates.cdi),
@@ -250,6 +261,11 @@ function Calculator() {
   const cost = loan.error
     ? null
     : loanCost(loan.principal, loan.paid, loan.due);
+  // Housing is left out: its installments carry monthly insurance and the debt follows the TR.
+  const asked = form.type !== "home" && form.contract.trim() !== "",
+    contract = readRate(form.contract) / 100;
+  const contractRate =
+    asked && cost && validContractRate(contract, cost.rate) ? contract : null;
 
   function change(key, value) {
     const next = { ...form, [key]: value };
@@ -298,6 +314,8 @@ function Calculator() {
     values,
     loan,
     cost,
+    contractRate,
+    refused: asked && contractRate === null,
     box,
     plain,
     brl: (v, d = 0) => locale.money(v, "BRL", d),
@@ -469,6 +487,20 @@ function Calculator() {
                       </Field>
                     )}
                   </>
+                )}
+                {form.type !== "home" && (
+                  <Field
+                    icon="porcento"
+                    className="larga"
+                    label={t(
+                      "Monthly interest rate in the contract, not the CET (optional)",
+                      "Juros ao mês no contrato, sem ser o CET (opcional)",
+                    )}
+                  >
+                    {box("contract", "decimal", {
+                      placeholder: t("E.g. 1.82", "Ex.: 1,82"),
+                    })}
+                  </Field>
                 )}
               </div>
               <p className="small">
@@ -941,7 +973,8 @@ function Towers({ t, brl, form, loan, cost, side }) {
 }
 
 function Cost(context) {
-  const { t, brl, percent, span, form, values, loan, cost } = context;
+  const { t, brl, percent, span, form, loan, cost } = context;
+  const { contractRate, refused } = context;
   const [copied, setCopied] = useState(false),
     side = useRef(null);
   const { principal } = loan,
@@ -1007,9 +1040,11 @@ function Cost(context) {
                   `São ${brl(interest)} a mais do que você pegou.`,
                 );
   const waiting = !cost.paid && loan.due[0]?.t > 1.5;
-  const owed = waiting
-    ? principal * (1 + cost.rate) ** loan.due[0].t
-    : cost.balance;
+  const owed = payoff(
+    loan.due,
+    waiting ? loan.due[0].t : cost.last,
+    contractRate ?? cost.rate,
+  );
   const plan = savingPlan(context);
   async function copy() {
     const lines = [
@@ -1112,6 +1147,30 @@ function Cost(context) {
                   </span>
                   <b>{brl(owed)}</b>
                 </div>
+                {refused && (
+                  <p>
+                    {t(
+                      `The contract rate you typed was not used. It has to be the monthly rate, and it cannot be higher than ${percent(cost.rate)}, the full cost of this loan per month.`,
+                      `A taxa do contrato que você digitou não foi usada. Ela precisa ser a taxa ao mês e não pode passar de ${percent(cost.rate)}, o custo total deste empréstimo por mês.`,
+                    )}
+                  </p>
+                )}
+                <p>
+                  {form.type === "home"
+                    ? t(
+                        "Ask the bank for the exact amount: the TR and insurance change it.",
+                        "Peça o valor exato ao banco: a TR e o seguro mudam essa conta.",
+                      )
+                    : contractRate !== null
+                      ? t(
+                          `Uses the contract rate you typed, ${percent(contractRate)} a month. Ask the bank for the exact amount.`,
+                          `Usa a taxa do contrato que você digitou, ${percent(contractRate)} ao mês. Peça o valor exato ao banco.`,
+                        )
+                      : t(
+                          "The bank may ask for a few percent more, because tax, fees and insurance added to the loan are not discounted. For a closer number, type the contract rate in the form. Ask the bank for the exact amount.",
+                          "O banco pode pedir um pouco mais, porque imposto, tarifas e seguro somados ao empréstimo não entram no desconto. Para chegar mais perto, coloque a taxa do contrato no formulário. Peça o valor exato ao banco.",
+                        )}
+                </p>
                 {waiting && (
                   <p>
                     {t(
@@ -1878,8 +1937,10 @@ function Compare(context) {
 
 function Next(context) {
   const { t, percent, form, values, cost } = context;
+  // Prepaying saves interest at the contract rate, because tax and fees were already charged.
   const cdi = (1 + cdiOf(values)) ** (1 / 12) - 1,
-    debt = percent(cost.rate),
+    rate = context.contractRate ?? cost.rate,
+    debt = percent(rate),
     savings = percent(cdi);
   const advice =
     cost.remaining <= 0.005
@@ -1892,7 +1953,7 @@ function Next(context) {
             `Your debt costs ${debt} a month, plus the TR. Savings yield ${savings}, before tax. The two are close. Have an emergency reserve first. When prepaying, shortening the term usually cuts more interest than lowering the installment.`,
             `Sua dívida custa ${debt} ao mês, mais a TR. A caixinha rende ${savings}, antes do imposto. As duas ficam perto. Tenha primeiro um dinheiro para emergência. Se for amortizar, reduzir o prazo costuma cortar mais juros do que reduzir a parcela.`,
           )
-        : cost.rate > cdi
+        : rate > cdi
           ? t(
               `Your debt grows ${debt} a month. Savings yield ${savings}, before tax. Prepaying usually beats investing, as long as you keep some money for emergencies.`,
               `Sua dívida cresce ${debt} ao mês. A caixinha rende ${savings}, antes do imposto. Antecipar parcela costuma valer mais do que investir, desde que você mantenha um dinheiro para emergência.`,
@@ -1974,8 +2035,18 @@ function Next(context) {
           </p>
           <p>
             {t(
-              "The payoff amount is an estimate on the date of the last payment. The official number is the bank’s.",
-              "O valor para quitar é uma estimativa na data do último pagamento. O número oficial é o do banco.",
+              "The payoff amount is an estimate on the date of the last payment. The official number is the bank’s, in the credit description document (Documento Descritivo do Crédito). In fixed-rate loans, banks must discount the installments at the contract rate (",
+              "O valor para quitar é uma estimativa na data do último pagamento. O número oficial é o do banco, no Documento Descritivo do Crédito. Em empréstimos com taxa fixa, o banco deve descontar as parcelas pela taxa do contrato (",
+            )}
+            <a href={PAYOFF_RULE}>
+              {t(
+                "Resolution CMN 5,004/2022, articles 4 and 7",
+                "Resolução CMN 5.004/2022, artigos 4º e 7º",
+              )}
+            </a>
+            {t(
+              "). Without that rate, the page uses the full cost, which includes tax and fees, so the estimate may run low. If insurance is charged inside each installment, the estimate with the contract rate may run high. Store credit outside the Central Bank’s supervision may follow other rules.",
+              "). Sem essa taxa, a página usa o custo total, que inclui imposto e tarifas, e a estimativa pode ficar abaixo do valor real. Se houver seguro cobrado dentro de cada parcela, a estimativa com a taxa do contrato pode ficar acima. Crediário de loja fora da supervisão do Banco Central pode seguir outras regras.",
             )}
           </p>
           <p>
