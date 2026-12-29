@@ -20,6 +20,8 @@ Outlook, IMF Quarterly National Economic Accounts, IBGE SIDRA table 1846,
 and the national and World Bank sources linked in src/supplements.js.
 PISA 2025 mathematics scores come from the OECD via Our World in Data. Program
 review data come from Brazil’s CMAP and the US Government Accountability Office.
+Vote records come from the Clerk of the US House of Representatives and the
+open data of Brazil’s Câmara dos Deputados.
 Brazil’s independent counter comparison uses the Impostômetro national
 estimate published by Associação Comercial de São Paulo (ACSP).
  See /sources for series and methodology.

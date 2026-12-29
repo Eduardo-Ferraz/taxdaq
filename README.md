@@ -32,7 +32,7 @@ For the 2026 release, 182 clocks have IMF nominal GDP forecasts. Seven additiona
 
 The initial extract covers 189 clocks. 141 have OECD category detail. Missing values are separate from reported zeroes. International indicators cover 1990 through 2025 where available. Comparative rankings use same-year pairs, unweighted Pearson correlation and adjustable peer percentiles. The profiles cover selected historical changes and local tax scenarios. They are educational and cannot determine individual liabilities.
 
-- [US](research/US.md) · [Canada](research/CA.md) · [Mexico](research/MX.md) · [Brazil](research/BR.md) · [Public Outcomes](research/public-outcomes.md)
+- [US](research/US.md) · [Canada](research/CA.md) · [Mexico](research/MX.md) · [Brazil](research/BR.md) · [Public Outcomes](research/public-outcomes.md) · [Votes on taxes](research/votes.md)
 - [Data sources and assumptions](https://taxdaq.org/sources) · [Series URLs](data/sources.json)
 - [Search the site](https://taxdaq.org/sitemap) · [Crawler sitemap](https://taxdaq.org/sitemap.xml)
 
