@@ -24,4 +24,6 @@ Vote records come from the Clerk of the US House of Representatives and the
 open data of Brazil’s Câmara dos Deputados.
 Brazil’s independent counter comparison uses the Impostômetro national
 estimate published by Associação Comercial de São Paulo (ACSP).
+Corruption case records come from the StAR Asset Recovery Watch of the World
+Bank and UNODC and from the official records linked in data/cases.json.
  See /sources for series and methodology.
