@@ -95,3 +95,14 @@ The flags would be worth another look if, on other years, they raised AUC over s
 The donations cross counts only a donation made in the company's own name in 2014. A donation by an owner, by another company of the same group, or in another year is not seen. 15 of the companies appear only as the original donor of money that a party or a committee passed on, and are not counted as donors. None of them was later sanctioned.
 
 The registers are published again every day, and the portal offers only the current copy. A later run reads a later copy, so its counts will differ a little. The script writes no company name or number.
+
+## Reproduction on 29 December 2026
+
+A second run using the register downloads below reproduced the main result. Among 26,378 companies, 102 were later sanctioned under the Anti-Corruption Law. AUC was 0.763 for size alone and 0.751 with the tender flags. The donation check also found 629 donors, five of whom were later sanctioned.
+
+The broader count of companies with any entry in either register was 925 in this run and 924 in the original analysis. For that secondary outcome, AUC was 0.742 for size alone and 0.759 with the flags. Keep the download date and file hashes with each run so that changes in the source files can be identified.
+
+| Register archive    | SHA-256                                                            |
+| ------------------- | ------------------------------------------------------------------ |
+| `ceis-20261229.zip` | `3787b204e2cba2bb6fba857be2a56bd001c34f3ce7e1756f7ffcbed86fdd65ba` |
+| `cnep-20261229.zip` | `3cd4a0c4b7c57ad26248b1b1abb69d615f195e39158db2c171114c9a1f86346d` |

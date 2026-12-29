@@ -40,7 +40,7 @@ City-wide averages hide one clear difference: São Bernardo's primary schools ar
 
 - **Gap holds across 2025 (with Reading widening in matched pairs):** Across all **45 baseline pairs**, the 2023 gap is `+0.32` IDEB / `+13.48` Math / `+7.91` Reading. Comparing the **exact same 40 pairs** scored in both years, São Bernardo beat Santo André in **`31 of 40` pairs on IDEB (`78%`)**, **`34 of 40` on Mathematics (`85%`)**, and **`32 of 40` on Reading (`80%`)** in 2025: the Math lead held (`+12.02` → `+13.96`, within resampling variation) while the Reading lead widened (`+6.18` → `+10.74`).
 - **Robust to matching method and weighting:** The 2025 gap holds under optimal minimum-weight bipartite matching, reversed matching (`SBC → SA`), student-weighted means, and paired statistical tests (`p < 0.001` across IDEB, Math, and Reading).
-- **Not caused by Santo André's 2022 school handover:** Santo André municipalized ~17 state primary schools in 2022 (primary schools jumped from `50` to `67`). Restricting matching to **municipal schools with a published 2019 IDEB (`28` baseline pairs, `25` scored in 2025)** leaves the 2025 gap even wider (**`+0.44` IDEB, `+14.59` Math, `+12.60` Reading**).
+- **The gap persists among schools with scores from before the 2022 handover:** Santo André municipalized ~17 state primary schools in 2022 (primary schools jumped from `50` to `67`). Restricting matching to **municipal schools with a published 2019 IDEB (`28` baseline pairs, `25` scored in 2025)** leaves the 2025 gap even wider (**`+0.44` IDEB, `+14.59` Math, `+12.60` Reading**). This comparison cannot isolate the effect of the handover.
 
 ## Institutional clues where to look next (not proof of cause)
 
