@@ -22,7 +22,14 @@ export const OPEN_DATA =
   "https://dadosabertos.bcb.gov.br/dataset/taxas-de-juros-de-operacoes-de-credito";
 const PAYOFF_RULE =
   "https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20CMN&numero=5004";
-const CDI_SOURCE = "https://www.boaconta.com.br/rendimento/nubank/caixinha/";
+const CDI_SOURCE =
+  "https://api.bcb.gov.br/dados/serie/bcdata.sgs.4389/dados/ultimos/5?formato=json";
+const SAVINGS_BOX = "https://nubank.com.br/nu/caixinhas";
+// Fuel and cooking gas come from the same weekly report.
+const FUEL =
+  "https://www.gov.br/anp/pt-br/assuntos/precos-e-defesa-da-concorrencia/precos/arq-sintese-semanal/2026/sintese-precos-51.pdf";
+const GAS = 116.06,
+  TANK = 6.45 * 50;
 const banks = [
   "Caixa",
   "Banco do Brasil",
@@ -43,6 +50,7 @@ const banks = [
   "Banrisul",
   "Sicredi",
 ];
+// Simple mean of the 27 capitals in Dieese's November 2026 report.
 const FOOD = 849.43;
 const numeric = [
   "principal",
@@ -662,6 +670,12 @@ function problem(loan, { t, form, values, brl }) {
         "Falta o passo 3: coloque o valor da próxima parcela.",
       ),
     }[error] ??
+    (loan.principal < [...loan.paid, ...loan.due].reduce((s, c) => s + c.v, 0)
+      ? t(
+          "The interest is too high to calculate. Check the amounts.",
+          "O juro ficou alto demais para calcular. Confira os valores.",
+        )
+      : null) ??
     t(
       "The installments add up to less than you received. Check the amounts.",
       "As parcelas somam menos do que você recebeu. Confira os valores.",
@@ -1284,7 +1298,7 @@ function Days({ t, num, brl, box, form, values, loan, cost }) {
         {days(n)}
       </b>
       <em>
-        {t("working", "trabalhando")}
+        {t("of pay", "de salário")}
         <br />
         {text}
       </em>
@@ -1295,8 +1309,8 @@ function Days({ t, num, brl, box, form, values, loan, cost }) {
       <div className="in">
         <h2>
           {t(
-            `How many days do you work to pay for ${thing[0]}?`,
-            `Quantos dias você trabalha para pagar ${thing[1]}?`,
+            `How many days of pay does ${thing[0]} take?`,
+            `Quantos dias de salário custa ${thing[1]}?`,
           )}
         </h2>
         <label className="sal">
@@ -1328,7 +1342,7 @@ function Days({ t, num, brl, box, form, values, loan, cost }) {
                 <b className="tot">
                   {days(result.totalDays)}
                   <small style={{ display: "block" }}>
-                    {t("working in total", "trabalhando no total")}
+                    {t("of pay in total", "de salário no total")}
                   </small>
                 </b>
                 <div className="bar">
@@ -1353,13 +1367,13 @@ function Days({ t, num, brl, box, form, values, loan, cost }) {
             <p id="df">
               {result.extraDays
                 ? t(
-                    "more work, only because of interest.",
-                    "a mais de trabalho, só por causa dos juros.",
+                    "of pay, only because of interest.",
+                    "de salário a mais, só por causa dos juros.",
                   )
                 : cost.interest >= 0.5
                   ? t(
-                      "more. Here, interest is less than a day of work.",
-                      "a mais. Aqui os juros não chegam a um dia de trabalho.",
+                      "more. Here, interest is less than half a day of pay.",
+                      "a mais. Aqui os juros não chegam a meio dia de salário.",
                     )
                   : t(
                       "more. There is no interest here.",
@@ -1385,7 +1399,7 @@ function Days({ t, num, brl, box, form, values, loan, cost }) {
             "Calendar days: 12 salaries divided by 365, without the 13th salary. Interest includes fees and insurance in the installment. No inflation or pay raises. 2027 minimum wage: ",
             "Dias corridos: 12 salários divididos por 365, sem o 13º. Os juros incluem tarifas e seguros que vêm na parcela. Valores sem inflação nem reajuste de salário. Mínimo de 2027: ",
           )}
-          <a href="https://portaldalegislacao.presidencia.gov.br/ccivil_03/_ato2023-2026/2026/decreto/d13219.htm">
+          <a href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/decreto/d13219.htm">
             {t("Decree 13,219", "Decreto 13.219")}
           </a>
           .
@@ -1437,13 +1451,13 @@ function Goods({ t, num, brl, cost }) {
         ],
     [
       "bomba",
-      322.5,
+      TANK,
       t("full tank of gasoline", "tanque cheio de gasolina"),
       t("full tanks of gasoline", "tanques cheios de gasolina"),
     ],
     [
       "botijao",
-      115.62,
+      GAS,
       t("cooking gas cylinder", "botijão de gás"),
       t("cooking gas cylinders", "botijões de gás"),
     ],
@@ -1491,34 +1505,33 @@ function Goods({ t, num, brl, cost }) {
           ))}
         </div>
         <Source>
-          {t("cooking gas, ", "gás, ")}
-          <a href="https://sobralemrevista.com.br/2026/12/18/botijao-de-gas-tera-aumento-de-icms-a-partir-de-fevereiro-de-2027/">
-            {t("ANP, December 6 to 12, 2026", "ANP, 6 a 12/12/2026")}
-          </a>
           {t(
-            ". Gasoline at R$6.45, 50-liter tank, ",
-            ". Gasolina a R$ 6,45, tanque de 50 litros, ",
+            "cooking gas at R$116.06 and gasoline at R$6.45, 50-liter tank, ",
+            "gás a R$ 116,06 e gasolina a R$ 6,45, tanque de 50 litros, ",
           )}
-          <a href="https://jcam.com.br/noticias/gasolina-cai-015-na-semana-e-custa-em-media-r-645-nos-postos-diz-a-anp/">
+          <a href={FUEL}>
             {t("ANP, December 13 to 19, 2026", "ANP, 13 a 19/12/2026")}
           </a>
           {t(
-            ". Month of food, basic items for one adult, 27-capital average, ",
-            ". Mês de comida, alimentos básicos para um adulto, média de 27 capitais, ",
+            ". Month of food, basic items for one adult, ",
+            ". Mês de comida, alimentos básicos para um adulto, ",
           )}
-          <a href="https://distribuidorasdealimentos.com.br/cesta-basica-brasil">
+          <a href="https://www.dieese.org.br/analisecestabasica/2026/202611cestabasica.pdf">
             {t("Dieese, November 2026", "Dieese, novembro de 2026")}
           </a>
           {t(
-            " (not a supermarket’s ready-made basket). Car, Fiat Mobi or Renault Kwid on sale, ",
-            " (não é a cesta pronta do mercado). Carro, Fiat Mobi ou Renault Kwid em promoção, ",
+            " (our average of the 27 capitals, not a supermarket’s ready-made basket). Car, Fiat Mobi or Renault Kwid on sale in December 2026, via ",
+            " (média nossa das 27 capitais, não é a cesta pronta do mercado). Carro, Fiat Mobi ou Renault Kwid em promoção em dezembro de 2026, via ",
           )}
           <a href="https://www.tnh1.com.br/noticia/nid/carros-mais-baratos-do-brasil-custam-ainda-menos-em-dezembro-veja-lista/">
-            {t("December 2026", "dezembro de 2026")}
+            TNH1
           </a>
-          {t(". Motorcycle, ", ". Moto, ")}
+          {t(
+            ". Motorcycle, CG 160 Start, Fipe table of December 2026, via ",
+            ". Moto, CG 160 Start, Tabela Fipe de dezembro de 2026, via ",
+          )}
           <a href="https://theriders.com.br/honda-cg-160-2027-veja-quanto-custa-cada-versao-e-o-que-mudou-na-linha/">
-            {t("Fipe table, December 2026", "Tabela Fipe, dezembro de 2026")}
+            The Riders
           </a>
           {t(
             ". TV and fridge: approximate online prices, December 2026.",
@@ -1589,7 +1602,7 @@ function Growth({ t, brl, percent, cdi, cost }) {
             "the debt rate comes from the numbers you typed. Savings at 100% of the CDI, 13.65% a year in December 2026, before tax (",
             "a taxa da dívida é calculada com os números que você preencheu. Caixinha a 100% do CDI, de 13,65% ao ano em dezembro de 2026, antes do imposto (",
           )}
-          <a href={CDI_SOURCE}>Boa Conta</a>).
+          <a href={CDI_SOURCE}>{t("Central Bank", "Banco Central")}</a>).
         </Source>
       </div>
     </section>
@@ -1831,13 +1844,18 @@ function Saving(context) {
         </p>
         <Source>
           {t(
-            "CDI at 13.65% a year in December 2026, the same as Nubank’s standard savings box pays (",
-            "CDI de 13,65% ao ano em dezembro de 2026, o mesmo que a caixinha comum do Nubank paga (",
+            "CDI at 13.65% a year in December 2026, ",
+            "CDI de 13,65% ao ano em dezembro de 2026, ",
           )}
-          <a href={CDI_SOURCE}>Boa Conta</a>
+          <a href={CDI_SOURCE}>{t("Central Bank", "Banco Central")}</a>
           {t(
-            "). Income tax is already deducted. The CDI changes, so this is an estimate, not a promise.",
-            "). O imposto de renda já está descontado. O CDI muda, então é estimativa, não promessa.",
+            ". The standard savings box pays 100% of it, ",
+            ". A caixinha comum paga 100% dele, ",
+          )}
+          <a href={SAVINGS_BOX}>Nubank</a>
+          {t(
+            ". Income tax is already deducted. The CDI changes, so this is an estimate, not a promise.",
+            ". O imposto de renda já está descontado. O CDI muda, então é estimativa, não promessa.",
           )}
         </Source>
       </div>
@@ -2107,8 +2125,8 @@ function Next(context) {
             {period("home", context)}),{" "}
             <a href={OPEN_DATA}>{t("open data", "dados abertos")}</a>.{" "}
             {t(
-              "They do not update by themselves. An older contract may have been signed under different market rates. CDI at 13.65% a year, December 2026.",
-              "Não são atualizadas sozinhas. Um contrato antigo pode ter sido feito com juros de mercado diferentes. CDI de 13,65% ao ano, dezembro de 2026.",
+              "The “middle rate” is the median of the institutions: half charge more, half charge less, whatever their size. They do not update by themselves. An older contract may have been signed under different market rates. CDI at 13.65% a year, December 2026.",
+              "A “taxa do meio” é a mediana das instituições: metade cobra mais e metade cobra menos, sem importar o tamanho. Não são atualizadas sozinhas. Um contrato antigo pode ter sido feito com juros de mercado diferentes. CDI de 13,65% ao ano, dezembro de 2026.",
             )}
           </p>
           <p>
