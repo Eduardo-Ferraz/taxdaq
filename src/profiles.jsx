@@ -59,7 +59,7 @@ function NumericField({ label, value, set, currency }) {
     </label>
   );
 }
-export function Personal({ code, profile }) {
+export function Personal({ code, profile, payrollState }) {
   const { tr, pt, names, url } = useLocale();
   const compare = (
     <a className="cta" href={url("/salary?country=" + code)}>
@@ -87,14 +87,27 @@ export function Personal({ code, profile }) {
       code={code}
       profile={profile}
       compare={compare}
+      initialState={payrollState}
     />
   );
 }
-function PersonalCalculator({ code, profile, compare }) {
+function PersonalCalculator({ code, profile, compare, initialState }) {
   const { tr, num, money, url, pt } = useLocale();
 
   const states = profile.personal.states;
-  const [state, setState] = useState(states && Object.keys(states)[0]);
+  const [state, setState] = useState(
+    states &&
+      (Object.hasOwn(states, initialState)
+        ? initialState
+        : Object.keys(states)[0]),
+  );
+  // A shared link opens the same state.
+  function chooseState(next) {
+    const query = new URLSearchParams(location.search);
+    query.set("state", next);
+    history.replaceState(null, "", "?" + query + location.hash);
+    setState(next);
+  }
   const p = forState(profile.personal, state),
     [gross, G] = useState(p.income),
     [fixed, setFixed] = useState(p.monthly),
@@ -142,7 +155,7 @@ function PersonalCalculator({ code, profile, compare }) {
             <Select
               label={pt ? "Estado" : "State"}
               value={state}
-              set={setState}
+              set={chooseState}
               options={Object.fromEntries(
                 Object.entries(states).map(([key, { name }]) => [key, name]),
               )}

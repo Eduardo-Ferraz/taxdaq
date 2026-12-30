@@ -293,7 +293,9 @@ export default {
       geo,
       start: Date.now(),
       ...(compare && { compare }),
-      ...(path === "/salary" && {
+      ...(["/salary", "/my-taxes"].includes(
+        researchRoutes[path]?.section || path,
+      ) && {
         payrollState: u.searchParams.get("state")?.slice(0, 3).toUpperCase(),
       }),
       ...(path === "/debt" && {

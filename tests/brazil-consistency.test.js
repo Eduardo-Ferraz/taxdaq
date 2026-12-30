@@ -79,12 +79,15 @@ test("Espírito Santo changes only the ICMS rate of the personal scenario", () =
   for (const key of ["income", "payroll", "monthlyBudget"])
     assert.equal(es[key], sp[key], key);
   assert.deepEqual(forState(personal, "SP").sales, personal.sales);
+  // The calculator starts on the first state.
+  assert.equal(Object.keys(personal.states)[0], "SP");
   for (const { label, note } of Object.values(personal.states))
     for (const text of [label, note].filter(Boolean))
       assert.ok(ptLabels[text], text);
   // Countries without a state choice keep their own scenario.
   assert.deepEqual(forState({ sales: 1 }, undefined), { sales: 1 });
 });
+
 test("Employer details reconcile without including FGTS in taxes", () => {
   const x = simulate("BR", { gross: 2200, expenses: {} });
   assert.deepEqual(
