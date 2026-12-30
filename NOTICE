@@ -30,6 +30,9 @@ Brazil’s independent counter comparison uses the Impostômetro national
 estimate published by Associação Comercial de São Paulo (ACSP).
 Corruption case records come from the StAR Asset Recovery Watch of the World
 Bank and UNODC and from the official records linked in data/cases.json.
+Municipal procurement pilot records come from Brazil’s Portal Nacional de
+Contratações Públicas (PNCP) and the Tribunal de Contas do Estado de São Paulo
+(TCESP) as linked in data/procurement-prices.json.
 Neighboring-city school comparison records come from Brazil’s National Treasury
 (SICONFI), IBGE (Censo Escolar and Censo 2022) and INEP (IDEB, SAEB, INSE and
 educational indicators) as linked in data/education-peers.json.
