@@ -22,14 +22,17 @@ test("every tender has valid dates, bulk flag, positive unit math and official P
     const openMs = parseTimestampMs(t.bid_open_at);
     const closeMs = parseTimestampMs(t.bid_close_at);
     const resPubMs = parseTimestampMs(t.result_published_at);
+    const resUpdMs = parseTimestampMs(t.result_updated_at);
     assert.ok(
       pubMs !== null &&
         openMs !== null &&
         closeMs !== null &&
-        resPubMs !== null,
+        resPubMs !== null &&
+        resUpdMs !== null,
     );
     assert.ok(pubMs <= closeMs, `${t.id} published <= close`);
     assert.ok(openMs <= closeMs, `${t.id} bid_open <= bid_close`);
+    assert.ok(resPubMs <= resUpdMs, `${t.id} result published <= updated`);
     assert.ok(
       t.result_date <= t.result_published_at.slice(0, 10),
       `${t.id} result date <= result published`,
@@ -112,6 +115,33 @@ test("prior comparables use publication timestamps, exclude ties, and handle tim
   assert.deepEqual(
     sbcPriors.map((t) => t.id),
     ["MAU-2025-61-2", "SA-2025-268-19"],
+  );
+
+  // Rio Grande da Serra entered PNCP on 2026-06-08 and was edited on 2026-08-06.
+  // A cutoff in July 2026 must exclude RGS because its row was edited after cutoff,
+  // while a cutoff after 2026-08-06 includes it again.
+  const julyCutoff = priorComparables(record, "SBC-2026-70-6", {
+    cutoff: "2026-07-01T00:00:00",
+  });
+  assert.deepEqual(
+    julyCutoff.map((t) => t.id),
+    ["MAU-2025-61-2", "SA-2025-268-19", "RPI-2026-48-29"],
+  );
+  const sepCutoff = priorComparables(record, "SBC-2026-70-6", {
+    cutoff: "2026-09-01T00:00:00",
+  });
+  assert.deepEqual(
+    sepCutoff.map((t) => t.id),
+    ["MAU-2025-61-2", "SA-2025-268-19", "RGS-2026-17-65", "RPI-2026-48-29"],
+  );
+
+  // An unparseable result_updated_at fails closed and excludes that peer.
+  const badUpd = structuredClone(record);
+  badUpd.tenders.find((t) => t.id === "MAU-2025-61-2").result_updated_at =
+    "not-a-timestamp";
+  assert.deepEqual(
+    priorComparables(badUpd, "SBC-2026-70-6").map((t) => t.id),
+    ["SA-2025-268-19"],
   );
 });
 

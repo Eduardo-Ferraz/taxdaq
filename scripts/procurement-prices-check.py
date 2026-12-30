@@ -103,6 +103,11 @@ def main() -> int:
                 res.get("dataInclusao"),
                 t["result_published_at"],
             ),
+            (
+                "result_updated_at",
+                res.get("dataAtualizacao"),
+                t["result_updated_at"],
+            ),
             ("supplier_cnpj", res.get("niFornecedor"), t["supplier_cnpj"]),
             (
                 "supplier_name",

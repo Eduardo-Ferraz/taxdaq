@@ -37,9 +37,9 @@ function medianTwiceMicro(values) {
     : sorted[mid - 1] + sorted[mid];
 }
 
-// Comparable bids published strictly before the target cutoff timestamp.
-// Uses result_published_at (when the award became visible on PNCP), not
-// result_date, so publication delays cannot leak future information.
+// Comparable bids published and last updated strictly before the target cutoff.
+// Uses result_published_at and result_updated_at (not result_date) so neither
+// publication delays nor post-cutoff PNCP edits can leak future information.
 // Returns [] if the cutoff is missing or unparseable (fail closed).
 export function priorComparables(record, targetId, options = {}) {
   const target = record.tenders.find((t) => t.id === targetId);
@@ -68,6 +68,10 @@ export function priorComparables(record, targetId, options = {}) {
       if (t.id === target.id) return false;
       const pubMs = parseTimestampMs(t.result_published_at);
       if (pubMs === null || pubMs >= cutoffMs) return false;
+      if (t.result_updated_at !== undefined && t.result_updated_at !== null) {
+        const updMs = parseTimestampMs(t.result_updated_at);
+        if (updMs === null || updMs >= cutoffMs) return false;
+      }
       if (!isPositivePrice(t.winning_unit_brl)) return false;
       if (
         typeof t.quantity !== "number" ||
