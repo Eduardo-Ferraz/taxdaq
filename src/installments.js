@@ -194,13 +194,15 @@ export function readLoan(f) {
 }
 
 // Calendar days of take-home pay, with twelve monthly salaries over 365 days.
-// The interest is rounded by itself and the price gets the rest, so the parts always add up to the total.
+// Round each amount independently so financing terms cannot change the cash price.
 export function installmentDays({ price, total, salary }) {
   if (![price, total, salary].every((v) => v > 0)) return null;
   const perDay = (salary * 12) / 365;
-  const totalDays = Math.round(total / perDay),
-    extraDays = Math.round(Math.max(0, total - price) / perDay);
-  return { cashDays: totalDays - extraDays, totalDays, extraDays };
+  return {
+    cashDays: Math.round(price / perDay),
+    totalDays: Math.round(total / perDay),
+    extraDays: Math.round(Math.max(0, total - price) / perDay),
+  };
 }
 
 // The CDI typed in the form, as a yearly rate. Only an empty field uses the published one. Null means invalid.

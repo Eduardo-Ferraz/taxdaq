@@ -1283,13 +1283,13 @@ function Days({ t, num, brl, box, form, values, loan, cost }) {
   )
     ? t("to pay for the product", "para pagar o produto")
     : t("to pay back what you got", "para pagar o que pegou");
-  const block = (n, text, className = "") => (
+  const block = (n, amount, text, className = "") => (
     <div
       className={"seg " + className}
       style={{
         minHeight: Math.max(
           104,
-          (n / Math.max(result.cashDays, result.totalDays)) * 290,
+          (amount / Math.max(loan.principal, cost.total)) * 290,
         ),
       }}
     >
@@ -1330,7 +1330,9 @@ function Days({ t, num, brl, box, form, values, loan, cost }) {
           <div>
             <div className="dl">
               <div>
-                <div className="bar">{block(result.cashDays, product)}</div>
+                <div className="bar">
+                  {block(result.cashDays, loan.principal, product)}
+                </div>
                 <span>
                   {["health", "bill", "something"].includes(form.use)
                     ? t("Without interest", "Sem juros")
@@ -1349,10 +1351,11 @@ function Days({ t, num, brl, box, form, values, loan, cost }) {
                   {result.extraDays > 0 &&
                     block(
                       result.extraDays,
+                      cost.interest,
                       t("just to pay interest", "só para pagar juros"),
                       "jr",
                     )}
-                  {block(result.cashDays, product)}
+                  {block(result.cashDays, loan.principal, product)}
                 </div>
                 <span>
                   {t(
@@ -1363,6 +1366,14 @@ function Days({ t, num, brl, box, form, values, loan, cost }) {
                 <small>{brl(cost.total)}</small>
               </div>
             </div>
+            {result.cashDays + result.extraDays !== result.totalDays && (
+              <p className="fonte">
+                {t(
+                  "Each amount is rounded separately, so the sum differs from the total by one day.",
+                  "Cada valor é arredondado separadamente. Por isso, a soma difere do total em um dia.",
+                )}
+              </p>
+            )}
             <div id="dn">+ {days(result.extraDays)}</div>
             <p id="df">
               {result.extraDays
@@ -1370,7 +1381,7 @@ function Days({ t, num, brl, box, form, values, loan, cost }) {
                     "of pay, only because of interest.",
                     "de salário a mais, só por causa dos juros.",
                   )
-                : cost.interest >= 0.5
+                : cost.interest >= 0.005
                   ? t(
                       "more. Here, interest is less than half a day of pay.",
                       "a mais. Aqui os juros não chegam a meio dia de salário.",

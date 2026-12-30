@@ -85,7 +85,22 @@ test("Cents lost when a store rounds the installments down are not an error", ()
   assert.equal(monthlyRate(1000, equal(3, 333.32)), null);
 });
 
-test("Extra days follow the interest, and the parts add up to the total", () => {
+test("Changing the installment leaves the cash price at 38 days of pay", () => {
+  for (const [installment, totalDays, extraDays] of [
+    [80, 45, 8],
+    [90, 51, 13],
+    [155, 88, 50],
+  ]) {
+    const loan = readLoan({ ...phone, installment });
+    const { total } = loanCost(loan.principal, loan.paid, loan.due);
+    assert.deepEqual(
+      installmentDays({ price: loan.principal, total, salary: MINIMUM_NET }),
+      { cashDays: 38, totalDays, extraDays },
+    );
+  }
+});
+
+test("Cash, interest and total each round to the nearest day of pay", () => {
   const days = (price, total) =>
     installmentDays({ price, total, salary: MINIMUM_NET });
   assert.equal(days(79, 80).extraDays, 0); // R$1 of interest
@@ -93,8 +108,11 @@ test("Extra days follow the interest, and the parts add up to the total", () => 
   for (let price = 20; price < 3000; price += 37)
     for (const extra of [0, 1, 26, 27, 52, 900]) {
       const d = days(price, price + extra);
-      assert.equal(d.cashDays + d.extraDays, d.totalDays);
-      near(d.extraDays, extra / ((MINIMUM_NET * 12) / 365), 0.5);
+      const perDay = (MINIMUM_NET * 12) / 365;
+      near(d.cashDays, price / perDay, 0.5);
+      near(d.extraDays, extra / perDay, 0.5);
+      near(d.totalDays, (price + extra) / perDay, 0.5);
+      near(d.cashDays + d.extraDays, d.totalDays, 1);
     }
 });
 
